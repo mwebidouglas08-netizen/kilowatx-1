@@ -1,0 +1,64 @@
+import { Vote, Users, TrendingUp } from 'lucide-react';
+
+export default function DAOPage() {
+  const proposals = [
+    { id: 1, title: 'Expand Kisumu Micro-Grid by 20kW', status: 'Active', votesFor: 1250, votesAgainst: 300 },
+    { id: 2, title: 'Adjust P2P Trading Fee to 0.5%', status: 'Active', votesFor: 800, votesAgainst: 950 },
+    { id: 3, title: 'Partner with Local NGO for Off-Grid Subsidies', status: 'Passed', votesFor: 2100, votesAgainst: 100 },
+  ];
+
+  return (
+    <div className="p-4 md:p-8 max-w-7xl mx-auto">
+      <header className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2"><Vote className="text-purple-500" /> Community Energy DAO</h1>
+        <p className="text-gray-500 mt-2">Pool resources, collectively own solar infrastructure, and govern its usage through decentralized voting.</p>
+      </header>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+          <p className="text-gray-500 text-sm">DAO Treasury</p>
+          <p className="text-3xl font-bold text-gray-900 mt-1">$124,500</p>
+          <p className="text-xs text-gray-400 mt-1">USDC & cKES</p>
+        </div>
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+          <p className="text-gray-500 text-sm">Total Infrastructure Owned</p>
+          <p className="text-3xl font-bold text-gray-900 mt-1">150 kW</p>
+          <p className="text-xs text-gray-400 mt-1">Across 3 micro-grids</p>
+        </div>
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+          <p className="text-gray-500 text-sm">Active Members</p>
+          <p className="text-3xl font-bold text-gray-900 mt-1">1,240</p>
+          <p className="text-xs text-gray-400 mt-1">Verified token holders</p>
+        </div>
+      </div>
+
+      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2"><Users className="h-5 w-5 text-purple-500" /> Governance Proposals</h2>
+        <div className="space-y-4">
+          {proposals.map((prop) => (
+            <div key={prop.id} className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="font-bold text-gray-900">{prop.title}</h3>
+                  <span className={`text-xs px-2 py-1 rounded-full mt-2 inline-block ${prop.status === 'Active' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}`}>
+                    {prop.status}
+                  </span>
+                </div>
+                {prop.status === 'Active' && (
+                  <div className="flex gap-2">
+                    <button className="bg-green-600 text-white px-3 py-1 rounded-lg text-xs font-medium hover:bg-green-700">Vote Yes</button>
+                    <button className="bg-red-600 text-white px-3 py-1 rounded-lg text-xs font-medium hover:bg-red-700">Vote No</button>
+                  </div>
+                )}
+              </div>
+              <div className="mt-4 flex gap-4 text-sm text-gray-600">
+                <span className="flex items-center gap-1"><TrendingUp className="h-4 w-4 text-green-500" /> {prop.votesFor} For</span>
+                <span className="flex items-center gap-1"><TrendingUp className="h-4 w-4 text-red-500 rotate-180" /> {prop.votesAgainst} Against</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
