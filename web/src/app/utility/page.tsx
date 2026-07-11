@@ -1,6 +1,24 @@
+'use client';
 import { Building2, Zap, CreditCard } from 'lucide-react';
+import { Modal } from "@/components/ui/Modal";
+import { Toast } from "@/components/ui/Toast";
+import { useState } from 'react';
 
 export default function UtilityPage() {
+  const [showLinkModal, setShowLinkModal] = useState(false);
+  const [showPurchaseModal, setShowPurchaseModal] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
+
+  const handleAction = async (action: 'link' | 'purchase') => {
+    setIsProcessing(true);
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    setIsProcessing(false);
+    setShowLinkModal(false);
+    setShowPurchaseModal(false);
+    setToast({ isVisible: true, message: action === 'link' ? 'Meter successfully linked to your wallet!' : 'Utility token purchased and sent to your meter!', type: 'success' });
+  };
+
   return (
     <div className="max-w-7xl mx-auto">
       <div className="relative h-48 sm:h-64 w-full overflow-hidden rounded-b-3xl">
@@ -8,28 +26,26 @@ export default function UtilityPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent"></div>
         <div className="absolute bottom-6 left-6 text-white animate-fade-in-up">
           <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><Building2 className="text-red-400" /> Utility Company Integration</h1>
-          <p className="text-slate-300 mt-2 text-sm sm:text-base max-w-xl">Purchase electricity from providers like Kenya Power using stablecoins (USDC, cKES) — fast, borderless, and accessible.</p>
+          <p className="text-slate-300 mt-2 text-sm sm:text-base max-w-xl">Purchase electricity from providers like Kenya Power using stablecoins (USDC, cKES).</p>
         </div>
       </div>
 
       <div className="p-4 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 -mt-12 relative z-10">
         <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-xl border border-gray-100 animate-fade-in-up-delay-1">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2"><Zap className="h-5 w-5 text-yellow-500" /> Link Prepaid Meter</h2>
-          <p className="text-sm text-gray-600 mb-4">Connect your existing utility meter to your KilowattX wallet for seamless top-ups.</p>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700">Utility Provider</label>
-              <select className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3 transition-all">
+              <select className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3">
                 <option>Kenya Power (KPLC)</option>
                 <option>Tanzania Electric (TANESCO)</option>
-                <option>Uganda Electricity (UEGCL)</option>
               </select>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700">Meter Number</label>
-              <input type="text" className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3 transition-all" placeholder="e.g. 01234567890" />
+              <input type="text" className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3" placeholder="e.g. 01234567890" />
             </div>
-            <button className="w-full bg-slate-900 text-white py-3 px-4 rounded-xl font-medium hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10">
+            <button onClick={() => setShowLinkModal(true)} className="w-full bg-slate-900 text-white py-3 px-4 rounded-xl font-medium hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10">
               Link Meter
             </button>
           </div>
@@ -37,28 +53,47 @@ export default function UtilityPage() {
 
         <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-xl border border-gray-100 animate-fade-in-up-delay-2">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2"><CreditCard className="h-5 w-5 text-blue-500" /> Buy Utility Tokens</h2>
-          <p className="text-sm text-gray-600 mb-4">Instantly purchase prepaid tokens using your USDC or cKES balance.</p>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700">Linked Meter</label>
-              <select className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3 transition-all">
+              <select className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3">
                 <option>Kenya Power - 01234567890</option>
               </select>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700">Amount (KES)</label>
-              <input type="number" className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3 transition-all" placeholder="e.g. 1000" />
+              <input type="number" className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3" placeholder="e.g. 1000" />
             </div>
             <div className="bg-gray-50 p-4 rounded-xl flex justify-between text-sm border border-gray-100">
               <span className="text-gray-600">You pay:</span>
               <span className="font-bold text-gray-900">~$7.80 USDC</span>
             </div>
-            <button className="w-full bg-blue-600 text-white py-3 px-4 rounded-xl font-medium hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20">
+            <button onClick={() => setShowPurchaseModal(true)} className="w-full bg-blue-600 text-white py-3 px-4 rounded-xl font-medium hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20">
               Purchase Token
             </button>
           </div>
         </div>
       </div>
+
+      {showLinkModal && (
+        <Modal isOpen={showLinkModal} onClose={() => !isProcessing && setShowLinkModal(false)} title="Confirm Link Meter">
+          <p className="text-gray-600 mb-4">This will bind the physical meter to your KilowattX wallet address. You will be able to top it up directly from your balance.</p>
+          <button onClick={() => handleAction('link')} disabled={isProcessing} className="w-full bg-slate-900 text-white py-3 rounded-xl font-medium hover:bg-slate-800 transition-all disabled:opacity-50">
+            {isProcessing ? 'Linking...' : 'Confirm & Link'}
+          </button>
+        </Modal>
+      )}
+
+      {showPurchaseModal && (
+        <Modal isOpen={showPurchaseModal} onClose={() => !isProcessing && setShowPurchaseModal(false)} title="Confirm Purchase">
+          <p className="text-gray-600 mb-4">You are about to purchase a prepaid token for ~$7.80 USDC. The token will be sent directly to your linked meter.</p>
+          <button onClick={() => handleAction('purchase')} disabled={isProcessing} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all disabled:opacity-50">
+            {isProcessing ? 'Processing...' : 'Confirm & Pay'}
+          </button>
+        </Modal>
+      )}
+
+      <Toast message={toast.message} type={toast.type} isVisible={toast.isVisible} onClose={() => setToast(prev => ({...prev, isVisible: false}))} />
     </div>
   );
 }
