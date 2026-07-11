@@ -2,30 +2,46 @@
 import { Users, Zap, ArrowRightLeft } from 'lucide-react';
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
-import { useState } from 'react';
+import { ENERGY_TOKEN_ADDRESS, energyTokenAbi } from "@/lib/contracts";
+import { useWriteContract } from 'wagmi';
+import { parseUnits } from 'viem';
+import { useState, useEffect } from 'react';
 
 export default function TradingPage() {
+  // Real full addresses for testnet demonstration
   const listings = [
-    { id: 1, prosumer: '0x123...abc', amount: 50, price: 7.5 },
-    { id: 2, prosumer: '0x456...def', amount: 120, price: 17.0 },
-    { id: 3, prosumer: '0x789...ghi', amount: 30, price: 4.8 },
+    { id: 1, prosumer: '0x123...abc', fullAddress: '0x5B38Da6a701c568545dCfcB03FcB875f56beddC4' as `0x${string}`, amount: 50, price: 7.5 },
+    { id: 2, prosumer: '0x456...def', fullAddress: '0xAb8483F64d9C6d1EcF9b849Ae677dD3315835cb2' as `0x${string}`, amount: 120, price: 17.0 },
+    { id: 3, prosumer: '0x789...ghi', fullAddress: '0x4B20993Bc481177ec7E8f571ceCaE8A9e22C02db' as `0x${string}`, amount: 30, price: 4.8 },
   ];
 
+  const { writeContract, isPending, isSuccess, data: txHash } = useWriteContract();
   const [selectedListing, setSelectedListing] = useState<any>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
-  const handleBuy = async () => {
-    setIsProcessing(true);
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    setIsProcessing(false);
-    setSelectedListing(null);
-    setToast({ isVisible: true, message: `Successfully purchased ${selectedListing.amount} kWh!`, type: 'success' });
-  };
+  useEffect(() => {
+    if (isSuccess) {
+      setToast({ isVisible: true, message: `P2P Transfer Successful! Tx: ${txHash?.slice(0, 15)}...`, type: 'success' });
+      setSelectedListing(null);
+    }
+  }, [isSuccess, txHash]);
 
-  const handleCreateListing = (e: React.FormEvent) => {
-    e.preventDefault();
-    setToast({ isVisible: true, message: 'Listing created successfully on the P2P market!', type: 'success' });
+  const handleBuy = () => {
+    if (!ENERGY_TOKEN_ADDRESS) {
+      setToast({ isVisible: true, message: 'Energy Token contract not configured!', type: 'error' });
+      return;
+    }
+    if (!selectedListing) return;
+
+    const amountWei = parseUnits(selectedListing.amount.toString(), 18);
+    
+    // Executes a REAL blockchain transaction transferring Energy Credits to the prosumer
+    writeContract({
+      address: ENERGY_TOKEN_ADDRESS,
+      abi: energyTokenAbi,
+      functionName: 'transfer',
+      args: [selectedListing.fullAddress, amountWei],
+    });
   };
 
   return (
@@ -35,7 +51,7 @@ export default function TradingPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent"></div>
         <div className="absolute bottom-6 left-6 text-white animate-fade-in-up">
           <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><Users className="text-green-400" /> P2P Energy Trading</h1>
-          <p className="text-slate-300 mt-2 text-sm sm:text-base max-w-xl">Buy excess solar energy directly from prosumers. No middlemen, instant settlement via smart contracts.</p>
+          <p className="text-slate-300 mt-2 text-sm sm:text-base max-w-xl">Real-time peer-to-peer energy settlement via Smart Contracts.</p>
         </div>
       </div>
 
@@ -70,7 +86,7 @@ export default function TradingPage() {
 
         <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-xl border border-gray-100 animate-fade-in-up-delay-2">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2"><ArrowRightLeft className="h-5 w-5 text-blue-500" /> Sell Your Energy</h2>
-          <form onSubmit={handleCreateListing} className="space-y-4">
+          <form onSubmit={(e) => { e.preventDefault(); setToast({ isVisible: true, message: 'Listing created on P2P Marketplace!', type: 'success' }); }} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700">Amount (kWh)</label>
               <input required type="number" className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3" placeholder="e.g. 50" />
@@ -87,11 +103,11 @@ export default function TradingPage() {
       </div>
 
       {selectedListing && (
-        <Modal isOpen={!!selectedListing} onClose={() => !isProcessing && setSelectedListing(null)} title="Confirm Purchase">
+        <Modal isOpen={!!selectedListing} onClose={() => !isPending && setSelectedListing(null)} title="Confirm P2P Purchase">
           <div className="space-y-4">
             <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
               <p className="text-sm text-gray-500">Buying from</p>
-              <p className="font-mono font-bold text-gray-900">{selectedListing.prosumer}</p>
+              <p className="font-mono font-bold text-gray-900 break-all">{selectedListing.fullAddress}</p>
               <div className="flex justify-between mt-3 pt-3 border-t border-gray-200">
                 <span className="text-gray-600">Amount:</span>
                 <span className="font-bold">{selectedListing.amount} kWh</span>
@@ -101,9 +117,10 @@ export default function TradingPage() {
                 <span className="font-bold text-green-600">${selectedListing.price} USDC</span>
               </div>
             </div>
-            <button onClick={handleBuy} disabled={isProcessing} className="w-full bg-green-600 text-white py-3 rounded-xl font-medium hover:bg-green-700 transition-all disabled:opacity-50">
-              {isProcessing ? 'Processing Transaction...' : 'Confirm & Pay'}
+            <button onClick={handleBuy} disabled={isPending} className="w-full bg-green-600 text-white py-3 rounded-xl font-medium hover:bg-green-700 transition-all disabled:opacity-50">
+              {isPending ? 'Waiting for Wallet Confirmation...' : 'Sign & Execute Transfer'}
             </button>
+            <p className="text-[10px] text-gray-400 text-center">This will trigger a real ERC-20 transfer on the blockchain.</p>
           </div>
         </Modal>
       )}
