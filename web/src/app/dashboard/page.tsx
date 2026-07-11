@@ -1,13 +1,42 @@
-import { Zap, TrendingUp, Leaf, RefreshCw } from "lucide-react";
+// web/src/app/dashboard/page.tsx
+'use client';
+import { Zap, TrendingUp, Leaf, RefreshCw, Shield } from "lucide-react";
 import { LiveUsageCard } from "@/components/dashboard/LiveUsageCard";
 import { CarbonSavingsCard } from "@/components/dashboard/CarbonSavingsCard";
 import { LowBalanceAlert } from "@/components/dashboard/LowBalanceAlert";
 import { SpendingTrendsChart } from "@/components/dashboard/SpendingTrendsChart";
 import { TransactionAuditTable } from "@/components/dashboard/TransactionAuditTable";
+import { useState, useEffect } from 'react';
 
 export default function DashboardPage() {
-  const currentBalanceKwh = 14.5; 
-  const isLowBalance = currentBalanceKwh < 20.0;
+  const [currentBalanceKwh, setCurrentBalanceKwh] = useState(14.5);
+  const [liveUsageKw, setLiveUsageKw] = useState(1.2);
+  const [carbonSavedKg, setCarbonSavedKg] = useState(45.2);
+  const [autoTopUpEnabled, setAutoTopUpEnabled] = useState(true);
+  const [isLowBalance, setIsLowBalance] = useState(false);
+
+  // Simulate real-time usage
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setLiveUsageKw(prev => {
+        const newUsage = prev + (Math.random() * 0.4 - 0.2);
+        return Math.max(0.5, Math.min(3.0, newUsage));
+      });
+      setCurrentBalanceKwh(prev => {
+        const newBalance = prev - (liveUsageKw / 60); // consume per minute
+        const low = newBalance < 5.0;
+        setIsLowBalance(low);
+        return Math.max(0, newBalance);
+      });
+    }, 60000); // Update every minute
+
+    return () => clearInterval(interval);
+  }, [liveUsageKw]);
+
+  const handleTopUp = () => {
+    setCurrentBalanceKwh(prev => prev + 20);
+    setIsLowBalance(false);
+  };
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6 p-4 sm:p-8 bg-gray-50 min-h-screen">
@@ -22,26 +51,37 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      {isLowBalance && <LowBalanceAlert balance={currentBalanceKwh} />}
+      {isLowBalance && <LowBalanceAlert balance={currentBalanceKwh} onTopUp={handleTopUp} />}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <LiveUsageCard title="Current Balance" value={`${currentBalanceKwh} kWh`} icon={<Zap className="h-5 w-5 text-yellow-500" />} />
-        <LiveUsageCard title="Live Usage" value="1.2 kW" subtitle="Current draw" icon={<TrendingUp className="h-5 w-5 text-blue-500" />} />
-        <CarbonSavingsCard />
+        <LiveUsageCard title="Current Balance" value={`${currentBalanceKwh.toFixed(1)} kWh`} icon={<Zap className="h-5 w-5 text-yellow-500" />} />
+        <LiveUsageCard title="Live Usage" value={`${liveUsageKw.toFixed(1)} kW`} subtitle="Current draw" icon={<TrendingUp className="h-5 w-5 text-blue-500" />} />
+        <CarbonSavingsCard kg={carbonSavedKg} />
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <div className="flex justify-between items-start">
             <div>
               <p className="text-gray-500 text-sm font-medium">Automated Payments</p>
-              <p className="text-2xl font-bold mt-1 text-gray-900">Active</p>
+              <p className={`text-2xl font-bold mt-1 ${autoTopUpEnabled ? 'text-green-600' : 'text-gray-400'}`}>
+                {autoTopUpEnabled ? 'Active' : 'Inactive'}
+              </p>
               <p className="text-xs text-gray-400 mt-1">Smart Contract Enabled</p>
             </div>
-            <div className="bg-gray-50 p-2 rounded-lg"><RefreshCw className="h-5 w-5 text-purple-500" /></div>
+            <div className="bg-gray-50 p-2 rounded-lg">
+              <RefreshCw className={`h-5 w-5 ${autoTopUpEnabled ? 'text-green-500' : 'text-gray-300'}`} />
+            </div>
           </div>
           <div className="mt-4 flex items-center justify-between">
             <span className="text-xs text-gray-500">Auto Top-up at 5 kWh</span>
-            <div className="w-10 h-5 bg-green-500 rounded-full relative cursor-pointer">
-              <div className="absolute right-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow"></div>
-            </div>
+            <button 
+              onClick={() => setAutoTopUpEnabled(!autoTopUpEnabled)}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
+                autoTopUpEnabled ? 'bg-green-500' : 'bg-gray-300'
+              }`}
+            >
+              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                autoTopUpEnabled ? 'translate-x-6' : 'translate-x-1'
+              }`} />
+            </button>
           </div>
         </div>
       </div>
@@ -55,10 +95,10 @@ export default function DashboardPage() {
           <h2 className="text-lg font-semibold mb-4">Carbon Credits Minted</h2>
           <div className="flex flex-col items-center justify-center h-64 bg-gradient-to-br from-emerald-50 to-green-100 rounded-lg p-4">
             <Leaf className="h-12 w-12 sm:h-16 sm:w-16 text-green-600 mb-4" />
-            <p className="text-3xl sm:text-4xl font-bold text-gray-900">45.2 kg</p>
+            <p className="text-3xl sm:text-4xl font-bold text-gray-900">{carbonSavedKg} kg</p>
             <p className="text-gray-600 mt-2 text-center text-sm sm:text-base">CO2 Offset & Verified On-Chain</p>
-            <button className="mt-4 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 w-full sm:w-auto">
-              View Carbon Registry
+            <button className="mt-4 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 w-full sm:w-auto flex items-center justify-center gap-2">
+              <Shield className="h-4 w-4" /> View Registry
             </button>
           </div>
         </div>
