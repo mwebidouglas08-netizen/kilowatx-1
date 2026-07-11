@@ -8,30 +8,30 @@ export default function NFTsPage() {
   ];
 
   return (
-    <div className="p-4 md:p-8 max-w-7xl mx-auto">
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2"><Coins className="text-yellow-500" /> Fractional Solar Ownership</h1>
-        <p className="text-gray-500 mt-2">Tokenized solar infrastructure via Energy NFTs. Own a share of a solar farm and earn passive income from the energy it generates.</p>
+    <div className="p-4 sm:p-8 max-w-7xl mx-auto">
+      <header className="mb-6 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-2"><Coins className="text-yellow-500" /> Fractional Solar Ownership</h1>
+        <p className="text-gray-500 mt-2 text-sm sm:text-base">Tokenized solar infrastructure via Energy NFTs. Own a share of a solar farm and earn passive income from the energy it generates.</p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
         {solarFarms.map((farm) => (
           <div key={farm.id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition">
-            <div className="h-40 bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center">
-              <Sun className="h-20 w-20 text-white/80" />
+            <div className="h-32 sm:h-40 bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center">
+              <Sun className="h-16 w-16 sm:h-20 sm:w-20 text-white/80" />
             </div>
-            <div className="p-6">
-              <h3 className="text-xl font-bold text-gray-900">{farm.name}</h3>
+            <div className="p-4 sm:p-6">
+              <h3 className="text-lg sm:text-xl font-bold text-gray-900">{farm.name}</h3>
               <p className="text-gray-500 text-sm mt-1">Capacity: {farm.capacity}</p>
               
               <div className="flex justify-between items-center mt-4">
                 <div>
                   <p className="text-xs text-gray-500">Est. APY</p>
-                  <p className="text-lg font-bold text-green-600 flex items-center gap-1"><TrendingUp className="h-4 w-4" /> {farm.apy}</p>
+                  <p className="text-base sm:text-lg font-bold text-green-600 flex items-center gap-1"><TrendingUp className="h-4 w-4" /> {farm.apy}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-gray-500">Fraction Price</p>
-                  <p className="text-lg font-bold text-gray-900">${farm.price}</p>
+                  <p className="text-base sm:text-lg font-bold text-gray-900">${farm.price}</p>
                 </div>
               </div>
 
