@@ -1,12 +1,12 @@
+// web/src/app/page.tsx
 import Link from 'next/link';
-import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Shield, Globe } from 'lucide-react';
+import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Shield, Globe, Phone } from 'lucide-react';
 
 export default function Home() {
   return (
     <div className="flex flex-col items-center bg-gray-50">
       {/* Hero Section */}
       <section className="relative w-full min-h-[90vh] flex items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900">
-        {/* Background Image with Overlay */}
         <div className="absolute inset-0 z-0">
           <img 
             src="https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=2072" 
@@ -16,7 +16,6 @@ export default function Home() {
           <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/80 to-transparent"></div>
         </div>
 
-        {/* Floating Orbs for UI flair */}
         <div className="absolute top-20 left-10 w-72 h-72 bg-blue-500/20 rounded-full blur-3xl animate-float"></div>
         <div className="absolute bottom-20 right-10 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }}></div>
 
@@ -69,7 +68,44 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Core Ecosystem Features */}
+      {/* NEW: Energy for Marginalized Communities */}
+      <section className="max-w-7xl mx-auto py-20 sm:py-28 px-4 w-full bg-gradient-to-br from-emerald-50 to-blue-50 rounded-3xl my-12">
+        <div className="text-center mb-16">
+          <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4 flex items-center justify-center gap-2">
+            <Phone className="text-emerald-600" /> Energy for Marginalized Communities
+          </h2>
+          <p className="text-gray-600 max-w-2xl mx-auto text-lg">
+            No smartphone? No problem. Access KilowattX via basic feature phones using USSD.
+          </p>
+        </div>
+        <div className="max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-lg border border-emerald-100">
+          <div className="text-center mb-6">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-full mb-4">
+              <Phone className="h-8 w-8 text-emerald-600" />
+            </div>
+            <h3 className="text-xl font-bold text-gray-900">How to Use KilowattX on Any Phone</h3>
+          </div>
+          <ol className="space-y-4 text-left">
+            <li className="flex items-start gap-3">
+              <span className="flex-shrink-0 w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-xs font-bold">1</span>
+              <span>Dial <code className="bg-gray-100 px-2 py-1 rounded font-mono">*384*99#</code> on your phone.</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="flex-shrink-0 w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-xs font-bold">2</span>
+              <span>Select "Check Balance" or "Buy Energy".</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="flex-shrink-0 w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-xs font-bold">3</span>
+              <span>Pay via M-Pesa. Your meter is topped up instantly.</span>
+            </li>
+          </ol>
+          <p className="text-sm text-gray-500 mt-6 text-center">
+            Available across Kenya, Tanzania, Uganda & Nigeria.
+          </p>
+        </div>
+      </section>
+
+      {/* Core Ecosystem Features (unchanged from previous version) */}
       <section className="max-w-7xl mx-auto py-20 sm:py-28 px-4 w-full">
         <div className="text-center mb-16">
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">The Complete Energy Ecosystem</h2>
