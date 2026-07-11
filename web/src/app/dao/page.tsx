@@ -1,4 +1,8 @@
+'use client';
 import { Vote, Users, TrendingUp } from 'lucide-react';
+import { Modal } from "@/components/ui/Modal";
+import { Toast } from "@/components/ui/Toast";
+import { useState } from 'react';
 
 export default function DAOPage() {
   const proposals = [
@@ -6,6 +10,19 @@ export default function DAOPage() {
     { id: 2, title: 'Adjust P2P Trading Fee to 0.5%', status: 'Active', votesFor: 800, votesAgainst: 950 },
     { id: 3, title: 'Partner with Local NGO for Off-Grid Subsidies', status: 'Passed', votesFor: 2100, votesAgainst: 100 },
   ];
+
+  const [selectedProposal, setSelectedProposal] = useState<any>(null);
+  const [voteChoice, setVoteChoice] = useState<'Yes' | 'No'>('Yes');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
+
+  const handleVote = async () => {
+    setIsProcessing(true);
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    setIsProcessing(false);
+    setSelectedProposal(null);
+    setToast({ isVisible: true, message: `Vote "${voteChoice}" recorded on-chain!`, type: 'success' });
+  };
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -20,21 +37,9 @@ export default function DAOPage() {
 
       <div className="p-4 sm:p-8">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8 -mt-12 relative z-10">
-          <div className="bg-white p-6 rounded-2xl shadow-xl border border-gray-100 animate-fade-in-up-delay-1">
-            <p className="text-gray-500 text-sm">DAO Treasury</p>
-            <p className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">$124,500</p>
-            <p className="text-xs text-gray-400 mt-1">USDC & cKES</p>
-          </div>
-          <div className="bg-white p-6 rounded-2xl shadow-xl border border-gray-100 animate-fade-in-up-delay-1">
-            <p className="text-gray-500 text-sm">Total Infrastructure Owned</p>
-            <p className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">150 kW</p>
-            <p className="text-xs text-gray-400 mt-1">Across 3 micro-grids</p>
-          </div>
-          <div className="bg-white p-6 rounded-2xl shadow-xl border border-gray-100 animate-fade-in-up-delay-1">
-            <p className="text-gray-500 text-sm">Active Members</p>
-            <p className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">1,240</p>
-            <p className="text-xs text-gray-400 mt-1">Verified token holders</p>
-          </div>
+          <div className="bg-white p-6 rounded-2xl shadow-xl border border-gray-100 animate-fade-in-up-delay-1"><p className="text-gray-500 text-sm">DAO Treasury</p><p className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">$124,500</p></div>
+          <div className="bg-white p-6 rounded-2xl shadow-xl border border-gray-100 animate-fade-in-up-delay-1"><p className="text-gray-500 text-sm">Infrastructure Owned</p><p className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">150 kW</p></div>
+          <div className="bg-white p-6 rounded-2xl shadow-xl border border-gray-100 animate-fade-in-up-delay-1"><p className="text-gray-500 text-sm">Active Members</p><p className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">1,240</p></div>
         </div>
 
         <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100 animate-fade-in-up-delay-2">
@@ -45,14 +50,12 @@ export default function DAOPage() {
                 <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                   <div>
                     <h3 className="font-bold text-gray-900 text-lg">{prop.title}</h3>
-                    <span className={`text-xs px-2.5 py-1 rounded-full mt-2 inline-block font-medium ${prop.status === 'Active' ? 'bg-blue-50 text-blue-700' : 'bg-green-50 text-green-700'}`}>
-                      {prop.status}
-                    </span>
+                    <span className={`text-xs px-2.5 py-1 rounded-full mt-2 inline-block font-medium ${prop.status === 'Active' ? 'bg-blue-50 text-blue-700' : 'bg-green-50 text-green-700'}`}>{prop.status}</span>
                   </div>
                   {prop.status === 'Active' && (
                     <div className="flex gap-2 w-full sm:w-auto">
-                      <button className="flex-1 sm:flex-none bg-green-600 text-white px-4 py-2 rounded-lg text-xs font-medium hover:bg-green-700 transition-colors shadow-sm">Vote Yes</button>
-                      <button className="flex-1 sm:flex-none bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-medium hover:bg-red-700 transition-colors shadow-sm">Vote No</button>
+                      <button onClick={() => { setSelectedProposal(prop); setVoteChoice('Yes'); }} className="flex-1 sm:flex-none bg-green-600 text-white px-4 py-2 rounded-lg text-xs font-medium hover:bg-green-700 transition-colors shadow-sm">Vote Yes</button>
+                      <button onClick={() => { setSelectedProposal(prop); setVoteChoice('No'); }} className="flex-1 sm:flex-none bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-medium hover:bg-red-700 transition-colors shadow-sm">Vote No</button>
                     </div>
                   )}
                 </div>
@@ -65,6 +68,19 @@ export default function DAOPage() {
           </div>
         </div>
       </div>
+
+      {selectedProposal && (
+        <Modal isOpen={!!selectedProposal} onClose={() => !isProcessing && setSelectedProposal(null)} title="Confirm Vote">
+          <div className="space-y-4">
+            <p className="text-gray-600">You are about to cast a <span className={`font-bold ${voteChoice === 'Yes' ? 'text-green-600' : 'text-red-600'}`}>{voteChoice}</span> vote on:</p>
+            <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 font-medium text-gray-900">"{selectedProposal.title}"</div>
+            <button onClick={handleVote} disabled={isProcessing} className={`w-full text-white py-3 rounded-xl font-medium transition-all disabled:opacity-50 ${voteChoice === 'Yes' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}`}>
+              {isProcessing ? 'Submitting to Blockchain...' : `Confirm ${voteChoice} Vote`}
+            </button>
+          </div>
+        </Modal>
+      )}
+      <Toast message={toast.message} type={toast.type} isVisible={toast.isVisible} onClose={() => setToast(prev => ({...prev, isVisible: false}))} />
     </div>
   );
 }
