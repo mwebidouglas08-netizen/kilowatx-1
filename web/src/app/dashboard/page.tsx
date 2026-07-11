@@ -6,50 +6,47 @@ import { LowBalanceAlert } from "@/components/dashboard/LowBalanceAlert";
 import { SpendingTrendsChart } from "@/components/dashboard/SpendingTrendsChart";
 import { TransactionAuditTable } from "@/components/dashboard/TransactionAuditTable";
 import { useEnergyBalance } from "@/hooks/useEnergyBalance";
+import { Modal } from "@/components/ui/Modal";
+import { Toast } from "@/components/ui/Toast";
 import { useState, useEffect } from 'react';
 
 export default function DashboardPage() {
-  // Fetch real blockchain data
   const { balanceKwh: realBalance, isConnected } = useEnergyBalance();
   
-  // Local state for simulation/fallback
   const [simulatedBalance, setSimulatedBalance] = useState(14.5);
   const [liveUsageKw, setLiveUsageKw] = useState(1.2);
   const [carbonSavedKg] = useState(45.2);
   const [autoTopUpEnabled, setAutoTopUpEnabled] = useState(true);
   const [isLowBalance, setIsLowBalance] = useState(false);
 
-  // Use real balance if connected and > 0, otherwise use simulated fallback
+  const [showTopUpModal, setShowTopUpModal] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
+
   const currentBalanceKwh = isConnected && realBalance > 0 ? realBalance : simulatedBalance;
 
-  // Simulate real-time usage for demo purposes
   useEffect(() => {
     const interval = setInterval(() => {
-      setLiveUsageKw(prev => {
-        const newUsage = prev + (Math.random() * 0.4 - 0.2);
-        return Math.max(0.5, Math.min(3.0, newUsage));
-      });
-      
+      setLiveUsageKw(prev => Math.max(0.5, Math.min(3.0, prev + (Math.random() * 0.4 - 0.2))));
       if (!isConnected || realBalance === 0) {
         setSimulatedBalance(prev => {
           const newBalance = prev - (liveUsageKw / 60); 
-          const low = newBalance < 5.0;
-          setIsLowBalance(low);
+          setIsLowBalance(newBalance < 5.0);
           return Math.max(0, newBalance);
         });
-      } else {
-         setIsLowBalance(realBalance < 5.0);
-      }
+      } else { setIsLowBalance(realBalance < 5.0); }
     }, 60000); 
-
     return () => clearInterval(interval);
   }, [liveUsageKw, isConnected, realBalance]);
 
-  const handleTopUp = () => {
-    if (!isConnected) {
-      setSimulatedBalance(prev => prev + 20);
-    }
+  const confirmTopUp = async (method: string) => {
+    setIsProcessing(true);
+    await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate Web3 tx
+    setIsProcessing(false);
+    setShowTopUpModal(false);
+    if (!isConnected) setSimulatedBalance(prev => prev + 20);
     setIsLowBalance(false);
+    setToast({ isVisible: true, message: `Successfully topped up 20 kWh via ${method}!`, type: 'success' });
   };
 
   return (
@@ -57,17 +54,14 @@ export default function DashboardPage() {
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Personal Energy Dashboard</h1>
-          <p className="text-gray-500 text-sm sm:text-base">
-            {isConnected ? 'Reading live data from Blockchain' : 'Smart Metering & Carbon Tracking (Demo Mode)'}
-          </p>
+          <p className="text-gray-500 text-sm sm:text-base">{isConnected ? 'Reading live data from Blockchain' : 'Smart Metering & Carbon Tracking (Demo Mode)'}</p>
         </div>
         <div className="flex items-center gap-2 bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
-          <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-          IoT Meter Connected
+          <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> IoT Meter Connected
         </div>
       </header>
 
-      {isLowBalance && <LowBalanceAlert balance={currentBalanceKwh} onTopUp={handleTopUp} />}
+      {isLowBalance && <LowBalanceAlert balance={currentBalanceKwh} onTopUp={() => setShowTopUpModal(true)} />}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <LiveUsageCard title="Current Balance" value={`${currentBalanceKwh.toFixed(1)} kWh`} icon={<Zap className="h-5 w-5 text-yellow-500" />} />
@@ -77,26 +71,14 @@ export default function DashboardPage() {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-gray-500 text-sm font-medium">Automated Payments</p>
-              <p className={`text-2xl font-bold mt-1 ${autoTopUpEnabled ? 'text-green-600' : 'text-gray-400'}`}>
-                {autoTopUpEnabled ? 'Active' : 'Inactive'}
-              </p>
-              <p className="text-xs text-gray-400 mt-1">Smart Contract Enabled</p>
+              <p className={`text-2xl font-bold mt-1 ${autoTopUpEnabled ? 'text-green-600' : 'text-gray-400'}`}>{autoTopUpEnabled ? 'Active' : 'Inactive'}</p>
             </div>
-            <div className="bg-gray-50 p-2 rounded-lg">
-              <RefreshCw className={`h-5 w-5 ${autoTopUpEnabled ? 'text-green-500' : 'text-gray-300'}`} />
-            </div>
+            <div className="bg-gray-50 p-2 rounded-lg"><RefreshCw className={`h-5 w-5 ${autoTopUpEnabled ? 'text-green-500' : 'text-gray-300'}`} /></div>
           </div>
           <div className="mt-4 flex items-center justify-between">
             <span className="text-xs text-gray-500">Auto Top-up at 5 kWh</span>
-            <button 
-              onClick={() => setAutoTopUpEnabled(!autoTopUpEnabled)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                autoTopUpEnabled ? 'bg-green-500' : 'bg-gray-300'
-              }`}
-            >
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                autoTopUpEnabled ? 'translate-x-6' : 'translate-x-1'
-              }`} />
+            <button onClick={() => { setAutoTopUpEnabled(!autoTopUpEnabled); setToast({ isVisible: true, message: `Automated payments ${!autoTopUpEnabled ? 'enabled' : 'disabled'}.`, type: 'info' }); }} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autoTopUpEnabled ? 'bg-green-500' : 'bg-gray-300'}`}>
+              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autoTopUpEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
             </button>
           </div>
         </div>
@@ -112,8 +94,7 @@ export default function DashboardPage() {
           <div className="flex flex-col items-center justify-center h-64 bg-gradient-to-br from-emerald-50 to-green-100 rounded-lg p-4">
             <Leaf className="h-12 w-12 sm:h-16 sm:w-16 text-green-600 mb-4" />
             <p className="text-3xl sm:text-4xl font-bold text-gray-900">{carbonSavedKg} kg</p>
-            <p className="text-gray-600 mt-2 text-center text-sm sm:text-base">CO2 Offset & Verified On-Chain</p>
-            <button className="mt-4 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 w-full sm:w-auto flex items-center justify-center gap-2">
+            <button onClick={() => setToast({ isVisible: true, message: 'Redirecting to Carbon Registry...', type: 'info' })} className="mt-4 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 w-full sm:w-auto flex items-center justify-center gap-2">
               <Shield className="h-4 w-4" /> View Registry
             </button>
           </div>
@@ -124,6 +105,21 @@ export default function DashboardPage() {
         <h2 className="text-lg font-semibold mb-4">Tamper-Proof Audit Trail</h2>
         <TransactionAuditTable />
       </div>
+
+      {showTopUpModal && (
+        <Modal isOpen={showTopUpModal} onClose={() => !isProcessing && setShowTopUpModal(false)} title="Top Up Energy">
+          <p className="text-gray-600 mb-4">Select your preferred payment method to add 20 kWh to your meter.</p>
+          <div className="space-y-3">
+            <button onClick={() => confirmTopUp('M-Pesa')} disabled={isProcessing} className="w-full bg-green-600 text-white py-3 rounded-xl font-medium hover:bg-green-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+              {isProcessing ? 'Processing...' : 'Pay via M-Pesa'}
+            </button>
+            <button onClick={() => confirmTopUp('USDC')} disabled={isProcessing} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+              {isProcessing ? 'Processing...' : 'Pay via USDC (Wallet)'}
+            </button>
+          </div>
+        </Modal>
+      )}
+      <Toast message={toast.message} type={toast.type} isVisible={toast.isVisible} onClose={() => setToast(prev => ({...prev, isVisible: false}))} />
     </div>
   );
 }
