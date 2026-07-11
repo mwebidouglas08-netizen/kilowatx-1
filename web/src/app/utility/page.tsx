@@ -2,14 +2,14 @@ import { Building2, Zap, CreditCard } from 'lucide-react';
 
 export default function UtilityPage() {
   return (
-    <div className="p-4 md:p-8 max-w-4xl mx-auto">
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2"><Building2 className="text-red-500" /> Utility Company Integration</h1>
-        <p className="text-gray-500 mt-2">Purchase electricity from providers like Kenya Power using stablecoins (USDC, cKES) — fast, borderless, and accessible.</p>
+    <div className="p-4 sm:p-8 max-w-4xl mx-auto">
+      <header className="mb-6 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-2"><Building2 className="text-red-500" /> Utility Company Integration</h1>
+        <p className="text-gray-500 mt-2 text-sm sm:text-base">Purchase electricity from providers like Kenya Power using stablecoins (USDC, cKES) — fast, borderless, and accessible.</p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2"><Zap className="h-5 w-5 text-yellow-500" /> Link Prepaid Meter</h2>
           <p className="text-sm text-gray-600 mb-4">Connect your existing utility meter to your KilowattX wallet for seamless top-ups.</p>
           <div className="space-y-4">
@@ -31,7 +31,7 @@ export default function UtilityPage() {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2"><CreditCard className="h-5 w-5 text-blue-500" /> Buy Utility Tokens</h2>
           <p className="text-sm text-gray-600 mb-4">Instantly purchase prepaid tokens using your USDC or cKES balance.</p>
           <div className="space-y-4">
