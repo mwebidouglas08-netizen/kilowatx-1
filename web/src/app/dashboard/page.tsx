@@ -8,10 +8,14 @@ import { TransactionAuditTable } from "@/components/dashboard/TransactionAuditTa
 import { useEnergyBalance } from "@/hooks/useEnergyBalance";
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
+import { METER_MANAGER_ADDRESS, meterManagerAbi, API_BASE_URL } from "@/lib/contracts";
+import { useWriteContract } from 'wagmi';
+import { parseUnits } from 'viem';
 import { useState, useEffect } from 'react';
 
 export default function DashboardPage() {
   const { balanceKwh: realBalance, isConnected } = useEnergyBalance();
+  const { writeContract, isPending: isTxPending, isSuccess: isTxSuccess } = useWriteContract();
   
   const [simulatedBalance, setSimulatedBalance] = useState(14.5);
   const [liveUsageKw, setLiveUsageKw] = useState(1.2);
@@ -25,28 +29,50 @@ export default function DashboardPage() {
 
   const currentBalanceKwh = isConnected && realBalance > 0 ? realBalance : simulatedBalance;
 
+  // Watch for real blockchain transaction success
   useEffect(() => {
-    const interval = setInterval(() => {
-      setLiveUsageKw(prev => Math.max(0.5, Math.min(3.0, prev + (Math.random() * 0.4 - 0.2))));
-      if (!isConnected || realBalance === 0) {
-        setSimulatedBalance(prev => {
-          const newBalance = prev - (liveUsageKw / 60); 
-          setIsLowBalance(newBalance < 5.0);
-          return Math.max(0, newBalance);
-        });
-      } else { setIsLowBalance(realBalance < 5.0); }
-    }, 60000); 
-    return () => clearInterval(interval);
-  }, [liveUsageKw, isConnected, realBalance]);
+    if (isTxSuccess) {
+      setIsProcessing(false);
+      setShowTopUpModal(false);
+      setToast({ isVisible: true, message: 'Smart Contract Top-Up Successful! Energy added on-chain.', type: 'success' });
+      if (!isConnected) setSimulatedBalance(prev => prev + 20);
+    }
+  }, [isTxSuccess, isConnected]);
 
-  const confirmTopUp = async (method: string) => {
+  const handleTopUp = async (method: string) => {
     setIsProcessing(true);
-    await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate Web3 tx
-    setIsProcessing(false);
-    setShowTopUpModal(false);
-    if (!isConnected) setSimulatedBalance(prev => prev + 20);
-    setIsLowBalance(false);
-    setToast({ isVisible: true, message: `Successfully topped up 20 kWh via ${method}!`, type: 'success' });
+    
+    try {
+      if (method === 'M-Pesa') {
+        // PRODUCTION FLOW: Call backend to trigger real M-Pesa STK Push
+        const res = await fetch(`${API_BASE_URL}/api/topup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phoneNumber: '+254700000000', amountKES: 300, meterId: 'METER-001' }),
+        });
+        
+        if (!res.ok) throw new Error('Backend unreachable');
+        const data = await res.json();
+        
+        setToast({ isVisible: true, message: `M-Pesa STK Push sent! Enter PIN to complete. Ref: ${data.requestId}`, type: 'info' });
+        setIsProcessing(false);
+        setShowTopUpModal(false);
+      } 
+      else if (method === 'USDC') {
+        // WEB3 FLOW: Direct Smart Contract interaction (Requires connected wallet to be Oracle/Admin)
+        if (!METER_MANAGER_ADDRESS) throw new Error('Meter contract not configured in Env Vars');
+        
+        writeContract({
+          address: METER_MANAGER_ADDRESS,
+          abi: meterManagerAbi,
+          functionName: 'topUpEnergy',
+          args: ['METER-001', parseUnits('20', 18)], // 20 kWh
+        });
+      }
+    } catch (error) {
+      setIsProcessing(false);
+      setToast({ isVisible: true, message: 'Transaction failed. Check backend connection or wallet permissions.', type: 'error' });
+    }
   };
 
   return (
@@ -77,7 +103,7 @@ export default function DashboardPage() {
           </div>
           <div className="mt-4 flex items-center justify-between">
             <span className="text-xs text-gray-500">Auto Top-up at 5 kWh</span>
-            <button onClick={() => { setAutoTopUpEnabled(!autoTopUpEnabled); setToast({ isVisible: true, message: `Automated payments ${!autoTopUpEnabled ? 'enabled' : 'disabled'}.`, type: 'info' }); }} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autoTopUpEnabled ? 'bg-green-500' : 'bg-gray-300'}`}>
+            <button onClick={() => { setAutoTopUpEnabled(!autoTopUpEnabled); setToast({ isVisible: true, message: `Smart contract auto-payment ${!autoTopUpEnabled ? 'enabled' : 'disabled'}.`, type: 'info' }); }} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autoTopUpEnabled ? 'bg-green-500' : 'bg-gray-300'}`}>
               <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autoTopUpEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
             </button>
           </div>
@@ -94,7 +120,7 @@ export default function DashboardPage() {
           <div className="flex flex-col items-center justify-center h-64 bg-gradient-to-br from-emerald-50 to-green-100 rounded-lg p-4">
             <Leaf className="h-12 w-12 sm:h-16 sm:w-16 text-green-600 mb-4" />
             <p className="text-3xl sm:text-4xl font-bold text-gray-900">{carbonSavedKg} kg</p>
-            <button onClick={() => setToast({ isVisible: true, message: 'Redirecting to Carbon Registry...', type: 'info' })} className="mt-4 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 w-full sm:w-auto flex items-center justify-center gap-2">
+            <button onClick={() => setToast({ isVisible: true, message: 'Redirecting to global Carbon Registry...', type: 'info' })} className="mt-4 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 w-full sm:w-auto flex items-center justify-center gap-2">
               <Shield className="h-4 w-4" /> View Registry
             </button>
           </div>
@@ -107,14 +133,14 @@ export default function DashboardPage() {
       </div>
 
       {showTopUpModal && (
-        <Modal isOpen={showTopUpModal} onClose={() => !isProcessing && setShowTopUpModal(false)} title="Top Up Energy">
+        <Modal isOpen={showTopUpModal} onClose={() => !isProcessing && !isTxPending && setShowTopUpModal(false)} title="Top Up Energy">
           <p className="text-gray-600 mb-4">Select your preferred payment method to add 20 kWh to your meter.</p>
           <div className="space-y-3">
-            <button onClick={() => confirmTopUp('M-Pesa')} disabled={isProcessing} className="w-full bg-green-600 text-white py-3 rounded-xl font-medium hover:bg-green-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
-              {isProcessing ? 'Processing...' : 'Pay via M-Pesa'}
+            <button onClick={() => handleTopUp('M-Pesa')} disabled={isProcessing || isTxPending} className="w-full bg-green-600 text-white py-3 rounded-xl font-medium hover:bg-green-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+              {(isProcessing || isTxPending) ? 'Processing...' : 'Pay via M-Pesa (Real API)'}
             </button>
-            <button onClick={() => confirmTopUp('USDC')} disabled={isProcessing} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
-              {isProcessing ? 'Processing...' : 'Pay via USDC (Wallet)'}
+            <button onClick={() => handleTopUp('USDC')} disabled={isProcessing || isTxPending} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+              {(isProcessing || isTxPending) ? 'Waiting for Wallet...' : 'Pay via USDC (Smart Contract)'}
             </button>
           </div>
         </Modal>
