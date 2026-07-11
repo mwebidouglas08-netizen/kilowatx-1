@@ -1,10 +1,16 @@
+// web/src/components/Navbar.tsx
 'use client';
 import Link from 'next/link';
-import { Zap, Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { Zap, Menu, X, Wallet } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useAccount, useDisconnect } from 'wagmi';
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const { address, isConnected } = useAccount();
+  const { disconnect } = useDisconnect();
+
+  const formatAddress = (addr: string) => `${addr.slice(0, 6)}...${addr.slice(-4)}`;
 
   return (
     <nav className="bg-white/80 backdrop-blur-lg border-b border-gray-200/50 sticky top-0 z-50 transition-all duration-300">
@@ -29,9 +35,25 @@ export function Navbar() {
           
           {/* Desktop Connect Button */}
           <div className="hidden md:flex items-center">
-            <button className="bg-slate-900 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10">
-              Connect Wallet
-            </button>
+            {isConnected ? (
+              <div className="flex items-center gap-2 bg-slate-100 px-4 py-2 rounded-lg">
+                <Wallet className="h-4 w-4 text-slate-700" />
+                <span className="text-sm font-medium text-slate-700">{formatAddress(address!)}</span>
+                <button 
+                  onClick={() => disconnect()} 
+                  className="text-xs text-red-500 hover:underline ml-2"
+                >
+                  Disconnect
+                </button>
+              </div>
+            ) : (
+              <button 
+                onClick={() => document.getElementById('connect-wallet-btn')?.click()}
+                className="bg-slate-900 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10"
+              >
+                Connect Wallet
+              </button>
+            )}
           </div>
           
           {/* Mobile Hamburger Button */}
@@ -52,9 +74,18 @@ export function Navbar() {
             <Link href="/nfts" onClick={() => setIsOpen(false)} className="text-gray-500 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50">Solar NFTs</Link>
             <Link href="/dao" onClick={() => setIsOpen(false)} className="text-gray-500 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50">Energy DAO</Link>
             <Link href="/utility" onClick={() => setIsOpen(false)} className="text-gray-500 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50">Utility</Link>
-            <button className="w-full mt-2 bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition-all">
-              Connect Wallet
-            </button>
+            {isConnected ? (
+              <div className="px-3 py-2 text-sm font-medium text-slate-700 bg-gray-50 rounded-md">
+                {formatAddress(address!)}
+              </div>
+            ) : (
+              <button 
+                onClick={() => { setIsOpen(false); document.getElementById('connect-wallet-btn')?.click(); }}
+                className="w-full mt-2 bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition-all"
+              >
+                Connect Wallet
+              </button>
+            )}
           </div>
         </div>
       )}
