@@ -2,7 +2,7 @@
 import { Building2, Zap, CreditCard } from 'lucide-react';
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
-import { API_BASE_URL } from "@/lib/contracts";
+import { API_BASE_URL, API_V1 } from "@/lib/contracts";
 import { useState } from 'react';
 
 export default function UtilityPage() {
@@ -13,30 +13,34 @@ export default function UtilityPage() {
   const handlePurchase = async () => {
     setIsProcessing(true);
     try {
-      // PRODUCTION FLOW: Real API call to Node.js backend
-      const response = await fetch(`${API_BASE_URL}/api/utility/purchase`, {
+      // PRODUCTION FLOW: Real API call to Python FastAPI backend
+      const response = await fetch(`${API_BASE_URL}${API_V1}/utility/purchase`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           provider: 'Kenya Power',
-          meterNumber: '01234567890',
-          amountKES: 1000,
+          meter_number: '01234567890',
+          amount_kes: 1000,
+          phone_number: '+254712345678' // Triggers M-Pesa STK push for payment
         }),
       });
 
-      if (!response.ok) throw new Error('Backend API unreachable');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || 'Backend API unreachable');
+      }
       
       const data = await response.json();
       
       setToast({ 
         isVisible: true, 
-        message: `Success! Token: ${data.token || 'Sent to meter'}. M-Pesa Ref: ${data.mpesaRef || 'N/A'}`, 
+        message: data.message || 'Utility purchase initiated successfully!', 
         type: 'success' 
       });
-    } catch (error) {
+    } catch (error: any) {
       setToast({ 
         isVisible: true, 
-        message: 'Failed to connect to Utility Backend. Ensure Node.js server is running.', 
+        message: error.message || 'Failed to connect to Utility Backend.', 
         type: 'error' 
       });
     } finally {
