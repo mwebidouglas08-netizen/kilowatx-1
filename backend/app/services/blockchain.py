@@ -54,12 +54,28 @@ class BlockchainService:
     def __init__(self):
         self.w3 = AsyncWeb3(AsyncHTTPProvider(settings.RPC_URL))
         self.w3.middleware_onion.inject(geth_poa_middleware, layer=0)
-        self.account = Account.from_key(settings.ORACLE_PRIVATE_KEY)
-        self.oracle_address = self.account.address
+        
+        # Safely initialize the oracle account
+        self.account = None
+        self.oracle_address = None
+        
+        pk = settings.ORACLE_PRIVATE_KEY
+        # Check if it looks like a valid private key (starts with 0x and is 66 chars long)
+        if pk and pk.startswith("0x") and len(pk) == 66:
+            try:
+                self.account = Account.from_key(pk)
+                self.oracle_address = self.account.address
+                logger.info(f"✅ Oracle initialized with address: {self.oracle_address}")
+            except Exception as e:
+                logger.error(f"❌ Failed to parse ORACLE_PRIVATE_KEY: {e}")
+        else:
+            logger.warning("⚠️ ORACLE_PRIVATE_KEY is missing or invalid. Oracle write operations (Top-ups/Consumption) will be disabled.")
 
     async def get_energy_balance(self, wallet_address: str) -> float:
         """Get energy token balance in kWh (18 decimals)"""
         try:
+            if not settings.ENERGY_TOKEN_ADDRESS:
+                return 0.0
             contract = self.w3.eth.contract(
                 address=settings.ENERGY_TOKEN_ADDRESS,
                 abi=ENERGY_TOKEN_ABI
@@ -73,6 +89,8 @@ class BlockchainService:
     async def get_meter_owner(self, meter_id: str) -> str:
         """Get the wallet address that owns a meter"""
         try:
+            if not settings.METER_MANAGER_ADDRESS:
+                return "0x0000000000000000000000000000000000000000"
             contract = self.w3.eth.contract(
                 address=settings.METER_MANAGER_ADDRESS,
                 abi=METER_MANAGER_ABI
@@ -84,6 +102,8 @@ class BlockchainService:
 
     async def top_up_energy(self, meter_id: str, kwh_amount: float) -> str:
         """Oracle calls topUpEnergy on the smart contract"""
+        if not self.account:
+            raise Exception("Oracle account not initialized. Check ORACLE_PRIVATE_KEY in environment variables.")
         try:
             contract = self.w3.eth.contract(
                 address=settings.METER_MANAGER_ADDRESS,
@@ -115,6 +135,8 @@ class BlockchainService:
 
     async def record_consumption(self, meter_id: str, kwh_consumed: float) -> str:
         """Oracle records consumption on-chain"""
+        if not self.account:
+            raise Exception("Oracle account not initialized. Check ORACLE_PRIVATE_KEY in environment variables.")
         try:
             contract = self.w3.eth.contract(
                 address=settings.METER_MANAGER_ADDRESS,
