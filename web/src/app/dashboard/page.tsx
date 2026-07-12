@@ -8,7 +8,7 @@ import { TransactionAuditTable } from "@/components/dashboard/TransactionAuditTa
 import { useEnergyBalance } from "@/hooks/useEnergyBalance";
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
-import { METER_MANAGER_ADDRESS, meterManagerAbi, API_BASE_URL } from "@/lib/contracts";
+import { METER_MANAGER_ADDRESS, meterManagerAbi, API_BASE_URL, API_V1 } from "@/lib/contracts";
 import { useWriteContract } from 'wagmi';
 import { parseUnits } from 'viem';
 import { useState, useEffect } from 'react';
@@ -29,7 +29,6 @@ export default function DashboardPage() {
 
   const currentBalanceKwh = isConnected && realBalance > 0 ? realBalance : simulatedBalance;
 
-  // Watch for real blockchain transaction success
   useEffect(() => {
     if (isTxSuccess) {
       setIsProcessing(false);
@@ -45,33 +44,41 @@ export default function DashboardPage() {
     try {
       if (method === 'M-Pesa') {
         // PRODUCTION FLOW: Call backend to trigger real M-Pesa STK Push
-        const res = await fetch(`${API_BASE_URL}/api/topup`, {
+        const res = await fetch(`${API_BASE_URL}${API_V1}/mpesa/stk-push`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phoneNumber: '+254700000000', amountKES: 300, meterId: 'METER-001' }),
+          body: JSON.stringify({ 
+            phone_number: '+254712345678', // In production, get this from user input
+            amount_kes: 300, 
+            account_reference: 'KilowattX Topup',
+            transaction_desc: 'Energy Top-Up'
+          }),
         });
         
-        if (!res.ok) throw new Error('Backend unreachable');
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          throw new Error(errorData.detail || 'Backend unreachable');
+        }
         const data = await res.json();
         
-        setToast({ isVisible: true, message: `M-Pesa STK Push sent! Enter PIN to complete. Ref: ${data.requestId}`, type: 'info' });
+        setToast({ isVisible: true, message: data.customer_message || 'M-Pesa STK Push sent! Enter PIN.', type: 'info' });
         setIsProcessing(false);
         setShowTopUpModal(false);
       } 
       else if (method === 'USDC') {
-        // WEB3 FLOW: Direct Smart Contract interaction (Requires connected wallet to be Oracle/Admin)
+        // WEB3 FLOW: Direct Smart Contract interaction
         if (!METER_MANAGER_ADDRESS) throw new Error('Meter contract not configured in Env Vars');
         
         writeContract({
           address: METER_MANAGER_ADDRESS,
           abi: meterManagerAbi,
           functionName: 'topUpEnergy',
-          args: ['METER-001', parseUnits('20', 18)], // 20 kWh
+          args: ['METER-001', parseUnits('20', 18)],
         });
       }
-    } catch (error) {
+    } catch (error: any) {
       setIsProcessing(false);
-      setToast({ isVisible: true, message: 'Transaction failed. Check backend connection or wallet permissions.', type: 'error' });
+      setToast({ isVisible: true, message: error.message || 'Transaction failed.', type: 'error' });
     }
   };
 
