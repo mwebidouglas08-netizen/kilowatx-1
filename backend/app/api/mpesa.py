@@ -1,13 +1,15 @@
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.database import get_db
 from app.schemas.mpesa import MpesaStkPushRequest
 from app.models.transaction import MpesaTransaction, MpesaStatus
 from app.models.user import User
+from app.models.meter import Meter
 from app.services.mpesa import mpesa_service
 from app.services.blockchain import blockchain_service
 import logging
+from sqlalchemy.sql import func
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -113,7 +115,6 @@ async def mpesa_callback(request: Request, db: AsyncSession = Depends(get_db)):
                     mpesa_tx.mpesa_receipt = item.get("Value")
                     break
 
-            from sqlalchemy.sql import func
             mpesa_tx.completed_at = func.now()
 
             # Convert KES to kWh (approximate: 1 kWh = 15 KES)
@@ -129,7 +130,6 @@ async def mpesa_callback(request: Request, db: AsyncSession = Depends(get_db)):
             if user.wallet_address:
                 try:
                     # Find user's meter
-                    from app.models.meter import Meter
                     meter_result = await db.execute(
                         select(Meter).where(Meter.user_id == user.id, Meter.is_active == True)
                     )
@@ -163,7 +163,3 @@ async def check_mpesa_status(checkout_request_id: str):
     except Exception as e:
         logger.error(f"Status check failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-
-
-# Import Depends here to avoid circular import
-from fastapi import Depends
