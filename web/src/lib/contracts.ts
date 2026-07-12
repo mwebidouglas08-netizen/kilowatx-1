@@ -1,7 +1,10 @@
 // web/src/lib/contracts.ts
 export const ENERGY_TOKEN_ADDRESS = process.env.NEXT_PUBLIC_ENERGY_TOKEN_ADDRESS as `0x${string}` | undefined;
 export const METER_MANAGER_ADDRESS = process.env.NEXT_PUBLIC_METER_MANAGER_ADDRESS as `0x${string}` | undefined;
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3000';
+
+// Backend API Base URL (Set this in Vercel Environment Variables as NEXT_PUBLIC_API_BASE_URL)
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+export const API_V1 = '/api/v1';
 
 // Minimal ERC-20 ABI for P2P Transfers
 export const energyTokenAbi = [
