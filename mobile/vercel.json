@@ -1,6 +1,8 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": ".next",
+  "buildCommand": "npx expo export -p web",
+  "outputDirectory": "dist",
   "installCommand": "npm install",
-  "framework": "nextjs"
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
