@@ -19,17 +19,29 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     # Startup
     logger.info(f"Starting {settings.APP_NAME}...")
-    await init_db()
-    logger.info("Database initialized")
-
-    # Start automated payment keeper
-    keeper.start()
-    logger.info("Automated Payment Keeper started")
+    
+    # Safely attempt database initialization
+    try:
+        await init_db()
+        logger.info("✅ Database initialized successfully")
+    except Exception as e:
+        logger.error(f"⚠️ Database connection failed: {e}")
+        logger.warning("The app will continue running, but database features (M-Pesa, IoT logs) will be unavailable until DATABASE_URL is configured correctly.")
+    
+    # Start automated payment keeper safely
+    try:
+        keeper.start()
+        logger.info("✅ Automated Payment Keeper started")
+    except Exception as e:
+        logger.error(f"⚠️ Keeper failed to start: {e}")
 
     yield
 
     # Shutdown
-    keeper.stop()
+    try:
+        keeper.stop()
+    except Exception:
+        pass
     logger.info("Shutdown complete")
 
 
