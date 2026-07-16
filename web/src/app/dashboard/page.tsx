@@ -1,5 +1,5 @@
 'use client';
-import { Zap, TrendingUp, Leaf, RefreshCw, Shield } from "lucide-react";
+import { Zap, TrendingUp, Leaf, RefreshCw, Shield, Smartphone } from "lucide-react";
 import { LiveUsageCard } from "@/components/dashboard/LiveUsageCard";
 import { CarbonSavingsCard } from "@/components/dashboard/CarbonSavingsCard";
 import { LowBalanceAlert } from "@/components/dashboard/LowBalanceAlert";
@@ -9,14 +9,16 @@ import { useEnergyBalance } from "@/hooks/useEnergyBalance";
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
 import { METER_MANAGER_ADDRESS, meterManagerAbi, API_BASE_URL, API_V1 } from "@/lib/contracts";
-import { useWriteContract } from 'wagmi';
+import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { parseUnits } from 'viem';
 import { useState, useEffect } from 'react';
 
 export default function DashboardPage() {
   const { balanceKwh: realBalance, isConnected } = useEnergyBalance();
-  const { writeContract, isPending: isTxPending, isSuccess: isTxSuccess } = useWriteContract();
+  const { data: hash, writeContract, isPending: isTxPending } = useWriteContract();
   
+  const { isLoading: isConfirming, isSuccess: isTxSuccess } = useWaitForTransactionReceipt({ hash });
+
   const [simulatedBalance, setSimulatedBalance] = useState(14.5);
   const [liveUsageKw, setLiveUsageKw] = useState(1.2);
   const [carbonSavedKg] = useState(45.2);
@@ -24,14 +26,13 @@ export default function DashboardPage() {
   const [isLowBalance, setIsLowBalance] = useState(false);
 
   const [showTopUpModal, setShowTopUpModal] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
   const currentBalanceKwh = isConnected && realBalance > 0 ? realBalance : simulatedBalance;
+  const isProcessing = isTxPending || isConfirming;
 
   useEffect(() => {
     if (isTxSuccess) {
-      setIsProcessing(false);
       setShowTopUpModal(false);
       setToast({ isVisible: true, message: 'Smart Contract Top-Up Successful! Energy added on-chain.', type: 'success' });
       if (!isConnected) setSimulatedBalance(prev => prev + 20);
@@ -39,36 +40,37 @@ export default function DashboardPage() {
   }, [isTxSuccess, isConnected]);
 
   const handleTopUp = async (method: string) => {
-    setIsProcessing(true);
-    
     try {
       if (method === 'M-Pesa') {
-        // PRODUCTION FLOW: Call backend to trigger real M-Pesa STK Push
         const res = await fetch(`${API_BASE_URL}${API_V1}/mpesa/stk-push`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ 
-            phone_number: '+254712345678', // In production, get this from user input
+            phone_number: '+254712345678', 
             amount_kes: 300, 
             account_reference: 'KilowattX Topup',
             transaction_desc: 'Energy Top-Up'
           }),
         });
         
-        if (!res.ok) {
-          const errorData = await res.json().catch(() => ({}));
-          throw new Error(errorData.detail || 'Backend unreachable');
-        }
+        if (!res.ok) throw new Error('Backend unreachable');
         const data = await res.json();
-        
         setToast({ isVisible: true, message: data.customer_message || 'M-Pesa STK Push sent! Enter PIN.', type: 'info' });
-        setIsProcessing(false);
         setShowTopUpModal(false);
       } 
+      else if (method === 'USSD') {
+        // Real backend call for USSD initiation (Marginalized Communities Feature)
+        const res = await fetch(`${API_BASE_URL}${API_V1}/ussd/initiate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone_number: '+254712345678', amount_kes: 300 }),
+        });
+        if (!res.ok) throw new Error('USSD service unreachable');
+        setToast({ isVisible: true, message: 'USSD session initiated on your phone.', type: 'info' });
+        setShowTopUpModal(false);
+      }
       else if (method === 'USDC') {
-        // WEB3 FLOW: Direct Smart Contract interaction
-        if (!METER_MANAGER_ADDRESS) throw new Error('Meter contract not configured in Env Vars');
-        
+        if (!METER_MANAGER_ADDRESS) throw new Error('Meter contract not configured');
         writeContract({
           address: METER_MANAGER_ADDRESS,
           abi: meterManagerAbi,
@@ -77,7 +79,6 @@ export default function DashboardPage() {
         });
       }
     } catch (error: any) {
-      setIsProcessing(false);
       setToast({ isVisible: true, message: error.message || 'Transaction failed.', type: 'error' });
     }
   };
@@ -87,7 +88,7 @@ export default function DashboardPage() {
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Personal Energy Dashboard</h1>
-          <p className="text-gray-500 text-sm sm:text-base">{isConnected ? 'Reading live data from Blockchain' : 'Smart Metering & Carbon Tracking (Demo Mode)'}</p>
+          <p className="text-gray-500 text-sm sm:text-base">{isConnected ? 'Reading live data from Blockchain' : 'Smart Metering & Carbon Tracking'}</p>
         </div>
         <div className="flex items-center gap-2 bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
           <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> IoT Meter Connected
@@ -140,14 +141,17 @@ export default function DashboardPage() {
       </div>
 
       {showTopUpModal && (
-        <Modal isOpen={showTopUpModal} onClose={() => !isProcessing && !isTxPending && setShowTopUpModal(false)} title="Top Up Energy">
+        <Modal isOpen={showTopUpModal} onClose={() => !isProcessing && setShowTopUpModal(false)} title="Top Up Energy">
           <p className="text-gray-600 mb-4">Select your preferred payment method to add 20 kWh to your meter.</p>
           <div className="space-y-3">
-            <button onClick={() => handleTopUp('M-Pesa')} disabled={isProcessing || isTxPending} className="w-full bg-green-600 text-white py-3 rounded-xl font-medium hover:bg-green-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
-              {(isProcessing || isTxPending) ? 'Processing...' : 'Pay via M-Pesa (Real API)'}
+            <button onClick={() => handleTopUp('M-Pesa')} disabled={isProcessing} className="w-full bg-green-600 text-white py-3 rounded-xl font-medium hover:bg-green-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+              {isProcessing ? 'Processing...' : 'Pay via M-Pesa (Real API)'}
             </button>
-            <button onClick={() => handleTopUp('USDC')} disabled={isProcessing || isTxPending} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
-              {(isProcessing || isTxPending) ? 'Waiting for Wallet...' : 'Pay via USDC (Smart Contract)'}
+            <button onClick={() => handleTopUp('USSD')} disabled={isProcessing} className="w-full bg-slate-800 text-white py-3 rounded-xl font-medium hover:bg-slate-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+              {isProcessing ? 'Processing...' : 'Initiate USSD (Feature Phones)'} <Smartphone className="h-4 w-4" />
+            </button3>
+            <button onClick={() => handleTopUp('USDC')} disabled={isProcessing} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+              {isProcessing ? 'Waiting for Wallet...' : 'Pay via Smart Contract'}
             </button>
           </div>
         </Modal>
