@@ -59,7 +59,6 @@ export default function DashboardPage() {
         setShowTopUpModal(false);
       } 
       else if (method === 'USSD') {
-        // Real backend call for USSD initiation (Marginalized Communities Feature)
         const res = await fetch(`${API_BASE_URL}${API_V1}/ussd/initiate`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -149,7 +148,7 @@ export default function DashboardPage() {
             </button>
             <button onClick={() => handleTopUp('USSD')} disabled={isProcessing} className="w-full bg-slate-800 text-white py-3 rounded-xl font-medium hover:bg-slate-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
               {isProcessing ? 'Processing...' : 'Initiate USSD (Feature Phones)'} <Smartphone className="h-4 w-4" />
-            </button3>
+            </button>
             <button onClick={() => handleTopUp('USDC')} disabled={isProcessing} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
               {isProcessing ? 'Waiting for Wallet...' : 'Pay via Smart Contract'}
             </button>
