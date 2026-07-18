@@ -2,7 +2,9 @@
 import { Vote, Users, TrendingUp } from 'lucide-react';
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
-import { useState } from 'react';
+import { DAO_CONTRACT_ADDRESS, daoAbi } from "@/lib/contracts";
+import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
+import { useState, useEffect } from 'react';
 
 export default function DAOPage() {
   const proposals = [
@@ -11,17 +13,31 @@ export default function DAOPage() {
     { id: 3, title: 'Partner with Local NGO for Off-Grid Subsidies', status: 'Passed', votesFor: 2100, votesAgainst: 100 },
   ];
 
+  const { data: hash, writeContract, isPending } = useWriteContract();
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
+  
   const [selectedProposal, setSelectedProposal] = useState<any>(null);
   const [voteChoice, setVoteChoice] = useState<'Yes' | 'No'>('Yes');
-  const [isProcessing, setIsProcessing] = useState(false);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
-  const handleVote = async () => {
-    setIsProcessing(true);
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    setIsProcessing(false);
-    setSelectedProposal(null);
-    setToast({ isVisible: true, message: `Vote "${voteChoice}" recorded on-chain!`, type: 'success' });
+  useEffect(() => {
+    if (isSuccess) {
+      setToast({ isVisible: true, message: `Vote "${voteChoice}" recorded on-chain! Tx: ${hash?.slice(0, 15)}...`, type: 'success' });
+      setSelectedProposal(null);
+    }
+  }, [isSuccess, hash, voteChoice]);
+
+  const handleVote = () => {
+    if (!DAO_CONTRACT_ADDRESS) {
+      setToast({ isVisible: true, message: 'DAO contract not configured!', type: 'error' });
+      return;
+    }
+    writeContract({
+      address: DAO_CONTRACT_ADDRESS,
+      abi: daoAbi,
+      functionName: 'castVote',
+      args: [BigInt(selectedProposal.id), voteChoice === 'Yes' ? 1 : 0],
+    });
   };
 
   return (
@@ -70,12 +86,12 @@ export default function DAOPage() {
       </div>
 
       {selectedProposal && (
-        <Modal isOpen={!!selectedProposal} onClose={() => !isProcessing && setSelectedProposal(null)} title="Confirm Vote">
+        <Modal isOpen={!!selectedProposal} onClose={() => !(isPending || isConfirming) && setSelectedProposal(null)} title="Confirm Vote">
           <div className="space-y-4">
             <p className="text-gray-600">You are about to cast a <span className={`font-bold ${voteChoice === 'Yes' ? 'text-green-600' : 'text-red-600'}`}>{voteChoice}</span> vote on:</p>
             <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 font-medium text-gray-900">"{selectedProposal.title}"</div>
-            <button onClick={handleVote} disabled={isProcessing} className={`w-full text-white py-3 rounded-xl font-medium transition-all disabled:opacity-50 ${voteChoice === 'Yes' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}`}>
-              {isProcessing ? 'Submitting to Blockchain...' : `Confirm ${voteChoice} Vote`}
+            <button onClick={handleVote} disabled={isPending || isConfirming} className={`w-full text-white py-3 rounded-xl font-medium transition-all disabled:opacity-50 ${voteChoice === 'Yes' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}`}>
+              {isPending || isConfirming ? 'Submitting to Blockchain...' : `Confirm ${voteChoice} Vote`}
             </button>
           </div>
         </Modal>
