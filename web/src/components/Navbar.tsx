@@ -73,6 +73,7 @@ export function Navbar() {
             <div className="hidden md:ml-10 md:flex md:space-x-8">
               <Link href="/dashboard" className="text-gray-900 inline-flex items-center px-1 pt-1 text-sm font-medium hover:text-blue-600 transition-colors">Dashboard</Link>
               <Link href="/solar" className="text-gray-500 inline-flex items-center px-1 pt-1 text-sm font-medium hover:text-blue-600 transition-colors">Solar Hub</Link>
+              <Link href="/care" className="text-gray-500 inline-flex items-center px-1 pt-1 text-sm font-medium hover:text-blue-600 transition-colors">KilowattX Care</Link>
               <Link href="/nfts" className="text-gray-500 inline-flex items-center px-1 pt-1 text-sm font-medium hover:text-blue-600 transition-colors">Solar NFTs</Link>
               <Link href="/dao" className="text-gray-500 inline-flex items-center px-1 pt-1 text-sm font-medium hover:text-blue-600 transition-colors">Energy DAO</Link>
               <Link href="/utility" className="text-gray-500 inline-flex items-center px-1 pt-1 text-sm font-medium hover:text-blue-600 transition-colors">Utility</Link>
@@ -91,6 +92,7 @@ export function Navbar() {
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
             <Link href="/dashboard" onClick={() => setIsOpen(false)} className="text-gray-900 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50">Dashboard</Link>
             <Link href="/solar" onClick={() => setIsOpen(false)} className="text-gray-500 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50">Solar Hub</Link>
+            <Link href="/care" onClick={() => setIsOpen(false)} className="text-gray-500 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50">KilowattX Care</Link>
             <Link href="/nfts" onClick={() => setIsOpen(false)} className="text-gray-500 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50">Solar NFTs</Link>
             <Link href="/dao" onClick={() => setIsOpen(false)} className="text-gray-500 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50">Energy DAO</Link>
             <Link href="/utility" onClick={() => setIsOpen(false)} className="text-gray-500 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50">Utility</Link>
