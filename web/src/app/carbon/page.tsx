@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Leaf, TrendingUp, DollarSign, Users, Factory, CheckCircle, Clock, Package, Zap, TreePine, Plus } from 'lucide-react';
+import { Leaf, TrendingUp, DollarSign, Users, Factory, CheckCircle, Clock, Package, Zap, TreePine, Plus, Globe2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import { carbonVaultStore, useCarbonVaultStore, KWH_TO_CO2_FACTOR, CarbonPool, VerificationStage } from '@/lib/carbonVaultStore';
@@ -58,256 +58,301 @@ export default function CarbonVaultPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-8">
-      <div className="mb-8 flex flex-wrap justify-between items-start gap-4">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-3">
-            <Leaf className="text-green-600 h-8 w-8" /> The Carbon Vault
+    <div className="min-h-screen bg-gray-50">
+      {/* Hero */}
+      <div className="relative h-[60vh] min-h-[450px] w-full overflow-hidden">
+        <img 
+          src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&q=85&w=2400" 
+          alt="Lush forest canopy" 
+          className="w-full h-full object-cover animate-ken-burns"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-emerald-900/90 via-green-900/70 to-slate-900/80"></div>
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(16,185,129,0.3),_transparent_50%)]"></div>
+        
+        <div className="relative z-10 h-full max-w-7xl mx-auto px-4 sm:px-8 flex flex-col justify-center">
+          <div className="inline-flex items-center gap-2 glass-dark px-4 py-1.5 rounded-full text-xs font-medium text-white mb-4 w-fit">
+            <Leaf className="h-3 w-3 text-emerald-400" /> Verified by Verra & Gold Standard Methodologies
+          </div>
+          <h1 className="text-5xl sm:text-7xl font-extrabold text-white mb-4 leading-[1.05]">
+            The <span className="gradient-text">Carbon Vault</span>
           </h1>
-          <p className="text-gray-600 mt-2">Aggregating micro-contributions into tradeable carbon credits. Turning clean energy into climate finance.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Link href="/bulkbuy" className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-full hover:bg-slate-800 transition">
-              📦 Switch to Bulk Buy →
-            </Link>
+          <p className="text-slate-200 text-lg max-w-2xl leading-relaxed">
+            Aggregating micro-contributions into tradeable carbon credits. Turning clean energy into climate finance for Africa.
+          </p>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 -mt-16 relative z-20">
+        {/* Impact Stats */}
+        <div className="glass rounded-2xl p-6 shadow-xl mb-8 grid grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="bg-gradient-to-br from-emerald-500 to-green-600 text-white p-5 rounded-xl shadow-lg col-span-2 lg:col-span-1">
+            <Leaf className="h-6 w-6 mb-2 opacity-80" />
+            <p className="text-xs opacity-80">Total CO₂ Avoided</p>
+            <p className="text-3xl font-extrabold">{stats.totalCo2.toFixed(1)}<span className="text-sm ml-1 opacity-80">tons</span></p>
+          </div>
+          <div className="bg-white p-5 rounded-xl">
+            <Zap className="h-6 w-6 text-yellow-500 mb-2" />
+            <p className="text-xs text-gray-500">Energy Pooled</p>
+            <p className="text-2xl font-extrabold text-gray-900">{(stats.totalKwh / 1000).toFixed(1)}<span className="text-sm ml-1 text-gray-500">MWh</span></p>
+          </div>
+          <div className="bg-white p-5 rounded-xl">
+            <TreePine className="h-6 w-6 text-green-600 mb-2" />
+            <p className="text-xs text-gray-500">Trees Equivalent</p>
+            <p className="text-2xl font-extrabold text-gray-900">{stats.treesEquivalent.toLocaleString()}</p>
+          </div>
+          <div className="bg-white p-5 rounded-xl">
+            <DollarSign className="h-6 w-6 text-blue-600 mb-2" />
+            <p className="text-xs text-gray-500">Revenue Generated</p>
+            <p className="text-2xl font-extrabold text-gray-900">${stats.revenue.toFixed(0)}</p>
+          </div>
+          <div className="bg-white p-5 rounded-xl">
+            <Users className="h-6 w-6 text-purple-600 mb-2" />
+            <p className="text-xs text-gray-500">Paid to Users (75%)</p>
+            <p className="text-2xl font-extrabold text-green-600">${stats.distributed.toFixed(0)}</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setAddModal(true)}
-          className="bg-green-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-green-700 transition flex items-center gap-2 shadow-lg shadow-green-600/20"
-        >
-          <Plus className="h-4 w-4" /> Contribute Energy
-        </button>
-      </div>
 
-      {/* Impact Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-        <div className="bg-gradient-to-br from-green-500 to-emerald-600 text-white p-5 rounded-2xl shadow-sm col-span-2 lg:col-span-1">
-          <Leaf className="h-6 w-6 mb-2 opacity-80" />
-          <p className="text-xs opacity-80">Total CO₂ Avoided</p>
-          <p className="text-2xl font-bold">{stats.totalCo2.toFixed(1)} tons</p>
-        </div>
-        <div className="bg-white border border-gray-100 p-5 rounded-2xl shadow-sm">
-          <Zap className="h-6 w-6 text-yellow-500 mb-2" />
-          <p className="text-xs text-gray-500">Energy Pooled</p>
-          <p className="text-2xl font-bold text-gray-900">{(stats.totalKwh / 1000).toFixed(1)} MWh</p>
-        </div>
-        <div className="bg-white border border-gray-100 p-5 rounded-2xl shadow-sm">
-          <TreePine className="h-6 w-6 text-green-600 mb-2" />
-          <p className="text-xs text-gray-500">Trees Equivalent</p>
-          <p className="text-2xl font-bold text-gray-900">{stats.treesEquivalent.toLocaleString()}</p>
-        </div>
-        <div className="bg-white border border-gray-100 p-5 rounded-2xl shadow-sm">
-          <DollarSign className="h-6 w-6 text-blue-600 mb-2" />
-          <p className="text-xs text-gray-500">Revenue Generated</p>
-          <p className="text-2xl font-bold text-gray-900">${stats.revenue.toFixed(0)}</p>
-        </div>
-        <div className="bg-white border border-gray-100 p-5 rounded-2xl shadow-sm">
-          <Users className="h-6 w-6 text-purple-600 mb-2" />
-          <p className="text-xs text-gray-500">Paid to Users (75%)</p>
-          <p className="text-2xl font-bold text-green-600">${stats.distributed.toFixed(0)}</p>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
-        {[
-          { id: 'overview', label: 'Overview & Pipeline' },
-          { id: 'pools', label: `Carbon Pools (${store.pools.length})` },
-          { id: 'marketplace', label: 'Corporate Buyers' },
-        ].map((tab) => (
+        {/* Action Button */}
+        <div className="flex justify-end mb-6">
           <button
-            key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id as any)}
-            className={`pb-3 px-4 font-medium text-sm whitespace-nowrap transition ${activeTab === tab.id ? 'text-green-600 border-b-2 border-green-600' : 'text-gray-500 hover:text-gray-700'}`}
+            onClick={() => setAddModal(true)}
+            className="bg-gradient-to-r from-emerald-600 to-green-600 text-white px-6 py-3 rounded-xl font-bold hover:from-emerald-700 hover:to-green-700 transition flex items-center gap-2 shadow-lg shadow-emerald-600/30"
           >
-            {tab.label}
+            <Plus className="h-5 w-5" /> Contribute Energy
           </button>
-        ))}
-      </div>
-
-      {/* OVERVIEW TAB */}
-      {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Verification Pipeline */}
-          <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-green-600" /> Verification Pipeline
-            </h2>
-            <div className="space-y-4">
-              {store.pools.map((pool) => {
-                const stages: VerificationStage[] = ['collecting', 'aggregating', 'auditing', 'issued', 'sold'];
-                const currentIdx = stages.indexOf(pool.stage);
-                return (
-                  <div key={pool.id} className="border border-gray-100 rounded-xl p-4 hover:shadow-sm transition">
-                    <div className="flex justify-between items-start mb-3 flex-wrap gap-2">
-                      <div>
-                        <h3 className="font-bold text-gray-900">{pool.name}</h3>
-                        <p className="text-xs text-gray-500">{pool.totalCo2Tons.toFixed(2)} tons CO₂ • ${pool.pricePerTon}/ton</p>
-                      </div>
-                      {pool.stage !== 'sold' && (
-                        <button
-                          type="button"
-                          onClick={() => handleAdvanceStage(pool.id)}
-                          className="text-xs bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg hover:bg-gray-200 transition"
-                        >
-                          Simulate Next Stage →
-                        </button>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {stages.map((stage, idx) => {
-                        const config = STAGE_CONFIG[stage];
-                        const isActive = idx <= currentIdx;
-                        return (
-                          <div key={stage} className="flex-1 flex flex-col items-center">
-                            <div className={`w-full h-2 rounded-full ${isActive ? config.color : 'bg-gray-100'} transition-all`} />
-                            <span className={`text-[9px] mt-1 font-medium ${isActive ? 'text-gray-900' : 'text-gray-400'}`}>
-                              {config.label}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Revenue Breakdown */}
-          <div className="bg-gradient-to-br from-emerald-50 to-green-50 rounded-2xl border border-green-100 p-6">
-            <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-green-600" /> Revenue Split
-            </h2>
-            <div className="space-y-4">
-              <div className="bg-white rounded-xl p-4 border border-green-100">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm text-gray-600">Users (75%)</span>
-                  <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Energy Cash</span>
-                </div>
-                <p className="text-2xl font-bold text-green-600">${stats.distributed.toFixed(2)}</p>
-                <p className="text-xs text-gray-500 mt-1">Redeemable via M-Pesa or top-ups</p>
-              </div>
-              <div className="bg-white rounded-xl p-4 border border-green-100">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm text-gray-600">KilowattX (25%)</span>
-                  <span className="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">Platform Fee</span>
-                </div>
-                <p className="text-2xl font-bold text-slate-900">${(stats.revenue - stats.distributed).toFixed(2)}</p>
-                <p className="text-xs text-gray-500 mt-1">Covers verification & operations</p>
-              </div>
-              <div className="bg-green-600 text-white rounded-xl p-4">
-                <p className="text-xs opacity-80 mb-1">Conversion Formula</p>
-                <p className="text-sm font-mono">1 MWh solar ≈ 0.8 tons CO₂</p>
-                <p className="text-xs opacity-80 mt-2">Based on Kenya grid + diesel displacement baseline</p>
-              </div>
-            </div>
-          </div>
         </div>
-      )}
 
-      {/* POOLS TAB */}
-      {activeTab === 'pools' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {store.pools.map((pool) => (
-            <div key={pool.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h3 className="font-bold text-gray-900">{pool.name}</h3>
-                  <p className="text-xs text-gray-500">Created {new Date(pool.createdAt).toLocaleDateString()}</p>
-                </div>
-                <span className={`${STAGE_CONFIG[pool.stage].color} text-white text-xs font-bold px-3 py-1.5 rounded-full`}>
-                  {STAGE_CONFIG[pool.stage].label}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3 mb-4 text-center">
-                <div className="bg-gray-50 rounded-lg p-3">
-                  <p className="text-xs text-gray-500">Total kWh</p>
-                  <p className="text-lg font-bold text-gray-900">{(pool.totalKwh / 1000).toFixed(1)}M</p>
-                </div>
-                <div className="bg-green-50 rounded-lg p-3">
-                  <p className="text-xs text-gray-500">CO₂ Tons</p>
-                  <p className="text-lg font-bold text-green-700">{pool.totalCo2Tons.toFixed(1)}</p>
-                </div>
-                <div className="bg-blue-50 rounded-lg p-3">
-                  <p className="text-xs text-gray-500">Price/Ton</p>
-                  <p className="text-lg font-bold text-blue-700">${pool.pricePerTon}</p>
-                </div>
-              </div>
-
-              {pool.buyers.length > 0 && (
-                <div className="border-t border-gray-100 pt-3">
-                  <p className="text-xs text-gray-500 mb-2">Corporate Buyers:</p>
-                  <div className="space-y-1">
-                    {pool.buyers.map((b) => (
-                      <div key={b.id} className="flex justify-between text-sm">
-                        <span className="text-gray-700">{b.name}</span>
-                        <span className="font-semibold text-gray-900">{b.tonsPurchased} tons</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {pool.stage === 'issued' && (
-                <button
-                  type="button"
-                  onClick={() => setBuyModal(pool)}
-                  className="w-full mt-4 bg-green-600 text-white py-2.5 rounded-xl font-medium hover:bg-green-700 transition flex items-center justify-center gap-2"
-                >
-                  <Factory className="h-4 w-4" /> Sell to Corporate Buyer
-                </button>
-              )}
-            </div>
+        {/* Tabs */}
+        <div className="glass rounded-2xl p-2 shadow-xl mb-8 inline-flex gap-1 flex-wrap">
+          {[
+            { id: 'overview', label: 'Overview & Pipeline' },
+            { id: 'pools', label: `Carbon Pools (${store.pools.length})` },
+            { id: 'marketplace', label: 'Corporate Buyers' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`px-5 py-3 rounded-xl font-medium text-sm transition ${activeTab === tab.id ? 'bg-white text-emerald-600 shadow-md' : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'}`}
+            >
+              {tab.label}
+            </button>
           ))}
         </div>
-      )}
 
-      {/* MARKETPLACE TAB */}
-      {activeTab === 'marketplace' && (
-        <div className="space-y-4">
-          <div className="bg-gradient-to-r from-slate-900 to-slate-700 text-white rounded-2xl p-6 mb-6">
-            <h2 className="text-xl font-bold mb-2">Corporate Offtake Marketplace</h2>
-            <p className="text-sm opacity-80">Verified African carbon credits for ESG compliance. Premium pricing due to co-benefits (job creation, energy access).</p>
+        {/* OVERVIEW TAB */}
+        {activeTab === 'overview' && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-16">
+            {/* Verification Pipeline */}
+            <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+              <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
+                <TrendingUp className="h-5 w-5 text-emerald-600" /> Verification Pipeline
+              </h2>
+              <div className="space-y-4">
+                {store.pools.map((pool) => {
+                  const stages: VerificationStage[] = ['collecting', 'aggregating', 'auditing', 'issued', 'sold'];
+                  const currentIdx = stages.indexOf(pool.stage);
+                  return (
+                    <div key={pool.id} className="border border-gray-100 rounded-xl p-4 hover:shadow-sm transition">
+                      <div className="flex justify-between items-start mb-3 flex-wrap gap-2">
+                        <div>
+                          <h3 className="font-bold text-gray-900">{pool.name}</h3>
+                          <p className="text-xs text-gray-500">{pool.totalCo2Tons.toFixed(2)} tons CO₂ • ${pool.pricePerTon}/ton</p>
+                        </div>
+                        {pool.stage !== 'sold' && (
+                          <button
+                            type="button"
+                            onClick={() => handleAdvanceStage(pool.id)}
+                            className="text-xs bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg hover:bg-gray-200 transition"
+                          >
+                            Simulate Next Stage →
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {stages.map((stage, idx) => {
+                          const config = STAGE_CONFIG[stage];
+                          const isActive = idx <= currentIdx;
+                          return (
+                            <div key={stage} className="flex-1 flex flex-col items-center">
+                              <div className={`w-full h-2 rounded-full ${isActive ? config.color : 'bg-gray-100'} transition-all`} />
+                              <span className={`text-[9px] mt-1 font-medium ${isActive ? 'text-gray-900' : 'text-gray-400'}`}>
+                                {config.label}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Revenue Breakdown */}
+            <div className="relative rounded-2xl overflow-hidden">
+              <img 
+                src="https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?auto=format&fit=crop&q=80&w=800" 
+                alt="Earth from space" 
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-br from-emerald-900/95 to-green-900/90"></div>
+              <div className="relative z-10 p-6 text-white">
+                <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
+                  <DollarSign className="h-5 w-5 text-emerald-400" /> Revenue Split
+                </h2>
+                <div className="space-y-3">
+                  <div className="glass-dark rounded-xl p-4">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-sm">Users (75%)</span>
+                      <span className="text-xs bg-emerald-500/30 text-emerald-300 px-2 py-0.5 rounded-full">Energy Cash</span>
+                    </div>
+                    <p className="text-2xl font-extrabold text-emerald-400">${stats.distributed.toFixed(2)}</p>
+                  </div>
+                  <div className="glass-dark rounded-xl p-4">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-sm">KilowattX (25%)</span>
+                      <span className="text-xs bg-white/10 px-2 py-0.5 rounded-full">Platform Fee</span>
+                    </div>
+                    <p className="text-2xl font-extrabold">${(stats.revenue - stats.distributed).toFixed(2)}</p>
+                  </div>
+                  <div className="glass-dark rounded-xl p-4">
+                    <p className="text-xs opacity-80 mb-1">Conversion Formula</p>
+                    <p className="text-sm font-mono">1 MWh solar ≈ 0.8 tons CO₂</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
+        )}
 
-          {store.pools.flatMap((p) => p.buyers.map((b) => ({ ...b, poolName: p.name }))).length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
-              <Factory className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">No sales yet</h3>
-              <p className="text-gray-500">Advance a pool to "Credits Issued" stage to enable corporate purchases.</p>
+        {/* POOLS TAB */}
+        {activeTab === 'pools' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-16">
+            {store.pools.map((pool, idx) => {
+              const poolImages = [
+                'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=1200',
+                'https://images.unsplash.com/photo-1548347446-176a190af475?auto=format&fit=crop&q=80&w=1200',
+                'https://images.unsplash.com/photo-1591439657848-9f4b57493e37?auto=format&fit=crop&q=80&w=1200',
+              ];
+              return (
+                <div key={pool.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden card-premium">
+                  <div className="relative h-40 overflow-hidden">
+                    <img src={poolImages[idx % poolImages.length]} alt={pool.name} className="w-full h-full object-cover img-zoom" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+                    <div className="absolute bottom-3 left-4 text-white">
+                      <h3 className="font-bold text-lg">{pool.name}</h3>
+                      <p className="text-xs text-slate-300">Created {new Date(pool.createdAt).toLocaleDateString()}</p>
+                    </div>
+                    <span className={`absolute top-3 right-3 ${STAGE_CONFIG[pool.stage].color} text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg`}>
+                      {STAGE_CONFIG[pool.stage].label}
+                    </span>
+                  </div>
+
+                  <div className="p-6">
+                    <div className="grid grid-cols-3 gap-3 mb-4 text-center">
+                      <div className="bg-gray-50 rounded-lg p-3">
+                        <p className="text-xs text-gray-500">Total kWh</p>
+                        <p className="text-lg font-bold text-gray-900">{(pool.totalKwh / 1000).toFixed(1)}M</p>
+                      </div>
+                      <div className="bg-green-50 rounded-lg p-3">
+                        <p className="text-xs text-gray-500">CO₂ Tons</p>
+                        <p className="text-lg font-bold text-green-700">{pool.totalCo2Tons.toFixed(1)}</p>
+                      </div>
+                      <div className="bg-blue-50 rounded-lg p-3">
+                        <p className="text-xs text-gray-500">Price/Ton</p>
+                        <p className="text-lg font-bold text-blue-700">${pool.pricePerTon}</p>
+                      </div>
+                    </div>
+
+                    {pool.buyers.length > 0 && (
+                      <div className="border-t border-gray-100 pt-3 mb-4">
+                        <p className="text-xs text-gray-500 mb-2">Corporate Buyers:</p>
+                        <div className="space-y-1">
+                          {pool.buyers.map((b) => (
+                            <div key={b.id} className="flex justify-between text-sm">
+                              <span className="text-gray-700">{b.name}</span>
+                              <span className="font-semibold text-gray-900">{b.tonsPurchased} tons</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {pool.stage === 'issued' && (
+                      <button
+                        type="button"
+                        onClick={() => setBuyModal(pool)}
+                        className="w-full bg-gradient-to-r from-emerald-600 to-green-600 text-white py-2.5 rounded-xl font-medium hover:from-emerald-700 hover:to-green-700 transition flex items-center justify-center gap-2"
+                      >
+                        <Factory className="h-4 w-4" /> Sell to Corporate Buyer
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* MARKETPLACE TAB */}
+        {activeTab === 'marketplace' && (
+          <div className="pb-16">
+            <div className="relative rounded-2xl overflow-hidden mb-6">
+              <img 
+                src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&q=85&w=2000" 
+                alt="Corporate meeting" 
+                className="w-full h-48 object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-slate-900/95 to-slate-900/60"></div>
+              <div className="absolute inset-0 flex items-center px-8">
+                <div className="text-white">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Globe2 className="h-5 w-5 text-emerald-400" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">Corporate Offtake</span>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold">Premium African Carbon Credits</h2>
+                  <p className="text-sm text-slate-300 mt-1 max-w-xl">Verified for ESG compliance. Premium pricing due to co-benefits (job creation, energy access).</p>
+                </div>
+              </div>
             </div>
-          ) : (
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-100">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Corporate Buyer</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Industry</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Pool</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Tons</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Total Value</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {store.pools.flatMap((p) => p.buyers.map((b) => ({ ...b, poolName: p.name }))).map((b) => (
-                    <tr key={b.id} className="hover:bg-gray-50 transition">
-                      <td className="px-6 py-4 font-medium text-gray-900">{b.name}</td>
-                      <td className="px-6 py-4 text-sm text-gray-600">{b.industry}</td>
-                      <td className="px-6 py-4 text-sm text-gray-600">{b.poolName}</td>
-                      <td className="px-6 py-4 font-semibold text-green-600">{b.tonsPurchased}</td>
-                      <td className="px-6 py-4 font-bold text-gray-900">${b.totalPrice.toFixed(2)}</td>
+
+            {store.pools.flatMap((p) => p.buyers.map((b) => ({ ...b, poolName: p.name }))).length === 0 ? (
+              <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+                <Factory className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">No sales yet</h3>
+                <p className="text-gray-500">Advance a pool to "Credits Issued" stage to enable corporate purchases.</p>
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <table className="w-full">
+                  <thead className="bg-gray-50 border-b border-gray-100">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Corporate Buyer</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Industry</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Pool</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Tons</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Total Value</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {store.pools.flatMap((p) => p.buyers.map((b) => ({ ...b, poolName: p.name }))).map((b) => (
+                      <tr key={b.id} className="hover:bg-gray-50 transition">
+                        <td className="px-6 py-4 font-medium text-gray-900">{b.name}</td>
+                        <td className="px-6 py-4 text-sm text-gray-600">{b.industry}</td>
+                        <td className="px-6 py-4 text-sm text-gray-600">{b.poolName}</td>
+                        <td className="px-6 py-4 font-semibold text-green-600">{b.tonsPurchased}</td>
+                        <td className="px-6 py-4 font-bold text-gray-900">${b.totalPrice.toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Add Contribution Modal */}
       {addModal && (
