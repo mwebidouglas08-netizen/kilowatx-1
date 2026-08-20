@@ -1,9 +1,18 @@
 'use client';
 import { useState } from 'react';
-import { Sun, MapPin, CheckCircle, Mail, Phone, Globe, Users, TrendingUp, Share2 } from 'lucide-react';
+import { Sun, MapPin, CheckCircle, Mail, Phone, Globe, Users, TrendingUp, Share2, Star, Zap, ArrowRight } from 'lucide-react';
 import { solarPartners, collaborativeProjects } from '@/lib/solarPartners';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
+
+const PARTNER_IMAGES = [
+  'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=800',
+  'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=800',
+  'https://images.unsplash.com/photo-1548347446-176a190af475?auto=format&fit=crop&q=80&w=800',
+  'https://images.unsplash.com/photo-1508514204854-9456dd55f3f3?auto=format&fit=crop&q=80&w=800',
+  'https://images.unsplash.com/photo-1591439657848-9f4b57493e37?auto=format&fit=crop&q=80&w=800',
+  'https://images.unsplash.com/photo-1573455703330-97168ac6e1e4?auto=format&fit=crop&q=80&w=800',
+];
 
 export default function SolarHubPage() {
   const [activeTab, setActiveTab] = useState<'directory' | 'projects' | 'referrals'>('directory');
@@ -29,144 +38,196 @@ export default function SolarHubPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-8">
-      <div className="mb-8 animate-fade-in-up">
-        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-3">
-          <Sun className="text-yellow-500 h-8 w-8" /> Solar Collaboration & Investment Hub
-        </h1>
-        <p className="text-gray-600 mt-2 text-lg max-w-3xl">
-          Connect with verified solar companies, co-invest in high-yield solar projects, and share leads to grow the ecosystem together.
-        </p>
+    <div className="min-h-screen bg-gray-50">
+      {/* Hero Banner */}
+      <div className="relative h-[50vh] min-h-[400px] w-full overflow-hidden">
+        <img 
+          src="https://images.unsplash.com/photo-1573455703330-97168ac6e1e4?auto=format&fit=crop&q=85&w=2400" 
+          alt="Aerial view of solar farm" 
+          className="w-full h-full object-cover animate-ken-burns"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-blue-900/70 to-transparent"></div>
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,_rgba(245,158,11,0.3),_transparent_60%)]"></div>
+        
+        <div className="relative z-10 h-full max-w-7xl mx-auto px-4 sm:px-8 flex flex-col justify-end pb-12">
+          <div className="inline-flex items-center gap-2 glass-dark px-4 py-1.5 rounded-full text-xs font-medium text-white mb-4 w-fit">
+            <Star className="h-3 w-3 text-yellow-400 fill-yellow-400" /> 91+ Verified Partners Across East Africa
+          </div>
+          <h1 className="text-4xl sm:text-6xl font-extrabold text-white mb-3 leading-tight">
+            Solar <span className="gradient-text">Collaboration</span> Hub
+          </h1>
+          <p className="text-slate-200 text-lg max-w-2xl">
+            Connect with verified solar companies, co-invest in high-yield projects, and share leads to grow the ecosystem together.
+          </p>
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-8 border-b border-gray-200 pb-1">
-        {[
-          { id: 'directory', label: 'Partner Directory', icon: Users },
-          { id: 'projects', label: 'Co-Invest in Projects', icon: TrendingUp },
-          { id: 'referrals', label: 'Lead Sharing Network', icon: Share2 },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            className={`flex items-center gap-2 px-6 py-3 rounded-t-xl font-medium transition-all ${
-              activeTab === tab.id 
-                ? 'bg-white text-blue-600 border-t border-l border-r border-gray-200 shadow-sm' 
-                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            <tab.icon className="h-5 w-5" /> {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === 'directory' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in-up">
-          {solarPartners.map((partner) => (
-            <div key={partner.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-lg transition-all hover:border-blue-200">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-bold text-gray-900">{partner.name}</h3>
-                    {partner.verified && <CheckCircle className="h-5 w-5 text-blue-500" />}
-                  </div>
-                  <span className="inline-block bg-blue-50 text-blue-700 text-xs font-semibold px-3 py-1 rounded-full mt-2">
-                    {partner.segment}
-                  </span>
-                </div>
-              </div>
-              <div className="space-y-2 text-sm text-gray-600 mb-6">
-                <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-gray-400" /> {partner.location}</div>
-                {partner.rating && partner.projectsCompleted && (
-                  <div className="flex items-center gap-2 text-yellow-600 font-medium">
-                    ⭐ {partner.rating} ({partner.projectsCompleted} projects)
-                  </div>
-                )}
-                <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-gray-400" /> {partner.phone}</div>
-                <div className="flex items-center gap-2"><Mail className="h-4 w-4 text-gray-400" /> {partner.email}</div>
-              </div>
-              <p className="text-sm text-gray-500 italic mb-4 border-t border-gray-100 pt-3">"{partner.notes}"</p>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => { setSelectedPartner(partner); setShowContactModal(true); }} className="flex-1 bg-slate-900 text-white py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition-all">
-                  Contact
-                </button>
-                <a href={partner.website} target="_blank" rel="noopener noreferrer" className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg text-sm font-medium hover:bg-gray-200 transition-all flex items-center justify-center gap-1">
-                  <Globe className="h-4 w-4" /> Website
-                </a>
-              </div>
-            </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 -mt-8 relative z-20">
+        {/* Tabs */}
+        <div className="glass rounded-2xl p-2 shadow-xl mb-8 inline-flex gap-1 flex-wrap">
+          {[
+            { id: 'directory', label: 'Partner Directory', icon: Users },
+            { id: 'projects', label: 'Co-Invest in Projects', icon: TrendingUp },
+            { id: 'referrals', label: 'Lead Sharing Network', icon: Share2 },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl font-medium text-sm transition-all ${
+                activeTab === tab.id 
+                  ? 'bg-white text-blue-600 shadow-md' 
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'
+              }`}
+            >
+              <tab.icon className="h-4 w-4" /> {tab.label}
+            </button>
           ))}
         </div>
-      )}
 
-      {activeTab === 'projects' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fade-in-up">
-          {collaborativeProjects.map((project) => {
-            const percentRaised = Math.round((project.raisedAmount / project.targetAmount) * 100);
-            return (
-              <div key={project.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-lg transition-all">
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <h3 className="text-xl font-bold text-gray-900">{project.title}</h3>
-                    <p className="text-sm text-gray-500 mt-1">Hosted by: <span className="font-semibold text-blue-600">{project.company}</span></p>
-                  </div>
-                  <div className="bg-green-50 text-green-700 px-3 py-1 rounded-full text-sm font-bold flex items-center gap-1">
-                    <TrendingUp className="h-4 w-4" /> {project.yield} APY
-                  </div>
-                </div>
-                
-                <div className="mb-4">
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="text-gray-600">Raised: ${project.raisedAmount.toLocaleString()}</span>
-                    <span className="font-bold text-gray-900">{percentRaised}% of ${project.targetAmount.toLocaleString()}</span>
-                  </div>
-                  <div className="w-full bg-gray-100 rounded-full h-3 overflow-hidden">
-                    <div className="bg-gradient-to-r from-blue-500 to-green-500 h-3 rounded-full transition-all duration-1000" style={{ width: `${percentRaised}%` }}></div>
+        {/* Directory Tab */}
+        {activeTab === 'directory' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-16 animate-fade-in-up">
+            {solarPartners.map((partner, idx) => (
+              <div key={partner.id} className="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden card-premium">
+                {/* Partner image */}
+                <div className="relative h-40 overflow-hidden">
+                  <img 
+                    src={PARTNER_IMAGES[idx % PARTNER_IMAGES.length]} 
+                    alt={partner.name}
+                    className="w-full h-full object-cover img-zoom"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+                  {partner.verified && (
+                    <div className="absolute top-3 right-3 glass-dark text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                      <CheckCircle className="h-3 w-3" /> Verified
+                    </div>
+                  )}
+                  <div className="absolute bottom-3 left-3 text-white">
+                    <span className="inline-block bg-yellow-500/90 text-slate-900 text-xs font-bold px-3 py-1 rounded-full">
+                      {partner.segment}
+                    </span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-4 mb-6 text-center">
-                  <div className="bg-gray-50 p-3 rounded-xl">
-                    <p className="text-xs text-gray-500">Share Price</p>
-                    <p className="text-lg font-bold text-gray-900">${project.sharePrice}</p>
+                <div className="p-5">
+                  <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">{partner.name}</h3>
+                  
+                  <div className="space-y-1.5 text-sm text-gray-600 mb-4">
+                    <div className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" /> <span className="truncate">{partner.location}</span></div>
+                    {partner.phone && <div className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" /> <span className="truncate">{partner.phone}</span></div>}
+                    {partner.email && <div className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" /> <span className="truncate">{partner.email}</span></div>}
                   </div>
-                  <div className="bg-gray-50 p-3 rounded-xl">
-                    <p className="text-xs text-gray-500">Shares Left</p>
-                    <p className="text-lg font-bold text-gray-900">{project.sharesAvailable}</p>
-                  </div>
-                  <div className="bg-gray-50 p-3 rounded-xl">
-                    <p className="text-xs text-gray-500">Deadline</p>
-                    <p className="text-lg font-bold text-gray-900">{project.deadline}</p>
+
+                  {partner.notes && (
+                    <p className="text-xs text-gray-500 italic mb-4 line-clamp-2 border-t border-gray-100 pt-3">"{partner.notes}"</p>
+                  )}
+
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => { setSelectedPartner(partner); setShowContactModal(true); }} className="flex-1 bg-slate-900 text-white py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition">
+                      Contact
+                    </button>
+                    <a href={partner.website || '#'} target="_blank" rel="noopener noreferrer" className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg text-sm font-medium hover:bg-gray-200 transition flex items-center justify-center gap-1">
+                      <Globe className="h-3.5 w-3.5" /> Website
+                    </a>
                   </div>
                 </div>
-
-                <button type="button" onClick={() => { setSelectedProject(project); setSharesToBuy(1); setShowInvestModal(true); }} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20">
-                  Buy Shares & Invest
-                </button>
               </div>
-            );
-          })}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
 
-      {activeTab === 'referrals' && (
-        <div className="max-w-3xl mx-auto animate-fade-in-up">
-          <div className="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl border border-blue-100 p-8 text-center">
-            <Share2 className="h-16 w-16 text-blue-600 mx-auto mb-4" />
-            <h3 className="text-2xl font-bold text-gray-900 mb-2">Grow the Ecosystem, Earn Rewards</h3>
-            <p className="text-gray-600 mb-6 max-w-xl mx-auto">
-              Have a client that needs a different type of solar installation? Refer them to a verified partner on KilowattX. 
-              When the deal closes, you earn a <span className="font-bold text-blue-600">2% referral commission</span> tracked transparently on-chain.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto">
-              <input type="text" readOnly value="https://kilowatx-1-nine.vercel.app/solar?ref=YOUR_ID" className="flex-1 bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              <button type="button" onClick={handleReferral} className="bg-slate-900 text-white px-6 py-3 rounded-xl font-medium hover:bg-slate-800 transition-all">
-                Copy Link
-              </button>
+        {/* Projects Tab */}
+        {activeTab === 'projects' && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-16 animate-fade-in-up">
+            {collaborativeProjects.map((project, idx) => {
+              const percentRaised = Math.round((project.raisedAmount / project.targetAmount) * 100);
+              const projectImages = [
+                'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=1200',
+                'https://images.unsplash.com/photo-1548347446-176a190af475?auto=format&fit=crop&q=80&w=1200',
+                'https://images.unsplash.com/photo-1591439657848-9f4b57493e37?auto=format&fit=crop&q=80&w=1200',
+              ];
+              return (
+                <div key={project.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden card-premium">
+                  <div className="relative h-48 overflow-hidden">
+                    <img src={projectImages[idx % projectImages.length]} alt={project.title} className="w-full h-full object-cover img-zoom" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+                    <div className="absolute top-4 right-4 bg-emerald-500 text-white px-3 py-1.5 rounded-full text-sm font-bold flex items-center gap-1 shadow-lg">
+                      <TrendingUp className="h-4 w-4" /> {project.yield} APY
+                    </div>
+                    <div className="absolute bottom-4 left-4 text-white">
+                      <h3 className="text-2xl font-bold mb-1">{project.title}</h3>
+                      <p className="text-sm text-slate-200">Hosted by: <span className="font-semibold">{project.company}</span></p>
+                    </div>
+                  </div>
+                  
+                  <div className="p-6">
+                    <div className="mb-4">
+                      <div className="flex justify-between text-sm mb-2">
+                        <span className="text-gray-600">Raised: <span className="font-semibold text-gray-900">${project.raisedAmount.toLocaleString()}</span></span>
+                        <span className="font-bold text-blue-600">{percentRaised}%</span>
+                      </div>
+                      <div className="w-full bg-gray-100 rounded-full h-3 overflow-hidden">
+                        <div className="bg-gradient-to-r from-blue-500 to-emerald-500 h-3 rounded-full transition-all duration-1000" style={{ width: `${percentRaised}%` }}></div>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">Target: ${project.targetAmount.toLocaleString()}</p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3 mb-5 text-center">
+                      <div className="bg-gray-50 p-3 rounded-xl">
+                        <p className="text-xs text-gray-500">Share Price</p>
+                        <p className="text-lg font-bold text-gray-900">${project.sharePrice}</p>
+                      </div>
+                      <div className="bg-gray-50 p-3 rounded-xl">
+                        <p className="text-xs text-gray-500">Shares Left</p>
+                        <p className="text-lg font-bold text-gray-900">{project.sharesAvailable}</p>
+                      </div>
+                      <div className="bg-gray-50 p-3 rounded-xl">
+                        <p className="text-xs text-gray-500">Deadline</p>
+                        <p className="text-sm font-bold text-gray-900">{project.deadline}</p>
+                      </div>
+                    </div>
+
+                    <button type="button" onClick={() => { setSelectedProject(project); setSharesToBuy(1); setShowInvestModal(true); }} className="w-full bg-gradient-to-r from-blue-600 to-emerald-600 text-white py-3 rounded-xl font-medium hover:from-blue-700 hover:to-emerald-700 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2">
+                      Buy Shares & Invest <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Referrals Tab */}
+        {activeTab === 'referrals' && (
+          <div className="max-w-3xl mx-auto pb-16 animate-fade-in-up">
+            <div className="relative rounded-3xl overflow-hidden">
+              <img 
+                src="https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?auto=format&fit=crop&q=85&w=1600" 
+                alt="Business partnership" 
+                className="w-full h-96 object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/90 via-blue-900/80 to-emerald-900/80"></div>
+              
+              <div className="relative z-10 p-8 sm:p-12 text-center text-white">
+                <Share2 className="h-16 w-16 mx-auto mb-4 text-yellow-400" />
+                <h3 className="text-3xl font-extrabold mb-3">Grow the Ecosystem, Earn Rewards</h3>
+                <p className="text-slate-200 mb-8 max-w-xl mx-auto leading-relaxed">
+                  Have a client that needs a different type of solar installation? Refer them to a verified partner on KilowattX. 
+                  When the deal closes, you earn a <span className="font-bold text-yellow-400">2% referral commission</span> tracked transparently on-chain.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
+                  <input type="text" readOnly value="https://kilowatx.com/solar?ref=YOUR_ID" className="flex-1 glass-dark text-white border-0 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400" />
+                  <button type="button" onClick={handleReferral} className="bg-yellow-500 text-slate-900 px-6 py-3 rounded-xl font-bold hover:bg-yellow-400 transition">
+                    Copy Link
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
+      {/* Contact Modal */}
       {showContactModal && selectedPartner && (
         <Modal isOpen={showContactModal} onClose={() => setShowContactModal(false)} title={`Contact ${selectedPartner.name}`}>
           <div className="space-y-4">
@@ -178,6 +239,7 @@ export default function SolarHubPage() {
         </Modal>
       )}
 
+      {/* Invest Modal */}
       {showInvestModal && selectedProject && (
         <Modal isOpen={showInvestModal} onClose={() => setShowInvestModal(false)} title={`Invest in ${selectedProject.title}`}>
           <div className="space-y-4">
