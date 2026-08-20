@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Sun, Shield, Globe, Package, Wrench, ChevronRight, Star, CheckCircle2 } from 'lucide-react';
 
@@ -7,16 +8,17 @@ export default function Home() {
       {/* ============ HERO ============ */}
       <section className="relative w-full min-h-[100vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <img 
+          <Image 
             src="https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=85&w=2400" 
             alt="Vast solar farm at golden hour" 
-            className="w-full h-full object-cover animate-ken-burns" 
+            fill
+            className="object-cover animate-ken-burns"
+            priority
           />
           <div className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-blue-900/70 to-indigo-900/80"></div>
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(59,130,246,0.3),_transparent_50%)]"></div>
         </div>
 
-        {/* Floating orbs */}
         <div className="absolute top-20 left-10 w-72 h-72 bg-blue-500/20 rounded-full blur-3xl animate-float-slow"></div>
         <div className="absolute bottom-20 right-10 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl animate-float-slow" style={{ animationDelay: '3s' }}></div>
 
@@ -45,7 +47,6 @@ export default function Home() {
             </Link>
           </div>
 
-          {/* Hero stats */}
           <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto animate-fade-in-up-delay-3">
             {[
               { value: '91+', label: 'Solar Partners' },
@@ -61,7 +62,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Scroll indicator */}
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 animate-bounce">
           <div className="w-6 h-10 border-2 border-white/40 rounded-full flex items-start justify-center p-1">
             <div className="w-1 h-2 bg-white/80 rounded-full"></div>
@@ -113,7 +113,7 @@ export default function Home() {
               icon: Package, color: 'purple', title: 'B2B Bulk Buy', 
               desc: 'Pool purchasing power with other installers to unlock wholesale pricing on panels, inverters, and batteries.', 
               link: '/bulkbuy',
-              img: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=1200'
+              img: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&q=80&w=1200'
             },
             { 
               icon: Leaf, color: 'green', title: 'Carbon Vault', 
@@ -146,25 +146,14 @@ export default function Home() {
               img: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=1200'
             },
           ].map((item, idx) => (
-            <Link 
-              key={idx} 
-              href={item.link}
-              className="group relative bg-white rounded-2xl overflow-hidden border border-gray-100 card-premium"
-            >
-              {/* Image */}
+            <Link key={idx} href={item.link} className="group relative bg-white rounded-2xl overflow-hidden border border-gray-100 card-premium">
               <div className="relative h-48 overflow-hidden">
-                <img 
-                  src={item.img} 
-                  alt={item.title}
-                  className="w-full h-full object-cover img-zoom"
-                />
+                <Image src={item.img} alt={item.title} fill className="object-cover img-zoom" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
                 <div className={`absolute top-4 left-4 bg-${item.color}-600 text-white p-2.5 rounded-xl shadow-lg`}>
                   <item.icon className="h-5 w-5" />
                 </div>
               </div>
-              
-              {/* Content */}
               <div className="p-6">
                 <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">{item.title}</h3>
                 <p className="text-gray-600 text-sm leading-relaxed mb-4">{item.desc}</p>
@@ -180,11 +169,7 @@ export default function Home() {
       {/* ============ IMPACT STORY ============ */}
       <section className="relative w-full py-24 overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <img 
-            src="https://images.unsplash.com/photo-1591439657848-9f4b57493e37?auto=format&fit=crop&q=85&w=2400" 
-            alt="African community with solar" 
-            className="w-full h-full object-cover"
-          />
+          <Image src="https://images.unsplash.com/photo-1591439657848-9f4b57493e37?auto=format&fit=crop&q=85&w=2400" alt="African community with solar" fill className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/95 to-slate-900/70"></div>
         </div>
         
@@ -219,19 +204,19 @@ export default function Home() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-4">
-              <div className="rounded-2xl overflow-hidden shadow-2xl aspect-[3/4]">
-                <img src="https://images.unsplash.com/photo-1508514204854-9456dd55f3f3?auto=format&fit=crop&q=80&w=800" alt="Solar technician installing panels" className="w-full h-full object-cover" />
+              <div className="rounded-2xl overflow-hidden shadow-2xl aspect-[3/4] relative">
+                <Image src="https://images.unsplash.com/photo-1508514204854-9456dd55f3f3?auto=format&fit=crop&q=80&w=800" alt="Solar technician installing panels" fill className="object-cover" />
               </div>
-              <div className="rounded-2xl overflow-hidden shadow-2xl aspect-square">
-                <img src="https://images.unsplash.com/photo-1548617904-01763041674e?auto=format&fit=crop&q=80&w=800" alt="Solar field at sunset" className="w-full h-full object-cover" />
+              <div className="rounded-2xl overflow-hidden shadow-2xl aspect-square relative">
+                <Image src="https://images.unsplash.com/photo-1548617904-01763041674e?auto=format&fit=crop&q=80&w=800" alt="Solar field at sunset" fill className="object-cover" />
               </div>
             </div>
             <div className="space-y-4 pt-8">
-              <div className="rounded-2xl overflow-hidden shadow-2xl aspect-square">
-                <img src="https://images.unsplash.com/photo-1573455703330-97168ac6e1e4?auto=format&fit=crop&q=80&w=800" alt="Aerial view of solar farm" className="w-full h-full object-cover" />
+              <div className="rounded-2xl overflow-hidden shadow-2xl aspect-square relative">
+                <Image src="https://images.unsplash.com/photo-1573455703330-97168ac6e1e4?auto=format&fit=crop&q=80&w=800" alt="Aerial view of solar farm" fill className="object-cover" />
               </div>
-              <div className="rounded-2xl overflow-hidden shadow-2xl aspect-[3/4]">
-                <img src="https://images.unsplash.com/photo-1581090700227-1e37b190418e?auto=format&fit=crop&q=80&w=800" alt="Wind and solar landscape" className="w-full h-full object-cover" />
+              <div className="rounded-2xl overflow-hidden shadow-2xl aspect-[3/4] relative">
+                <Image src="https://images.unsplash.com/photo-1581090700227-1e37b190418e?auto=format&fit=crop&q=80&w=800" alt="Wind and solar landscape" fill className="object-cover" />
               </div>
             </div>
           </div>
@@ -255,7 +240,7 @@ export default function Home() {
           ].map((item, idx) => (
             <div key={idx} className="relative group">
               <div className="relative h-64 rounded-2xl overflow-hidden mb-4">
-                <img src={item.img} alt={item.title} className="w-full h-full object-cover img-zoom" />
+                <Image src={item.img} alt={item.title} fill className="object-cover img-zoom" />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/30 to-transparent"></div>
                 <div className="absolute top-4 left-4 text-5xl font-extrabold text-white/30">{item.step}</div>
               </div>
@@ -274,11 +259,7 @@ export default function Home() {
       {/* ============ TESTIMONIAL / CTA ============ */}
       <section className="relative w-full py-24 overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <img 
-            src="https://images.unsplash.com/photo-1466611653911-95081537e5b7?auto=format&fit=crop&q=85&w=2400" 
-            alt="Clean energy landscape" 
-            className="w-full h-full object-cover"
-          />
+          <Image src="https://images.unsplash.com/photo-1466611653911-95081537e5b7?auto=format&fit=crop&q=85&w=2400" alt="Clean energy landscape" fill className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-br from-blue-900/95 via-indigo-900/90 to-slate-900/95"></div>
         </div>
 
@@ -289,7 +270,7 @@ export default function Home() {
             ))}
           </div>
           <blockquote className="text-2xl sm:text-3xl font-medium leading-relaxed mb-8 italic">
-            "KilowattX transformed our solar business. We pooled resources with 12 other installers to buy panels at 22% below retail, and the Carbon Vault generated an extra $4,200 in revenue last quarter — money that went straight back to our customers."
+            "KilowattX transformed our solar business. We pooled resources with 12 other installers to buy panels at 22% below retail, and the Carbon Vault generated an extra $4,200 in revenue last quarter."
           </blockquote>
           <div className="flex items-center justify-center gap-4">
             <div className="w-14 h-14 rounded-full bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center text-xl font-bold">JM</div>
