@@ -1,7 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  images: {
+    domains: ['images.unsplash.com'],
+  },
   webpack: (config) => {
-    // Tell Webpack to ignore missing optional x402 modules from @coinbase/cdp-sdk
     config.resolve.fallback = {
       ...config.resolve.fallback,
       '@x402/evm/upto/client': false,
