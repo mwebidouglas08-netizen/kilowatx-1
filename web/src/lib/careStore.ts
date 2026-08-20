@@ -1,6 +1,8 @@
 // web/src/lib/careStore.ts
 'use client';
 
+import { useState, useEffect } from 'react';
+
 export type RequestStatus = 
   | 'pending' 
   | 'quoted' 
@@ -50,7 +52,6 @@ interface CareData {
   currentTechnicianId: string;
 }
 
-// Seed data
 const SEED_TECHNICIANS: Technician[] = [
   { id: 'tech_1', name: 'James Mwangi', rating: 4.9, totalJobs: 127, specialties: ['Inverter Repair', 'Battery Systems'], walletAddress: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb', mpesaNumber: '+254712345678', earnings: 4520 },
   { id: 'tech_2', name: 'Grace Wanjiku', rating: 4.8, totalJobs: 89, specialties: ['Panel Cleaning', 'Wiring'], walletAddress: '0x5B38Da6a701c568545dCfcB03FcB875f56beddC4', mpesaNumber: '+254722333444', earnings: 2890 },
@@ -66,7 +67,7 @@ function getInitialData(): CareData {
     try {
       return JSON.parse(stored);
     } catch {
-      // ignore
+      // ignore parse errors
     }
   }
   return { requests: [], technicians: SEED_TECHNICIANS, currentUserId: 'user_demo', currentTechnicianId: 'tech_1' };
@@ -84,15 +85,16 @@ function save() {
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  // Explicitly return void to satisfy React's EffectCallback type
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
-// Public API
 export const careStore = {
   getState: () => data,
   subscribe,
 
-  // User actions
   createRequest: (issueType: string, issueIcon: string, description: string, estimatedMin: number, estimatedMax: number) => {
     const newRequest: ServiceRequest = {
       id: `req_${Date.now()}`,
@@ -121,7 +123,6 @@ export const careStore = {
   approveCompletion: (requestId: string) => {
     data.requests = data.requests.map((r) => {
       if (r.id === requestId && r.status === 'completed' && r.technicianId && r.quotedPrice) {
-        // Release escrow: pay technician, deduct 15% platform fee
         const tech = data.technicians.find((t) => t.id === r.technicianId);
         if (tech) {
           tech.earnings += r.quotedPrice * 0.85;
@@ -134,7 +135,6 @@ export const careStore = {
     save();
   },
 
-  // Technician actions
   submitQuote: (requestId: string, price: number) => {
     const tech = data.technicians.find((t) => t.id === data.currentTechnicianId);
     data.requests = data.requests.map((r) =>
@@ -174,16 +174,15 @@ export const careStore = {
   getCurrentTechnician: () => data.technicians.find((t) => t.id === data.currentTechnicianId),
 };
 
-// React hook for reactive updates
 export function useCareStore() {
   const [state, setState] = useState(() => careStore.getState());
   
   useEffect(() => {
-    return careStore.subscribe(() => setState(careStore.getState()));
+    const unsubscribe = careStore.subscribe(() => setState(careStore.getState()));
+    return () => {
+      unsubscribe();
+    };
   }, []);
   
   return state;
 }
-
-// Need to import useState/useEffect at top
-import { useState, useEffect } from 'react';
