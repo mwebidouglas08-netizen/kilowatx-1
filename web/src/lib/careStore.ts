@@ -83,9 +83,9 @@ function save() {
   listeners.forEach((l) => l());
 }
 
-function subscribe(listener: () => void) {
+// Explicitly type the return as () => void to satisfy React's EffectCallback
+function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  // Explicitly return void to satisfy React's EffectCallback type
   return () => {
     listeners.delete(listener);
   };
@@ -178,6 +178,7 @@ export function useCareStore() {
   const [state, setState] = useState(() => careStore.getState());
   
   useEffect(() => {
+    // Explicitly call the returned unsubscribe function inside a void block
     const unsubscribe = careStore.subscribe(() => setState(careStore.getState()));
     return () => {
       unsubscribe();
