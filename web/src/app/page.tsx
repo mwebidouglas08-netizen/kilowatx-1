@@ -1,65 +1,349 @@
 import Link from 'next/link';
-import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Sun, Share2 } from 'lucide-react';
+import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Sun, Shield, Globe, Package, Wrench, ChevronRight, Star, CheckCircle2 } from 'lucide-react';
 
 export default function Home() {
   return (
     <div className="flex flex-col items-center bg-gray-50">
-      <section className="relative w-full min-h-[90vh] flex items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900">
+      {/* ============ HERO ============ */}
+      <section className="relative w-full min-h-[100vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <img src="https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=2072" alt="Solar" className="w-full h-full object-cover opacity-30" />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/80 to-transparent"></div>
+          <img 
+            src="https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=85&w=2400" 
+            alt="Vast solar farm at golden hour" 
+            className="w-full h-full object-cover animate-ken-burns" 
+          />
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-blue-900/70 to-indigo-900/80"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(59,130,246,0.3),_transparent_50%)]"></div>
         </div>
-        <div className="absolute top-20 left-10 w-72 h-72 bg-blue-500/20 rounded-full blur-3xl animate-float"></div>
-        <div className="relative z-10 max-w-5xl mx-auto px-4 text-center text-white">
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-4 py-2 rounded-full text-sm font-medium mb-8 animate-fade-in-up">
-            <Zap className="h-4 w-4 text-yellow-400" /> <span>Decentralizing Energy Across Africa</span>
+
+        {/* Floating orbs */}
+        <div className="absolute top-20 left-10 w-72 h-72 bg-blue-500/20 rounded-full blur-3xl animate-float-slow"></div>
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl animate-float-slow" style={{ animationDelay: '3s' }}></div>
+
+        <div className="relative z-10 max-w-6xl mx-auto px-4 text-center text-white pt-20 pb-16">
+          <div className="inline-flex items-center gap-2 glass-dark px-5 py-2 rounded-full text-sm font-medium mb-8 animate-fade-in-up">
+            <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+            <span>Powering 91+ Verified Solar Partners Across East Africa</span>
           </div>
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold mb-6 leading-tight animate-fade-in-up-delay-1">
-            Powering the Future, <br /><span className="bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">One Block at a Time</span>
+          
+          <h1 className="text-5xl sm:text-6xl lg:text-8xl font-extrabold mb-6 leading-[1.05] tracking-tight animate-fade-in-up-delay-1">
+            Decentralizing <br />
+            <span className="gradient-text">Energy Access</span> <br />
+            <span className="text-white/90">Across Africa</span>
           </h1>
-          <p className="text-lg sm:text-xl text-slate-300 max-w-3xl mx-auto mb-10 animate-fade-in-up-delay-2">
-            KilowattX combines IoT smart metering, blockchain transparency, and a collaborative solar partner network to democratize access to electricity.
+          
+          <p className="text-lg sm:text-xl text-slate-200 max-w-3xl mx-auto mb-10 leading-relaxed animate-fade-in-up-delay-2">
+            KilowattX combines IoT smart metering, blockchain transparency, and a collaborative solar partner network to turn clean energy into a verifiable, tradeable, and inclusive asset.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center animate-fade-in-up-delay-2">
-            <Link href="/dashboard" className="group bg-white text-slate-900 px-8 py-4 rounded-xl font-bold hover:bg-slate-100 transition-all duration-300 shadow-2xl shadow-blue-500/20 flex items-center justify-center gap-2">
-              Open Dashboard <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+          
+          <div className="flex flex-col sm:flex-row gap-4 justify-center animate-fade-in-up-delay-3">
+            <Link href="/dashboard" className="group bg-white text-slate-900 px-8 py-4 rounded-xl font-bold hover:bg-slate-100 transition-all duration-300 shadow-2xl shadow-blue-500/30 flex items-center justify-center gap-2">
+              Launch Dashboard <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
             </Link>
-            <Link href="/solar" className="bg-white/10 backdrop-blur-md border border-white/20 text-white px-8 py-4 rounded-xl font-bold hover:bg-white/20 transition-all duration-300 flex items-center justify-center gap-2">
-              <Sun className="h-5 w-5" /> Solar Collaboration Hub
+            <Link href="/solar" className="glass-dark text-white px-8 py-4 rounded-xl font-bold hover:bg-white/20 transition-all duration-300 flex items-center justify-center gap-2">
+              <Sun className="h-5 w-5" /> Explore Solar Hub
+            </Link>
+          </div>
+
+          {/* Hero stats */}
+          <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto animate-fade-in-up-delay-3">
+            {[
+              { value: '91+', label: 'Solar Partners' },
+              { value: '150MW', label: 'Capacity Tracked' },
+              { value: '45K', label: 'Tons CO₂ Avoided' },
+              { value: '$2.1M', label: 'Value Facilitated' },
+            ].map((stat) => (
+              <div key={stat.label} className="glass-dark rounded-xl p-4 text-center">
+                <p className="text-3xl sm:text-4xl font-extrabold gradient-text">{stat.value}</p>
+                <p className="text-xs sm:text-sm text-slate-300 mt-1">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Scroll indicator */}
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 animate-bounce">
+          <div className="w-6 h-10 border-2 border-white/40 rounded-full flex items-start justify-center p-1">
+            <div className="w-1 h-2 bg-white/80 rounded-full"></div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ TRUSTED BY ============ */}
+      <section className="w-full bg-white border-b border-gray-100 py-8">
+        <div className="max-w-7xl mx-auto px-4">
+          <p className="text-center text-xs font-semibold text-gray-400 uppercase tracking-widest mb-6">Trusted by leading solar companies & institutions</p>
+          <div className="flex flex-wrap justify-center items-center gap-x-10 gap-y-4 opacity-70">
+            {['M-KOPA', 'd.light', 'SunCulture', 'Davis & Shirtliff', 'PowerGen', 'Sun King', 'Plexus Energy'].map((name) => (
+              <span key={name} className="text-lg sm:text-xl font-bold text-gray-600 tracking-tight">{name}</span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ FEATURE ECOSYSTEM ============ */}
+      <section className="max-w-7xl mx-auto py-20 sm:py-28 px-4 w-full">
+        <div className="text-center mb-16 max-w-3xl mx-auto">
+          <span className="inline-block bg-blue-50 text-blue-700 text-xs font-bold px-3 py-1 rounded-full mb-4 uppercase tracking-wider">The Complete Ecosystem</span>
+          <h2 className="text-4xl sm:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">One Platform. <br className="sm:hidden" /><span className="gradient-text">Every Energy Need.</span></h2>
+          <p className="text-gray-600 text-lg">From installation to investment, maintenance to monetization — KilowattX covers the entire solar lifecycle.</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[
+            { 
+              icon: BarChart3, color: 'blue', title: 'Personal Energy Dashboard', 
+              desc: 'Real-time, blockchain-verified consumption history, live usage tracking, and a tamper-proof audit trail.', 
+              link: '/dashboard',
+              img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1200'
+            },
+            { 
+              icon: Sun, color: 'yellow', title: 'Solar Collaboration Hub', 
+              desc: 'Connect with 91+ verified installers, co-invest in high-yield projects, and share leads to grow together.', 
+              link: '/solar',
+              img: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=1200'
+            },
+            { 
+              icon: Wrench, color: 'indigo', title: 'KilowattX Care', 
+              desc: 'Escrow-backed maintenance & repair. Verified technicians, transparent pricing, guaranteed workmanship.', 
+              link: '/care',
+              img: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&q=80&w=1200'
+            },
+            { 
+              icon: Package, color: 'purple', title: 'B2B Bulk Buy', 
+              desc: 'Pool purchasing power with other installers to unlock wholesale pricing on panels, inverters, and batteries.', 
+              link: '/bulkbuy',
+              img: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=1200'
+            },
+            { 
+              icon: Leaf, color: 'green', title: 'Carbon Vault', 
+              desc: 'Aggregate micro-contributions into tradeable carbon credits. Sell to corporates, earn Energy Cash.', 
+              link: '/carbon',
+              img: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&q=80&w=1200'
+            },
+            { 
+              icon: Coins, color: 'amber', title: 'Fractional Solar NFTs', 
+              desc: 'Tokenized solar infrastructure. Own a share of a solar farm and earn passive income from energy generated.', 
+              link: '/nfts',
+              img: 'https://images.unsplash.com/photo-1548347446-176a190af475?auto=format&fit=crop&q=80&w=1200'
+            },
+            { 
+              icon: Vote, color: 'rose', title: 'Community Energy DAOs', 
+              desc: 'Pool resources, collectively own infrastructure, and govern local micro-grids via decentralized voting.', 
+              link: '/dao',
+              img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80&w=1200'
+            },
+            { 
+              icon: Building2, color: 'red', title: 'Utility Integration', 
+              desc: 'Purchase electricity from providers like Kenya Power using stablecoins. Seamless, instant, transparent.', 
+              link: '/utility',
+              img: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&q=80&w=1200'
+            },
+            { 
+              icon: Shield, color: 'emerald', title: 'Smart Metering & IoT', 
+              desc: 'Tamper-proof IoT meters record data on-chain. Generate verifiable carbon credits automatically.', 
+              link: '/dashboard',
+              img: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=1200'
+            },
+          ].map((item, idx) => (
+            <Link 
+              key={idx} 
+              href={item.link}
+              className="group relative bg-white rounded-2xl overflow-hidden border border-gray-100 card-premium"
+            >
+              {/* Image */}
+              <div className="relative h-48 overflow-hidden">
+                <img 
+                  src={item.img} 
+                  alt={item.title}
+                  className="w-full h-full object-cover img-zoom"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+                <div className={`absolute top-4 left-4 bg-${item.color}-600 text-white p-2.5 rounded-xl shadow-lg`}>
+                  <item.icon className="h-5 w-5" />
+                </div>
+              </div>
+              
+              {/* Content */}
+              <div className="p-6">
+                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">{item.title}</h3>
+                <p className="text-gray-600 text-sm leading-relaxed mb-4">{item.desc}</p>
+                <div className="flex items-center text-blue-600 font-semibold text-sm gap-1 group-hover:gap-2 transition-all">
+                  Explore <ArrowRight className="h-4 w-4" />
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ============ IMPACT STORY ============ */}
+      <section className="relative w-full py-24 overflow-hidden">
+        <div className="absolute inset-0 z-0">
+          <img 
+            src="https://images.unsplash.com/photo-1591439657848-9f4b57493e37?auto=format&fit=crop&q=85&w=2400" 
+            alt="African community with solar" 
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/95 to-slate-900/70"></div>
+        </div>
+        
+        <div className="relative z-10 max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          <div className="text-white">
+            <span className="inline-block bg-emerald-500/20 text-emerald-300 text-xs font-bold px-3 py-1 rounded-full mb-4 uppercase tracking-wider border border-emerald-500/30">Our Impact</span>
+            <h2 className="text-4xl sm:text-5xl font-extrabold mb-6 leading-tight">
+              Turning <span className="gradient-text">Sunlight</span> Into <br />Verifiable Wealth
+            </h2>
+            <p className="text-slate-300 text-lg leading-relaxed mb-8">
+              Every kilowatt generated on KilowattX is tracked, verified, and monetized. From a single household solar panel to a 50kW community farm — we turn clean energy into a transparent, tradeable asset that benefits everyone.
+            </p>
+            
+            <div className="grid grid-cols-2 gap-4 mb-8">
+              {[
+                { value: '600M+', label: 'Africans without reliable power' },
+                { value: '$40B', label: 'Annual energy market opportunity' },
+                { value: '75%', label: 'Revenue returned to users' },
+                { value: '24/7', label: 'On-chain verification' },
+              ].map((stat) => (
+                <div key={stat.label} className="glass-dark rounded-xl p-4">
+                  <p className="text-2xl sm:text-3xl font-extrabold gradient-text">{stat.value}</p>
+                  <p className="text-xs text-slate-300 mt-1">{stat.label}</p>
+                </div>
+              ))}
+            </div>
+
+            <Link href="/carbon" className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl font-bold transition shadow-lg shadow-emerald-600/30">
+              See Our Carbon Impact <ArrowRight className="h-5 w-5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-4">
+              <div className="rounded-2xl overflow-hidden shadow-2xl aspect-[3/4]">
+                <img src="https://images.unsplash.com/photo-1508514204854-9456dd55f3f3?auto=format&fit=crop&q=80&w=800" alt="Solar technician installing panels" className="w-full h-full object-cover" />
+              </div>
+              <div className="rounded-2xl overflow-hidden shadow-2xl aspect-square">
+                <img src="https://images.unsplash.com/photo-1548617904-01763041674e?auto=format&fit=crop&q=80&w=800" alt="Solar field at sunset" className="w-full h-full object-cover" />
+              </div>
+            </div>
+            <div className="space-y-4 pt-8">
+              <div className="rounded-2xl overflow-hidden shadow-2xl aspect-square">
+                <img src="https://images.unsplash.com/photo-1573455703330-97168ac6e1e4?auto=format&fit=crop&q=80&w=800" alt="Aerial view of solar farm" className="w-full h-full object-cover" />
+              </div>
+              <div className="rounded-2xl overflow-hidden shadow-2xl aspect-[3/4]">
+                <img src="https://images.unsplash.com/photo-1581090700227-1e37b190418e?auto=format&fit=crop&q=80&w=800" alt="Wind and solar landscape" className="w-full h-full object-cover" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ HOW IT WORKS ============ */}
+      <section className="max-w-7xl mx-auto py-20 sm:py-28 px-4 w-full">
+        <div className="text-center mb-16 max-w-3xl mx-auto">
+          <span className="inline-block bg-purple-50 text-purple-700 text-xs font-bold px-3 py-1 rounded-full mb-4 uppercase tracking-wider">How It Works</span>
+          <h2 className="text-4xl sm:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">From Panel to <span className="gradient-text">Profit</span></h2>
+          <p className="text-gray-600 text-lg">A seamless journey from installation to monetization, powered by blockchain transparency.</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          {[
+            { step: '01', title: 'Install & Connect', desc: 'Partner with a verified solar installer from our hub of 91+ companies.', img: 'https://images.unsplash.com/photo-1508514204854-9456dd55f3f3?auto=format&fit=crop&q=80&w=600' },
+            { step: '02', title: 'Track & Verify', desc: 'IoT smart meters record every kWh on-chain, creating immutable proof.', img: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=600' },
+            { step: '03', title: 'Aggregate & Mint', desc: 'Your energy joins the Carbon Vault, minting tradeable carbon credits.', img: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&q=80&w=600' },
+            { step: '04', title: 'Earn & Grow', desc: 'Sell credits to corporates. Earn Energy Cash. Reinvest in more solar.', img: 'https://images.unsplash.com/photo-1559302504-64aae6ca6b6d?auto=format&fit=crop&q=80&w=600' },
+          ].map((item, idx) => (
+            <div key={idx} className="relative group">
+              <div className="relative h-64 rounded-2xl overflow-hidden mb-4">
+                <img src={item.img} alt={item.title} className="w-full h-full object-cover img-zoom" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/30 to-transparent"></div>
+                <div className="absolute top-4 left-4 text-5xl font-extrabold text-white/30">{item.step}</div>
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">{item.title}</h3>
+              <p className="text-gray-600 text-sm leading-relaxed">{item.desc}</p>
+              {idx < 3 && (
+                <div className="hidden md:block absolute top-32 -right-3 text-blue-400 z-10">
+                  <ChevronRight className="h-6 w-6" />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ============ TESTIMONIAL / CTA ============ */}
+      <section className="relative w-full py-24 overflow-hidden">
+        <div className="absolute inset-0 z-0">
+          <img 
+            src="https://images.unsplash.com/photo-1466611653911-95081537e5b7?auto=format&fit=crop&q=85&w=2400" 
+            alt="Clean energy landscape" 
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-900/95 via-indigo-900/90 to-slate-900/95"></div>
+        </div>
+
+        <div className="relative z-10 max-w-4xl mx-auto px-4 text-center text-white">
+          <div className="flex justify-center mb-6">
+            {[...Array(5)].map((_, i) => (
+              <Star key={i} className="h-6 w-6 text-yellow-400 fill-yellow-400" />
+            ))}
+          </div>
+          <blockquote className="text-2xl sm:text-3xl font-medium leading-relaxed mb-8 italic">
+            "KilowattX transformed our solar business. We pooled resources with 12 other installers to buy panels at 22% below retail, and the Carbon Vault generated an extra $4,200 in revenue last quarter — money that went straight back to our customers."
+          </blockquote>
+          <div className="flex items-center justify-center gap-4">
+            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center text-xl font-bold">JM</div>
+            <div className="text-left">
+              <p className="font-bold text-lg">James Mwangi</p>
+              <p className="text-slate-300 text-sm">CEO, Sunspot Energy • Nairobi</p>
+            </div>
+          </div>
+
+          <div className="mt-12 flex flex-col sm:flex-row gap-4 justify-center">
+            <Link href="/dashboard" className="bg-white text-slate-900 px-8 py-4 rounded-xl font-bold hover:bg-slate-100 transition shadow-2xl flex items-center justify-center gap-2">
+              Start Your Journey <ArrowRight className="h-5 w-5" />
+            </Link>
+            <Link href="/solar" className="glass-dark text-white px-8 py-4 rounded-xl font-bold hover:bg-white/20 transition flex items-center justify-center gap-2">
+              <CheckCircle2 className="h-5 w-5" /> Join as Partner
             </Link>
           </div>
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto py-20 sm:py-28 px-4 w-full">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">The Complete Energy Ecosystem</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {[
-            { icon: BarChart3, color: 'blue', title: 'Personal Energy Dashboard', desc: 'Real-time, blockchain-verified consumption history and audit trails.', link: '/dashboard' },
-            { icon: Sun, color: 'yellow', title: 'Solar Collaboration Hub', desc: 'Connect with verified installers, co-invest in projects, and share leads.', link: '/solar' },
-            { icon: Coins, color: 'green', title: 'Fractional Solar Ownership', desc: 'Tokenized solar infrastructure via Energy NFTs for passive income.', link: '/nfts' },
-            { icon: Vote, color: 'purple', title: 'Community Energy DAOs', desc: 'Pool resources and govern local micro-grids via decentralized voting.', link: '/dao' },
-            { icon: Building2, color: 'red', title: 'Utility Integration', desc: 'Purchase electricity from providers like Kenya Power using stablecoins.', link: '/utility' },
-            { icon: Leaf, color: 'emerald', title: 'Smart Metering & Carbon', desc: 'Generate verifiable carbon credits for clean energy consumption.', link: '/dashboard' },
-          ].map((item, idx) => (
-            <div key={idx} className={`group relative bg-white p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-2xl hover:shadow-${item.color}-500/10 transition-all duration-500 hover:-translate-y-2 overflow-hidden`}>
-              <div className={`absolute top-0 right-0 w-32 h-32 bg-${item.color}-50 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-500`}></div>
-              <div className="relative z-10">
-                <div className={`bg-${item.color}-100 text-${item.color}-600 p-3 rounded-xl w-fit mb-6 group-hover:scale-110 transition-transform duration-300`}>
-                  <item.icon className="h-8 w-8" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">{item.title}</h3>
-                <p className="text-gray-600 leading-relaxed">{item.desc}</p>
-                <Link href={item.link} className={`mt-6 inline-flex items-center text-${item.color}-600 font-medium group-hover:gap-3 gap-1 transition-all`}>
-                  Explore <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
+      {/* ============ FOOTER ============ */}
+      <footer className="bg-slate-900 text-slate-300 py-12 w-full">
+        <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8">
+          <div className="col-span-2">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="bg-blue-600 p-1.5 rounded-lg"><Zap className="h-5 w-5 text-white" /></div>
+              <span className="text-xl font-bold text-white">KilowattX</span>
             </div>
-          ))}
+            <p className="text-sm leading-relaxed max-w-md">Decentralizing energy access across Africa through blockchain, IoT, and community collaboration.</p>
+          </div>
+          <div>
+            <h4 className="font-bold text-white mb-3 text-sm uppercase tracking-wider">Platform</h4>
+            <ul className="space-y-2 text-sm">
+              <li><Link href="/dashboard" className="hover:text-white transition">Dashboard</Link></li>
+              <li><Link href="/solar" className="hover:text-white transition">Solar Hub</Link></li>
+              <li><Link href="/care" className="hover:text-white transition">KilowattX Care</Link></li>
+              <li><Link href="/carbon" className="hover:text-white transition">Carbon Vault</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-bold text-white mb-3 text-sm uppercase tracking-wider">Company</h4>
+            <ul className="space-y-2 text-sm">
+              <li><Link href="/dao" className="hover:text-white transition">Energy DAO</Link></li>
+              <li><Link href="/nfts" className="hover:text-white transition">Solar NFTs</Link></li>
+              <li><Link href="/bulkbuy" className="hover:text-white transition">Bulk Buy</Link></li>
+              <li><Link href="/utility" className="hover:text-white transition">Utility</Link></li>
+            </ul>
+          </div>
         </div>
-      </section>
+        <div className="max-w-7xl mx-auto px-4 mt-10 pt-6 border-t border-slate-800 text-xs text-slate-500 flex flex-col sm:flex-row justify-between gap-2">
+          <p>© 2026 KilowattX. Decentralizing energy, one block at a time.</p>
+          <p>Built for Africa 🌍</p>
+        </div>
+      </footer>
     </div>
   );
 }
