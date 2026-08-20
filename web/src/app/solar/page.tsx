@@ -1,11 +1,12 @@
 'use client';
 import { useState } from 'react';
-import { Sun, MapPin, CheckCircle, Mail, Phone, Globe, Users, TrendingUp, Share2, Star, Zap, ArrowRight } from 'lucide-react';
+import Image from 'next/image';
+import { Sun, MapPin, CheckCircle, Mail, Phone, Globe, Users, TrendingUp, Share2, Star, ArrowRight, Zap } from 'lucide-react';
 import { solarPartners, collaborativeProjects } from '@/lib/solarPartners';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 
-const PARTNER_IMAGES = [
+const FALLBACK_IMAGES = [
   'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=800',
   'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=800',
   'https://images.unsplash.com/photo-1548347446-176a190af475?auto=format&fit=crop&q=80&w=800',
@@ -22,6 +23,18 @@ export default function SolarHubPage() {
   const [showInvestModal, setShowInvestModal] = useState(false);
   const [sharesToBuy, setSharesToBuy] = useState(1);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
+  const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
+
+  const handleImageError = (partnerId: string) => {
+    setImageErrors(prev => ({ ...prev, [partnerId]: true }));
+  };
+
+  const getPartnerImage = (partner: any, idx: number) => {
+    if (imageErrors[partner.id]) {
+      return FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length];
+    }
+    return partner.logoUrl || FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length];
+  };
 
   const handleContact = () => {
     setShowContactModal(false);
@@ -39,12 +52,13 @@ export default function SolarHubPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Hero Banner */}
       <div className="relative h-[50vh] min-h-[400px] w-full overflow-hidden">
-        <img 
+        <Image 
           src="https://images.unsplash.com/photo-1573455703330-97168ac6e1e4?auto=format&fit=crop&q=85&w=2400" 
           alt="Aerial view of solar farm" 
-          className="w-full h-full object-cover animate-ken-burns"
+          fill
+          className="object-cover animate-ken-burns"
+          priority
         />
         <div className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-blue-900/70 to-transparent"></div>
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,_rgba(245,158,11,0.3),_transparent_60%)]"></div>
@@ -63,7 +77,6 @@ export default function SolarHubPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 -mt-8 relative z-20">
-        {/* Tabs */}
         <div className="glass rounded-2xl p-2 shadow-xl mb-8 inline-flex gap-1 flex-wrap">
           {[
             { id: 'directory', label: 'Partner Directory', icon: Users },
@@ -84,59 +97,78 @@ export default function SolarHubPage() {
           ))}
         </div>
 
-        {/* Directory Tab */}
         {activeTab === 'directory' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-16 animate-fade-in-up">
-            {solarPartners.map((partner, idx) => (
-              <div key={partner.id} className="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden card-premium">
-                {/* Partner image */}
-                <div className="relative h-40 overflow-hidden">
-                  <img 
-                    src={PARTNER_IMAGES[idx % PARTNER_IMAGES.length]} 
-                    alt={partner.name}
-                    className="w-full h-full object-cover img-zoom"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-                  {partner.verified && (
-                    <div className="absolute top-3 right-3 glass-dark text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                      <CheckCircle className="h-3 w-3" /> Verified
+            {solarPartners.map((partner, idx) => {
+              const imageUrl = getPartnerImage(partner, idx);
+              const hasLogo = partner.logoUrl && !imageErrors[partner.id];
+              
+              return (
+                <div key={partner.id} className="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden card-premium">
+                  <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-50 to-indigo-50">
+                    {hasLogo ? (
+                      <Image 
+                        src={imageUrl} 
+                        alt={`${partner.name} logo`}
+                        fill
+                        className="object-contain p-6 img-zoom"
+                        onError={() => handleImageError(partner.id)}
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center p-6">
+                        <div className="text-center">
+                          <Zap className="h-12 w-12 text-blue-600 mx-auto mb-2" />
+                          <h3 className="font-bold text-gray-900 text-sm">{partner.name}</h3>
+                        </div>
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+                    {partner.verified && (
+                      <div className="absolute top-3 right-3 glass-dark text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                        <CheckCircle className="h-3 w-3" /> Verified
+                      </div>
+                    )}
+                    <div className="absolute bottom-3 left-3 text-white">
+                      <span className="inline-block bg-yellow-500/90 text-slate-900 text-xs font-bold px-3 py-1 rounded-full">
+                        {partner.segment}
+                      </span>
                     </div>
-                  )}
-                  <div className="absolute bottom-3 left-3 text-white">
-                    <span className="inline-block bg-yellow-500/90 text-slate-900 text-xs font-bold px-3 py-1 rounded-full">
-                      {partner.segment}
-                    </span>
+                  </div>
+
+                  <div className="p-5">
+                    <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">{partner.name}</h3>
+                    <div className="space-y-1.5 text-sm text-gray-600 mb-4">
+                      <div className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" /> <span className="truncate">{partner.location}</span></div>
+                      {partner.phone && <div className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" /> <span className="truncate">{partner.phone}</span></div>}
+                      {partner.email && <div className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" /> <span className="truncate">{partner.email}</span></div>}
+                      {(partner.rating || partner.projectsCompleted) && (
+                        <div className="flex items-center gap-3 mt-2 pt-2 border-t border-gray-100">
+                          {partner.rating && (
+                            <div className="flex items-center gap-1 text-yellow-600">
+                              <Star className="h-3.5 w-3.5 fill-yellow-500" />
+                              <span className="text-sm font-semibold">{partner.rating}</span>
+                            </div>
+                          )}
+                          {partner.projectsCompleted && (
+                            <span className="text-xs text-gray-500">{partner.projectsCompleted} projects</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    {partner.notes && <p className="text-xs text-gray-500 italic mb-4 line-clamp-2 border-t border-gray-100 pt-3">"{partner.notes}"</p>}
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => { setSelectedPartner(partner); setShowContactModal(true); }} className="flex-1 bg-slate-900 text-white py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition">Contact</button>
+                      <a href={partner.website || '#'} target="_blank" rel="noopener noreferrer" className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg text-sm font-medium hover:bg-gray-200 transition flex items-center justify-center gap-1">
+                        <Globe className="h-3.5 w-3.5" /> Website
+                      </a>
+                    </div>
                   </div>
                 </div>
-
-                <div className="p-5">
-                  <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">{partner.name}</h3>
-                  
-                  <div className="space-y-1.5 text-sm text-gray-600 mb-4">
-                    <div className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" /> <span className="truncate">{partner.location}</span></div>
-                    {partner.phone && <div className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" /> <span className="truncate">{partner.phone}</span></div>}
-                    {partner.email && <div className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" /> <span className="truncate">{partner.email}</span></div>}
-                  </div>
-
-                  {partner.notes && (
-                    <p className="text-xs text-gray-500 italic mb-4 line-clamp-2 border-t border-gray-100 pt-3">"{partner.notes}"</p>
-                  )}
-
-                  <div className="flex gap-2">
-                    <button type="button" onClick={() => { setSelectedPartner(partner); setShowContactModal(true); }} className="flex-1 bg-slate-900 text-white py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition">
-                      Contact
-                    </button>
-                    <a href={partner.website || '#'} target="_blank" rel="noopener noreferrer" className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg text-sm font-medium hover:bg-gray-200 transition flex items-center justify-center gap-1">
-                      <Globe className="h-3.5 w-3.5" /> Website
-                    </a>
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
-        {/* Projects Tab */}
         {activeTab === 'projects' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-16 animate-fade-in-up">
             {collaborativeProjects.map((project, idx) => {
@@ -149,7 +181,7 @@ export default function SolarHubPage() {
               return (
                 <div key={project.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden card-premium">
                   <div className="relative h-48 overflow-hidden">
-                    <img src={projectImages[idx % projectImages.length]} alt={project.title} className="w-full h-full object-cover img-zoom" />
+                    <Image src={projectImages[idx % projectImages.length]} alt={project.title} fill className="object-cover img-zoom" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
                     <div className="absolute top-4 right-4 bg-emerald-500 text-white px-3 py-1.5 rounded-full text-sm font-bold flex items-center gap-1 shadow-lg">
                       <TrendingUp className="h-4 w-4" /> {project.yield} APY
@@ -159,7 +191,6 @@ export default function SolarHubPage() {
                       <p className="text-sm text-slate-200">Hosted by: <span className="font-semibold">{project.company}</span></p>
                     </div>
                   </div>
-                  
                   <div className="p-6">
                     <div className="mb-4">
                       <div className="flex justify-between text-sm mb-2">
@@ -171,22 +202,11 @@ export default function SolarHubPage() {
                       </div>
                       <p className="text-xs text-gray-500 mt-1">Target: ${project.targetAmount.toLocaleString()}</p>
                     </div>
-
                     <div className="grid grid-cols-3 gap-3 mb-5 text-center">
-                      <div className="bg-gray-50 p-3 rounded-xl">
-                        <p className="text-xs text-gray-500">Share Price</p>
-                        <p className="text-lg font-bold text-gray-900">${project.sharePrice}</p>
-                      </div>
-                      <div className="bg-gray-50 p-3 rounded-xl">
-                        <p className="text-xs text-gray-500">Shares Left</p>
-                        <p className="text-lg font-bold text-gray-900">{project.sharesAvailable}</p>
-                      </div>
-                      <div className="bg-gray-50 p-3 rounded-xl">
-                        <p className="text-xs text-gray-500">Deadline</p>
-                        <p className="text-sm font-bold text-gray-900">{project.deadline}</p>
-                      </div>
+                      <div className="bg-gray-50 p-3 rounded-xl"><p className="text-xs text-gray-500">Share Price</p><p className="text-lg font-bold text-gray-900">${project.sharePrice}</p></div>
+                      <div className="bg-gray-50 p-3 rounded-xl"><p className="text-xs text-gray-500">Shares Left</p><p className="text-lg font-bold text-gray-900">{project.sharesAvailable}</p></div>
+                      <div className="bg-gray-50 p-3 rounded-xl"><p className="text-xs text-gray-500">Deadline</p><p className="text-sm font-bold text-gray-900">{project.deadline}</p></div>
                     </div>
-
                     <button type="button" onClick={() => { setSelectedProject(project); setSharesToBuy(1); setShowInvestModal(true); }} className="w-full bg-gradient-to-r from-blue-600 to-emerald-600 text-white py-3 rounded-xl font-medium hover:from-blue-700 hover:to-emerald-700 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2">
                       Buy Shares & Invest <ArrowRight className="h-4 w-4" />
                     </button>
@@ -197,17 +217,11 @@ export default function SolarHubPage() {
           </div>
         )}
 
-        {/* Referrals Tab */}
         {activeTab === 'referrals' && (
           <div className="max-w-3xl mx-auto pb-16 animate-fade-in-up">
             <div className="relative rounded-3xl overflow-hidden">
-              <img 
-                src="https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?auto=format&fit=crop&q=85&w=1600" 
-                alt="Business partnership" 
-                className="w-full h-96 object-cover"
-              />
+              <Image src="https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?auto=format&fit=crop&q=85&w=1600" alt="Business partnership" fill className="object-cover" />
               <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/90 via-blue-900/80 to-emerald-900/80"></div>
-              
               <div className="relative z-10 p-8 sm:p-12 text-center text-white">
                 <Share2 className="h-16 w-16 mx-auto mb-4 text-yellow-400" />
                 <h3 className="text-3xl font-extrabold mb-3">Grow the Ecosystem, Earn Rewards</h3>
@@ -217,9 +231,7 @@ export default function SolarHubPage() {
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
                   <input type="text" readOnly value="https://kilowatx.com/solar?ref=YOUR_ID" className="flex-1 glass-dark text-white border-0 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400" />
-                  <button type="button" onClick={handleReferral} className="bg-yellow-500 text-slate-900 px-6 py-3 rounded-xl font-bold hover:bg-yellow-400 transition">
-                    Copy Link
-                  </button>
+                  <button type="button" onClick={handleReferral} className="bg-yellow-500 text-slate-900 px-6 py-3 rounded-xl font-bold hover:bg-yellow-400 transition">Copy Link</button>
                 </div>
               </div>
             </div>
@@ -227,7 +239,6 @@ export default function SolarHubPage() {
         )}
       </div>
 
-      {/* Contact Modal */}
       {showContactModal && selectedPartner && (
         <Modal isOpen={showContactModal} onClose={() => setShowContactModal(false)} title={`Contact ${selectedPartner.name}`}>
           <div className="space-y-4">
@@ -239,7 +250,6 @@ export default function SolarHubPage() {
         </Modal>
       )}
 
-      {/* Invest Modal */}
       {showInvestModal && selectedProject && (
         <Modal isOpen={showInvestModal} onClose={() => setShowInvestModal(false)} title={`Invest in ${selectedProject.title}`}>
           <div className="space-y-4">
