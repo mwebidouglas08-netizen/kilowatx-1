@@ -12,7 +12,7 @@ export interface SolarPartner {
   verified: boolean;
   rating?: number;
   projectsCompleted?: number;
-  imageUrl: string;
+  imageUrl: string; // <-- MUST BE imageUrl, NOT logoUrl
 }
 
 export const solarPartners: SolarPartner[] = [
