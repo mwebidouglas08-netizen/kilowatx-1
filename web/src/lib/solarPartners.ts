@@ -12,7 +12,7 @@ export interface SolarPartner {
   verified: boolean;
   rating?: number;
   projectsCompleted?: number;
-  logoUrl?: string;
+  imageUrl: string;
 }
 
 export const solarPartners: SolarPartner[] = [
@@ -28,7 +28,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.9,
     projectsCompleted: 500,
-    logoUrl: 'https://logo.clearbit.com/davisandshirtliff.com'
+    imageUrl: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '2', 
@@ -42,7 +42,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.8,
     projectsCompleted: 10000,
-    logoUrl: 'https://logo.clearbit.com/m-kopa.com'
+    imageUrl: 'https://images.unsplash.com/photo-1548347446-176a190af475?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '3', 
@@ -56,7 +56,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.7,
     projectsCompleted: 350,
-    logoUrl: 'https://logo.clearbit.com/deltaenergysystems.co.ke'
+    imageUrl: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '4', 
@@ -70,7 +70,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.8,
     projectsCompleted: 120,
-    logoUrl: 'https://logo.clearbit.com/powergen-renewable-energy.com'
+    imageUrl: 'https://images.unsplash.com/photo-1591439657848-9f4b57493e37?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '5', 
@@ -84,7 +84,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.7,
     projectsCompleted: 85,
-    logoUrl: 'https://logo.clearbit.com/ofgen.africa'
+    imageUrl: 'https://images.unsplash.com/photo-1573455703330-97168ac6e1e4?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '6', 
@@ -98,7 +98,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.5,
     projectsCompleted: 150,
-    logoUrl: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=800'
+    imageUrl: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '7', 
@@ -112,7 +112,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.6,
     projectsCompleted: 95,
-    logoUrl: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=800'
+    imageUrl: 'https://images.unsplash.com/photo-1592833159057-65a2845730bd?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '8', 
@@ -126,7 +126,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.7,
     projectsCompleted: 110,
-    logoUrl: 'https://logo.clearbit.com/eos.co.ke'
+    imageUrl: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '9', 
@@ -140,7 +140,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.6,
     projectsCompleted: 200,
-    logoUrl: 'https://images.unsplash.com/photo-1548347446-176a190af475?auto=format&fit=crop&q=80&w=800'
+    imageUrl: 'https://images.unsplash.com/photo-1508514204854-9456dd55f3f3?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '10', 
@@ -154,7 +154,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.5,
     projectsCompleted: 78,
-    logoUrl: 'https://images.unsplash.com/photo-1508514204854-9456dd55f3f3?auto=format&fit=crop&q=80&w=800'
+    imageUrl: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '11', 
@@ -168,7 +168,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.6,
     projectsCompleted: 210,
-    logoUrl: 'https://images.unsplash.com/photo-1591439657848-9f4b57493e37?auto=format&fit=crop&q=80&w=800'
+    imageUrl: 'https://images.unsplash.com/photo-1548617904-01763041674e?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '12', 
@@ -182,7 +182,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.4,
     projectsCompleted: 320,
-    logoUrl: 'https://logo.clearbit.com/premierenergies.com'
+    imageUrl: 'https://images.unsplash.com/photo-1613665813446-82a78c5e8a1d?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '13', 
@@ -196,7 +196,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.6,
     projectsCompleted: 5000,
-    logoUrl: 'https://logo.clearbit.com/dlight.com'
+    imageUrl: 'https://images.unsplash.com/photo-1518306388130-278e2be56e9e?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '14', 
@@ -210,7 +210,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.7,
     projectsCompleted: 8000,
-    logoUrl: 'https://logo.clearbit.com/sunking.com'
+    imageUrl: 'https://images.unsplash.com/photo-1611365892117-00ac5ef43c90?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '15', 
@@ -224,7 +224,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.9,
     projectsCompleted: 800,
-    logoUrl: 'https://logo.clearbit.com/sunculture.io'
+    imageUrl: 'https://images.unsplash.com/photo-1530210124550-9152c288e7b7?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '16', 
@@ -238,7 +238,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.7,
     projectsCompleted: 200,
-    logoUrl: 'https://logo.clearbit.com/solinc.co.ke'
+    imageUrl: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '17', 
@@ -252,7 +252,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.8,
     projectsCompleted: 3000,
-    logoUrl: 'https://images.unsplash.com/photo-1573455703330-97168ac6e1e4?auto=format&fit=crop&q=80&w=800'
+    imageUrl: 'https://images.unsplash.com/photo-1613665813446-82a78c5e8a1d?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '18', 
@@ -266,7 +266,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.8,
     projectsCompleted: 90,
-    logoUrl: 'https://logo.clearbit.com/plexus-energy.co.ke'
+    imageUrl: 'https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '19', 
@@ -280,7 +280,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.5,
     projectsCompleted: 125,
-    logoUrl: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&q=80&w=800'
+    imageUrl: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=800'
   },
   { 
     id: '20', 
@@ -294,7 +294,7 @@ export const solarPartners: SolarPartner[] = [
     verified: true,
     rating: 4.6,
     projectsCompleted: 280,
-    logoUrl: 'https://logo.clearbit.com/powerpointsystemsltd.com'
+    imageUrl: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=800'
   },
 ];
 
