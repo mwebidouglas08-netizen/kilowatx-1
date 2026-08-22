@@ -4,8 +4,7 @@ const nextConfig = {
     domains: [
       'images.unsplash.com',
       'logo.clearbit.com',
-      'www.google.com',
-      'logo.clearbit.com',
+      'i.ibb.co',
     ],
     remotePatterns: [
       {
