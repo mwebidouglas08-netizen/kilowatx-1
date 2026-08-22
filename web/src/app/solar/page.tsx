@@ -1,19 +1,10 @@
 'use client';
 import { useState } from 'react';
 import Image from 'next/image';
-import { Sun, MapPin, CheckCircle, Mail, Phone, Globe, Users, TrendingUp, Share2, Star, ArrowRight, Zap } from 'lucide-react';
+import { Sun, MapPin, CheckCircle, Mail, Phone, Globe, Users, TrendingUp, Share2, Star, ArrowRight } from 'lucide-react';
 import { solarPartners, collaborativeProjects } from '@/lib/solarPartners';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
-
-const FALLBACK_IMAGES = [
-  'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=800',
-  'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=800',
-  'https://images.unsplash.com/photo-1548347446-176a190af475?auto=format&fit=crop&q=80&w=800',
-  'https://images.unsplash.com/photo-1508514204854-9456dd55f3f3?auto=format&fit=crop&q=80&w=800',
-  'https://images.unsplash.com/photo-1591439657848-9f4b57493e37?auto=format&fit=crop&q=80&w=800',
-  'https://images.unsplash.com/photo-1573455703330-97168ac6e1e4?auto=format&fit=crop&q=80&w=800',
-];
 
 export default function SolarHubPage() {
   const [activeTab, setActiveTab] = useState<'directory' | 'projects' | 'referrals'>('directory');
@@ -29,11 +20,16 @@ export default function SolarHubPage() {
     setImageErrors(prev => ({ ...prev, [partnerId]: true }));
   };
 
-  const getPartnerImage = (partner: any, idx: number) => {
-    if (imageErrors[partner.id]) {
-      return FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length];
-    }
-    return partner.logoUrl || FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length];
+  const getFallbackImage = (idx: number) => {
+    const fallbacks = [
+      'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1548347446-176a190af475?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1508514204854-9456dd55f3f3?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1591439657848-9f4b57493e37?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1573455703330-97168ac6e1e4?auto=format&fit=crop&q=80&w=800',
+    ];
+    return fallbacks[idx % fallbacks.length];
   };
 
   const handleContact = () => {
@@ -100,29 +96,21 @@ export default function SolarHubPage() {
         {activeTab === 'directory' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-16 animate-fade-in-up">
             {solarPartners.map((partner, idx) => {
-              const imageUrl = getPartnerImage(partner, idx);
-              const hasLogo = partner.logoUrl && !imageErrors[partner.id];
+              // THIS IS THE FIXED LINE: It uses partner.imageUrl, NOT partner.logoUrl
+              const imageUrl = imageErrors[partner.id] ? getFallbackImage(idx) : partner.imageUrl;
               
               return (
                 <div key={partner.id} className="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden card-premium">
-                  <div className="relative h-40 overflow-hidden bg-gradient-to-br from-blue-50 to-indigo-50">
-                    {hasLogo ? (
-                      <Image 
-                        src={imageUrl} 
-                        alt={`${partner.name} logo`}
-                        fill
-                        className="object-contain p-6 img-zoom"
-                        onError={() => handleImageError(partner.id)}
-                      />
-                    ) : (
-                      <div className="absolute inset-0 flex items-center justify-center p-6">
-                        <div className="text-center">
-                          <Zap className="h-12 w-12 text-blue-600 mx-auto mb-2" />
-                          <h3 className="font-bold text-gray-900 text-sm">{partner.name}</h3>
-                        </div>
-                      </div>
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+                  <div className="relative h-48 overflow-hidden">
+                    <Image 
+                      src={imageUrl} 
+                      alt={`${partner.name} - ${partner.segment}`}
+                      fill
+                      className="object-cover img-zoom"
+                      onError={() => handleImageError(partner.id)}
+                      priority={idx < 6}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
                     {partner.verified && (
                       <div className="absolute top-3 right-3 glass-dark text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
                         <CheckCircle className="h-3 w-3" /> Verified
