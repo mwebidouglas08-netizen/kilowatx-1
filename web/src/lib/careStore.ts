@@ -3,14 +3,8 @@
 
 import { useState, useEffect } from 'react';
 
-export type RequestStatus = 
-  | 'pending' 
-  | 'quoted' 
-  | 'accepted' 
-  | 'in_progress' 
-  | 'completed' 
-  | 'approved' 
-  | 'disputed';
+export type RequestStatus = 'pending' | 'quoted' | 'accepted' | 'in_progress' | 'completed' | 'approved' | 'disputed';
+export type TechnicianStatus = 'pending' | 'approved' | 'rejected';
 
 export interface ServiceRequest {
   id: string;
@@ -41,6 +35,22 @@ export interface Technician {
   walletAddress: string;
   mpesaNumber: string;
   earnings: number;
+  status: TechnicianStatus;
+  rejectionReason?: string;
+}
+
+export interface TechnicianApplication {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  specialty: string;
+  mpesaNumber: string;
+  idDocumentName: string;
+  certDocumentName: string;
+  status: TechnicianStatus;
+  rejectionReason?: string;
+  submittedAt: number;
 }
 
 const STORAGE_KEY = 'kilowattx_care_data';
@@ -48,29 +58,26 @@ const STORAGE_KEY = 'kilowattx_care_data';
 interface CareData {
   requests: ServiceRequest[];
   technicians: Technician[];
+  applications: TechnicianApplication[];
   currentUserId: string;
   currentTechnicianId: string;
 }
 
 const SEED_TECHNICIANS: Technician[] = [
-  { id: 'tech_1', name: 'James Mwangi', rating: 4.9, totalJobs: 127, specialties: ['Inverter Repair', 'Battery Systems'], walletAddress: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb', mpesaNumber: '+254712345678', earnings: 4520 },
-  { id: 'tech_2', name: 'Grace Wanjiku', rating: 4.8, totalJobs: 89, specialties: ['Panel Cleaning', 'Wiring'], walletAddress: '0x5B38Da6a701c568545dCfcB03FcB875f56beddC4', mpesaNumber: '+254722333444', earnings: 2890 },
-  { id: 'tech_3', name: 'David Ochieng', rating: 5.0, totalJobs: 203, specialties: ['All Systems', 'Emergency'], walletAddress: '0xAb8483F64d9C6d1EcF9b849Ae677dD3315835cb2', mpesaNumber: '+254733444555', earnings: 7150 },
+  { id: 'tech_1', name: 'James Mwangi', rating: 4.9, totalJobs: 127, specialties: ['Inverter Repair', 'Battery Systems'], walletAddress: '0x742d...', mpesaNumber: '+254712345678', earnings: 4520, status: 'approved' },
+  { id: 'tech_2', name: 'Grace Wanjiku', rating: 4.8, totalJobs: 89, specialties: ['Panel Cleaning', 'Wiring'], walletAddress: '0x5B38...', mpesaNumber: '+254722333444', earnings: 2890, status: 'approved' },
+  { id: 'tech_3', name: 'David Ochieng', rating: 5.0, totalJobs: 203, specialties: ['All Systems', 'Emergency'], walletAddress: '0xAb84...', mpesaNumber: '+254733444555', earnings: 7150, status: 'approved' },
 ];
 
 function getInitialData(): CareData {
   if (typeof window === 'undefined') {
-    return { requests: [], technicians: SEED_TECHNICIANS, currentUserId: 'user_demo', currentTechnicianId: 'tech_1' };
+    return { requests: [], technicians: SEED_TECHNICIANS, applications: [], currentUserId: 'user_demo', currentTechnicianId: 'tech_1' };
   }
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored) {
-    try {
-      return JSON.parse(stored);
-    } catch {
-      // ignore parse errors
-    }
+    try { return JSON.parse(stored); } catch { /* ignore */ }
   }
-  return { requests: [], technicians: SEED_TECHNICIANS, currentUserId: 'user_demo', currentTechnicianId: 'tech_1' };
+  return { requests: [], technicians: SEED_TECHNICIANS, applications: [], currentUserId: 'user_demo', currentTechnicianId: 'tech_1' };
 }
 
 let data: CareData = getInitialData();
@@ -83,18 +90,16 @@ function save() {
   listeners.forEach((l) => l());
 }
 
-// Explicitly type the return as () => void to satisfy React's EffectCallback
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return () => { listeners.delete(listener); };
 }
 
 export const careStore = {
   getState: () => data,
   subscribe,
 
+  // User actions
   createRequest: (issueType: string, issueIcon: string, description: string, estimatedMin: number, estimatedMax: number) => {
     const newRequest: ServiceRequest = {
       id: `req_${Date.now()}`,
@@ -135,17 +140,12 @@ export const careStore = {
     save();
   },
 
+  // Technician actions
   submitQuote: (requestId: string, price: number) => {
     const tech = data.technicians.find((t) => t.id === data.currentTechnicianId);
     data.requests = data.requests.map((r) =>
       r.id === requestId
-        ? {
-            ...r,
-            status: 'quoted' as RequestStatus,
-            technicianId: tech?.id,
-            technicianName: tech?.name,
-            quotedPrice: price,
-          }
+        ? { ...r, status: 'quoted' as RequestStatus, technicianId: tech?.id, technicianName: tech?.name, quotedPrice: price }
         : r
     );
     save();
@@ -172,18 +172,60 @@ export const careStore = {
 
   getTechnician: (id: string) => data.technicians.find((t) => t.id === id),
   getCurrentTechnician: () => data.technicians.find((t) => t.id === data.currentTechnicianId),
+
+  // KYC & Admin actions
+  submitApplication: (app: Omit<TechnicianApplication, 'id' | 'status' | 'submittedAt'>) => {
+    const newApp: TechnicianApplication = {
+      ...app,
+      id: `app_${Date.now()}`,
+      status: 'pending',
+      submittedAt: Date.now(),
+    };
+    data.applications = [newApp, ...data.applications];
+    
+    const newTech: Technician = {
+      id: newApp.id,
+      name: newApp.name,
+      rating: 0,
+      totalJobs: 0,
+      specialties: [newApp.specialty],
+      walletAddress: '0x0000000000000000000000000000000000000000',
+      mpesaNumber: newApp.mpesaNumber,
+      earnings: 0,
+      status: 'pending',
+    };
+    data.technicians.push(newTech);
+    data.currentTechnicianId = newTech.id;
+    save();
+    return newApp.id;
+  },
+
+  adminApprove: (appId: string) => {
+    data.applications = data.applications.map((a) =>
+      a.id === appId ? { ...a, status: 'approved' as TechnicianStatus } : a
+    );
+    data.technicians = data.technicians.map((t) =>
+      t.id === appId ? { ...t, status: 'approved' as TechnicianStatus } : t
+    );
+    save();
+  },
+
+  adminReject: (appId: string, reason: string) => {
+    data.applications = data.applications.map((a) =>
+      a.id === appId ? { ...a, status: 'rejected' as TechnicianStatus, rejectionReason: reason } : a
+    );
+    data.technicians = data.technicians.map((t) =>
+      t.id === appId ? { ...t, status: 'rejected' as TechnicianStatus, rejectionReason: reason } : t
+    );
+    save();
+  },
 };
 
 export function useCareStore() {
   const [state, setState] = useState(() => careStore.getState());
-  
   useEffect(() => {
-    // Explicitly call the returned unsubscribe function inside a void block
     const unsubscribe = careStore.subscribe(() => setState(careStore.getState()));
-    return () => {
-      unsubscribe();
-    };
+    return () => { unsubscribe(); };
   }, []);
-  
   return state;
 }
