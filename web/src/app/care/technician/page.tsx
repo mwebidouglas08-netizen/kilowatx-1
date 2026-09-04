@@ -1,10 +1,10 @@
 'use client';
 import { useState } from 'react';
-import { Wrench, DollarSign, Star, Briefcase, CheckCircle, Upload, Camera, ArrowRight, AlertTriangle, XCircle } from 'lucide-react';
+import Link from 'next/link';
+import { Wrench, DollarSign, Star, Briefcase, CheckCircle, Upload, Camera, ArrowRight, AlertTriangle, XCircle, UserPlus } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import { careStore, useCareStore, ServiceRequest } from '@/lib/careStore';
-import Link from 'next/link';
 
 export default function TechnicianPortal() {
   const store = useCareStore();
@@ -14,9 +14,47 @@ export default function TechnicianPortal() {
   const [quoteAmount, setQuoteAmount] = useState(0);
   const [photoModal, setPhotoModal] = useState<{ req: ServiceRequest; type: 'before' | 'after' } | null>(null);
 
-  if (!currentTech) return null;
+  // 1. No account created/logged in yet
+  if (!currentTech) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-md w-full text-center">
+          <div className="mx-auto h-16 w-16 bg-blue-100 rounded-full flex items-center justify-center mb-4">
+            <Wrench className="h-8 w-8 text-blue-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Technician Portal</h2>
+          <p className="text-gray-600 mb-6">
+            Access job postings, manage your earnings, and grow your solar maintenance business. 
+            All technicians must complete KYC verification before accessing the platform.
+          </p>
+          <Link 
+            href="/care/technician/signup" 
+            className="inline-flex items-center justify-center gap-2 w-full bg-blue-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-700 transition"
+          >
+            <UserPlus className="h-5 w-5" /> Create Technician Account
+          </Link>
+          
+          {/* Demo helper for testing approved accounts */}
+          <div className="mt-8 pt-6 border-t border-gray-100">
+            <p className="text-xs text-gray-400 mb-3">Demo: Test with a pre-approved account</p>
+            <div className="flex flex-col gap-2">
+              {store.technicians.filter(t => t.status === 'approved').slice(0, 2).map(t => (
+                <button 
+                  key={t.id}
+                  onClick={() => { careStore.switchTechnician(t.id); window.location.reload(); }}
+                  className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 rounded-lg transition"
+                >
+                  Login as {t.name} (Approved)
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
-  // If pending or rejected, show status screen instead of job board
+  // 2. Account is pending approval
   if (currentTech.status === 'pending') {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -28,12 +66,17 @@ export default function TechnicianPortal() {
           <p className="text-gray-600 mb-6">
             Thank you for applying, {currentTech.name}. Our admin team is currently reviewing your KYC documents and certifications. This usually takes 24-48 hours.
           </p>
-          <Link href="/care/technician/signup" className="text-blue-600 font-medium hover:underline">Edit Application</Link>
+          <div className="bg-gray-50 rounded-xl p-4 mb-6 text-left text-sm text-gray-600">
+            <p><strong>Submitted Specialty:</strong> {currentTech.specialties[0]}</p>
+            <p><strong>Status:</strong> <span className="text-yellow-600 font-semibold">Pending Admin Approval</span></p>
+          </div>
+          <Link href="/care/technician/signup" className="text-blue-600 font-medium hover:underline text-sm">Edit Application Details</Link>
         </div>
       </div>
     );
   }
 
+  // 3. Account was rejected
   if (currentTech.status === 'rejected') {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -45,7 +88,7 @@ export default function TechnicianPortal() {
           <p className="text-gray-600 mb-2">We are unable to approve your application at this time.</p>
           {currentTech.rejectionReason && (
             <div className="bg-red-50 border border-red-100 rounded-xl p-4 mb-6 text-left">
-              <p className="text-sm font-semibold text-red-900 mb-1">Reason:</p>
+              <p className="text-sm font-semibold text-red-900 mb-1">Reason for Rejection:</p>
               <p className="text-sm text-red-700">{currentTech.rejectionReason}</p>
             </div>
           )}
@@ -57,7 +100,7 @@ export default function TechnicianPortal() {
     );
   }
 
-  // Approved state (original technician portal)
+  // 4. Account is approved (Full Dashboard)
   const availableJobs = store.requests.filter((r) => r.status === 'pending');
   const myQuotedJobs = store.requests.filter((r) => r.technicianId === currentTech.id && r.status === 'quoted');
   const myActiveJobs = store.requests.filter((r) => r.technicianId === currentTech.id && ['accepted', 'in_progress'].includes(r.status));
@@ -89,9 +132,9 @@ export default function TechnicianPortal() {
       <div className="mb-8 flex flex-wrap justify-between items-start gap-4">
         <div>
           <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-3">
-            <Wrench className="text-slate-900 h-8 w-8" /> Technician Portal
+            <Wrench className="text-slate-900 h-8 w-8" /> Technician Dashboard
           </h1>
-          <p className="text-gray-600 mt-2">Welcome back, {currentTech.name}. Here's your dashboard.</p>
+          <p className="text-gray-600 mt-2">Welcome back, {currentTech.name}. Here's your active job board.</p>
           <Link href="/care" className="text-xs text-blue-600 hover:underline mt-2 inline-block">← Back to Customer View</Link>
         </div>
         <div className="flex items-center gap-2 bg-green-100 text-green-800 px-3 py-1.5 rounded-full text-sm font-medium">
