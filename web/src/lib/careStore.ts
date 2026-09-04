@@ -60,24 +60,23 @@ interface CareData {
   technicians: Technician[];
   applications: TechnicianApplication[];
   currentUserId: string;
-  currentTechnicianId: string;
+  currentTechnicianId: string | null; // Changed to allow null (logged out state)
 }
 
 const SEED_TECHNICIANS: Technician[] = [
   { id: 'tech_1', name: 'James Mwangi', rating: 4.9, totalJobs: 127, specialties: ['Inverter Repair', 'Battery Systems'], walletAddress: '0x742d...', mpesaNumber: '+254712345678', earnings: 4520, status: 'approved' },
   { id: 'tech_2', name: 'Grace Wanjiku', rating: 4.8, totalJobs: 89, specialties: ['Panel Cleaning', 'Wiring'], walletAddress: '0x5B38...', mpesaNumber: '+254722333444', earnings: 2890, status: 'approved' },
-  { id: 'tech_3', name: 'David Ochieng', rating: 5.0, totalJobs: 203, specialties: ['All Systems', 'Emergency'], walletAddress: '0xAb84...', mpesaNumber: '+254733444555', earnings: 7150, status: 'approved' },
 ];
 
 function getInitialData(): CareData {
   if (typeof window === 'undefined') {
-    return { requests: [], technicians: SEED_TECHNICIANS, applications: [], currentUserId: 'user_demo', currentTechnicianId: 'tech_1' };
+    return { requests: [], technicians: SEED_TECHNICIANS, applications: [], currentUserId: 'user_demo', currentTechnicianId: null };
   }
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored) {
     try { return JSON.parse(stored); } catch { /* ignore */ }
   }
-  return { requests: [], technicians: SEED_TECHNICIANS, applications: [], currentUserId: 'user_demo', currentTechnicianId: 'tech_1' };
+  return { requests: [], technicians: SEED_TECHNICIANS, applications: [], currentUserId: 'user_demo', currentTechnicianId: null };
 }
 
 let data: CareData = getInitialData();
@@ -165,13 +164,13 @@ export const careStore = {
     save();
   },
 
-  switchTechnician: (techId: string) => {
+  switchTechnician: (techId: string | null) => {
     data.currentTechnicianId = techId;
     save();
   },
 
   getTechnician: (id: string) => data.technicians.find((t) => t.id === id),
-  getCurrentTechnician: () => data.technicians.find((t) => t.id === data.currentTechnicianId),
+  getCurrentTechnician: () => data.currentTechnicianId ? data.technicians.find((t) => t.id === data.currentTechnicianId) : null,
 
   // KYC & Admin actions
   submitApplication: (app: Omit<TechnicianApplication, 'id' | 'status' | 'submittedAt'>) => {
@@ -195,7 +194,7 @@ export const careStore = {
       status: 'pending',
     };
     data.technicians.push(newTech);
-    data.currentTechnicianId = newTech.id;
+    data.currentTechnicianId = newTech.id; // Auto-login as the newly created pending tech
     save();
     return newApp.id;
   },
