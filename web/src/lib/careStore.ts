@@ -60,7 +60,7 @@ interface CareData {
   technicians: Technician[];
   applications: TechnicianApplication[];
   currentUserId: string;
-  currentTechnicianId: string | null; // Changed to allow null (logged out state)
+  currentTechnicianId: string | null;
 }
 
 const SEED_TECHNICIANS: Technician[] = [
@@ -68,15 +68,35 @@ const SEED_TECHNICIANS: Technician[] = [
   { id: 'tech_2', name: 'Grace Wanjiku', rating: 4.8, totalJobs: 89, specialties: ['Panel Cleaning', 'Wiring'], walletAddress: '0x5B38...', mpesaNumber: '+254722333444', earnings: 2890, status: 'approved' },
 ];
 
+const DEFAULT_DATA: CareData = {
+  requests: [],
+  technicians: SEED_TECHNICIANS,
+  applications: [],
+  currentUserId: 'user_demo',
+  currentTechnicianId: null,
+};
+
 function getInitialData(): CareData {
   if (typeof window === 'undefined') {
-    return { requests: [], technicians: SEED_TECHNICIANS, applications: [], currentUserId: 'user_demo', currentTechnicianId: null };
+    return DEFAULT_DATA;
   }
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored) {
-    try { return JSON.parse(stored); } catch { /* ignore */ }
+    try {
+      const parsed = JSON.parse(stored);
+      return {
+        ...DEFAULT_DATA,
+        ...parsed,
+        // CRITICAL FIX: Ensure new arrays exist even if old localStorage data is missing them
+        applications: Array.isArray(parsed.applications) ? parsed.applications : [],
+        technicians: Array.isArray(parsed.technicians) ? parsed.technicians : SEED_TECHNICIANS,
+        requests: Array.isArray(parsed.requests) ? parsed.requests : [],
+      };
+    } catch {
+      // ignore parse errors
+    }
   }
-  return { requests: [], technicians: SEED_TECHNICIANS, applications: [], currentUserId: 'user_demo', currentTechnicianId: null };
+  return DEFAULT_DATA;
 }
 
 let data: CareData = getInitialData();
@@ -98,7 +118,6 @@ export const careStore = {
   getState: () => data,
   subscribe,
 
-  // User actions
   createRequest: (issueType: string, issueIcon: string, description: string, estimatedMin: number, estimatedMax: number) => {
     const newRequest: ServiceRequest = {
       id: `req_${Date.now()}`,
@@ -139,7 +158,6 @@ export const careStore = {
     save();
   },
 
-  // Technician actions
   submitQuote: (requestId: string, price: number) => {
     const tech = data.technicians.find((t) => t.id === data.currentTechnicianId);
     data.requests = data.requests.map((r) =>
@@ -172,7 +190,6 @@ export const careStore = {
   getTechnician: (id: string) => data.technicians.find((t) => t.id === id),
   getCurrentTechnician: () => data.currentTechnicianId ? data.technicians.find((t) => t.id === data.currentTechnicianId) : null,
 
-  // KYC & Admin actions
   submitApplication: (app: Omit<TechnicianApplication, 'id' | 'status' | 'submittedAt'>) => {
     const newApp: TechnicianApplication = {
       ...app,
@@ -194,7 +211,7 @@ export const careStore = {
       status: 'pending',
     };
     data.technicians.push(newTech);
-    data.currentTechnicianId = newTech.id; // Auto-login as the newly created pending tech
+    data.currentTechnicianId = newTech.id;
     save();
     return newApp.id;
   },
