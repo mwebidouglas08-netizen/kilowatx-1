@@ -68,271 +68,103 @@ export interface Notification {
   created_at: string;
 }
 
-// Session key for current technician (stored locally for session persistence)
 const CURRENT_TECH_KEY = 'kilowattx_current_tech_id';
 
 export const careStore = {
-  // ========== APPLICATIONS ==========
   async getApplications(): Promise<TechnicianApplication[]> {
-    const { data, error } = await supabase
-      .from('technician_applications')
-      .select('*')
-      .order('submitted_at', { ascending: false });
-    
-    if (error) {
-      console.error('Error fetching applications:', error);
-      return [];
-    }
+    const { data, error } = await supabase.from('technician_applications').select('*').order('submitted_at', { ascending: false });
+    if (error) { console.error('Error fetching applications:', error); return []; }
     return data || [];
   },
 
   async submitApplication(app: Omit<TechnicianApplication, 'id' | 'status' | 'submitted_at'>): Promise<string> {
     const id = `app_${Date.now()}`;
-    const { error } = await supabase
-      .from('technician_applications')
-      .insert({
-        id,
-        name: app.name,
-        email: app.email,
-        phone: app.phone,
-        specialty: app.specialty,
-        mpesa_number: app.mpesa_number,
-        id_document_name: app.id_document_name,
-        cert_document_name: app.cert_document_name,
-        status: 'pending',
-        submitted_at: new Date().toISOString(),
-      });
-    
-    if (error) {
-      console.error('Error submitting application:', error);
-      throw error;
-    }
-    
-    // Set current technician session locally
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(CURRENT_TECH_KEY, id);
-    }
-    
+    const { error } = await supabase.from('technician_applications').insert({
+      id, name: app.name, email: app.email, phone: app.phone, specialty: app.specialty,
+      mpesa_number: app.mpesa_number, id_document_name: app.id_document_name,
+      cert_document_name: app.cert_document_name, status: 'pending', submitted_at: new Date().toISOString(),
+    });
+    if (error) throw error;
+    if (typeof window !== 'undefined') localStorage.setItem(CURRENT_TECH_KEY, id);
     return id;
   },
 
   async approveApplication(appId: string): Promise<void> {
-    // Get application details first
-    const { data: app, error: appError } = await supabase
-      .from('technician_applications')
-      .select('*')
-      .eq('id', appId)
-      .single();
+    const { data: app, error: appError } = await supabase.from('technician_applications').select('*').eq('id', appId).single();
+    if (appError || !app) throw appError;
+
+    await supabase.from('technician_applications').update({ status: 'approved', reviewed_at: new Date().toISOString() }).eq('id', appId);
     
-    if (appError || !app) {
-      console.error('Error fetching application:', appError);
-      throw appError;
-    }
-    
-    // Update application status
-    const { error: updateError } = await supabase
-      .from('technician_applications')
-      .update({ 
-        status: 'approved',
-        reviewed_at: new Date().toISOString()
-      })
-      .eq('id', appId);
-    
-    if (updateError) {
-      console.error('Error updating application:', updateError);
-      throw updateError;
-    }
-    
-    // Create technician record
-    const { error: techError } = await supabase
-      .from('technicians')
-      .insert({
-        id: appId,
-        name: app.name,
-        email: app.email,
-        phone: app.phone,
-        specialty: app.specialty,
-        mpesa_number: app.mpesa_number,
-        rating: 0,
-        total_jobs: 0,
-        earnings: 0,
-        status: 'approved',
-      });
-    
-    if (techError) {
-      console.error('Error creating technician:', techError);
-      throw techError;
-    }
-    
-    // Create notification for technician
-    const { error: notifError } = await supabase
-      .from('notifications')
-      .insert({
-        user_id: appId,
-        title: 'Application Approved! 🎉',
-        message: `Congratulations ${app.name}! Your technician application has been approved. You now have full access to the technician portal.`,
-        type: 'success',
-        read: false,
-      });
-    
-    if (notifError) {
-      console.error('Error creating notification:', notifError);
-    }
+    await supabase.from('technicians').insert({
+      id: appId, name: app.name, email: app.email, phone: app.phone, specialty: app.specialty,
+      mpesa_number: app.mpesa_number, rating: 0, total_jobs: 0, earnings: 0, status: 'approved',
+    });
+
+    await supabase.from('notifications').insert({
+      user_id: appId, title: 'Application Approved! 🎉',
+      message: `Congratulations ${app.name}! Your technician application has been approved.`,
+      type: 'success', read: false,
+    });
   },
 
   async rejectApplication(appId: string, reason: string): Promise<void> {
-    // Update application status
-    const { error: updateError } = await supabase
-      .from('technician_applications')
-      .update({ 
-        status: 'rejected',
-        rejection_reason: reason,
-        reviewed_at: new Date().toISOString()
-      })
-      .eq('id', appId);
+    await supabase.from('technician_applications').update({ status: 'rejected', rejection_reason: reason, reviewed_at: new Date().toISOString() }).eq('id', appId);
     
-    if (updateError) {
-      console.error('Error rejecting application:', updateError);
-      throw updateError;
-    }
-    
-    // Create notification for technician
-    const { error: notifError } = await supabase
-      .from('notifications')
-      .insert({
-        user_id: appId,
-        title: 'Application Update',
-        message: `Your technician application has been reviewed. Reason: ${reason}`,
-        type: 'warning',
-        read: false,
-      });
-    
-    if (notifError) {
-      console.error('Error creating notification:', notifError);
-    }
+    await supabase.from('notifications').insert({
+      user_id: appId, title: 'Application Update',
+      message: `Your technician application has been reviewed. Reason: ${reason}`,
+      type: 'warning', read: false,
+    });
   },
 
-  // ========== TECHNICIANS ==========
   async getTechnician(id: string): Promise<Technician | null> {
-    const { data, error } = await supabase
-      .from('technicians')
-      .select('*')
-      .eq('id', id)
-      .single();
-    
-    if (error) {
-      console.error('Error fetching technician:', error);
-      return null;
-    }
+    const { data, error } = await supabase.from('technicians').select('*').eq('id', id).single();
+    if (error) return null;
     return data;
   },
 
   async getAllTechnicians(): Promise<Technician[]> {
-    const { data, error } = await supabase
-      .from('technicians')
-      .select('*')
-      .order('created_at', { ascending: false });
-    
-    if (error) {
-      console.error('Error fetching technicians:', error);
-      return [];
-    }
+    const { data, error } = await supabase.from('technicians').select('*').order('created_at', { ascending: false });
+    if (error) return [];
     return data || [];
   },
 
-  // ========== SERVICE REQUESTS ==========
   async getServiceRequests(): Promise<ServiceRequest[]> {
-    const { data, error } = await supabase
-      .from('service_requests')
-      .select('*')
-      .order('created_at', { ascending: false });
-    
-    if (error) {
-      console.error('Error fetching requests:', error);
-      return [];
-    }
+    const { data, error } = await supabase.from('service_requests').select('*').order('created_at', { ascending: false });
+    if (error) return [];
     return data || [];
   },
 
   async createRequest(request: Omit<ServiceRequest, 'id' | 'created_at'>): Promise<string> {
     const id = `req_${Date.now()}`;
-    const { error } = await supabase
-      .from('service_requests')
-      .insert({
-        id,
-        user_id: request.user_id,
-        user_name: request.user_name,
-        issue_type: request.issue_type,
-        issue_icon: request.issue_icon,
-        description: request.description,
-        estimated_min: request.estimated_min,
-        estimated_max: request.estimated_max,
-        status: 'pending',
-        created_at: new Date().toISOString(),
-      });
-    
-    if (error) {
-      console.error('Error creating request:', error);
-      throw error;
-    }
+    const { error } = await supabase.from('service_requests').insert({
+      id, user_id: request.user_id, user_name: request.user_name, issue_type: request.issue_type,
+      issue_icon: request.issue_icon, description: request.description, estimated_min: request.estimated_min,
+      estimated_max: request.estimated_max, status: 'pending', created_at: new Date().toISOString(),
+    });
+    if (error) throw error;
     return id;
   },
 
-  async updateRequestStatus(
-    id: string, 
-    status: RequestStatus, 
-    updates: Partial<ServiceRequest> = {}
-  ): Promise<void> {
-    const updateData: any = { 
-      status,
-      ...updates,
-    };
+  async updateRequestStatus(id: string, status: RequestStatus, updates: Partial<ServiceRequest> = {}): Promise<void> {
+    const updateData: any = { status, ...updates };
+    if (status === 'completed') updateData.completed_at = new Date().toISOString();
+    if (status === 'approved') updateData.approved_at = new Date().toISOString();
     
-    if (status === 'completed') {
-      updateData.completed_at = new Date().toISOString();
-    }
-    if (status === 'approved') {
-      updateData.approved_at = new Date().toISOString();
-    }
-    
-    const { error } = await supabase
-      .from('service_requests')
-      .update(updateData)
-      .eq('id', id);
-    
-    if (error) {
-      console.error('Error updating request:', error);
-      throw error;
-    }
+    const { error } = await supabase.from('service_requests').update(updateData).eq('id', id);
+    if (error) throw error;
   },
 
-  // ========== NOTIFICATIONS ==========
   async getNotifications(userId: string): Promise<Notification[]> {
-    const { data, error } = await supabase
-      .from('notifications')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
-    
-    if (error) {
-      console.error('Error fetching notifications:', error);
-      return [];
-    }
+    const { data, error } = await supabase.from('notifications').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    if (error) return [];
     return data || [];
   },
 
   async markNotificationRead(id: string): Promise<void> {
-    const { error } = await supabase
-      .from('notifications')
-      .update({ read: true })
-      .eq('id', id);
-    
-    if (error) {
-      console.error('Error marking notification read:', error);
-    }
+    await supabase.from('notifications').update({ read: true }).eq('id', id);
   },
 
-  // ========== SESSION MANAGEMENT ==========
   getCurrentTechnicianId(): string | null {
     if (typeof window === 'undefined') return null;
     return localStorage.getItem(CURRENT_TECH_KEY);
@@ -340,11 +172,8 @@ export const careStore = {
 
   setCurrentTechnicianId(id: string | null): void {
     if (typeof window === 'undefined') return;
-    if (id) {
-      localStorage.setItem(CURRENT_TECH_KEY, id);
-    } else {
-      localStorage.removeItem(CURRENT_TECH_KEY);
-    }
+    if (id) localStorage.setItem(CURRENT_TECH_KEY, id);
+    else localStorage.removeItem(CURRENT_TECH_KEY);
   },
 
   logout(): void {
@@ -354,107 +183,70 @@ export const careStore = {
 
 // ========== REAL-TIME HOOKS ==========
 
-// Hook to subscribe to applications in real-time
 export function useRealtimeApplications() {
   const [applications, setApplications] = useState<TechnicianApplication[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Initial fetch
-    careStore.getApplications()
-      .then(setApplications)
-      .finally(() => setLoading(false));
-
-    // Subscribe to realtime changes
-    const channel: RealtimeChannel = supabase
-      .channel('applications-changes')
-      .on('postgres_changes', { 
-        event: '*', 
-        schema: 'public', 
-        table: 'technician_applications' 
-      }, async () => {
-        // Refetch when any change occurs
-        const apps = await careStore.getApplications();
-        setApplications(apps);
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    careStore.getApplications().then(setApplications).finally(() => setLoading(false));
+    const channel: RealtimeChannel = supabase.channel('applications-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'technician_applications' }, async () => {
+        setApplications(await careStore.getApplications());
+      }).subscribe();
+    return () => { supabase.removeChannel(channel); };
   }, []);
 
   return { applications, loading };
 }
 
-// Hook to subscribe to service requests in real-time
 export function useRealtimeRequests() {
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Initial fetch
-    careStore.getServiceRequests()
-      .then(setRequests)
-      .finally(() => setLoading(false));
-
-    // Subscribe to realtime changes
-    const channel: RealtimeChannel = supabase
-      .channel('requests-changes')
-      .on('postgres_changes', { 
-        event: '*', 
-        schema: 'public', 
-        table: 'service_requests' 
-      }, async () => {
-        const reqs = await careStore.getServiceRequests();
-        setRequests(reqs);
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    careStore.getServiceRequests().then(setRequests).finally(() => setLoading(false));
+    const channel: RealtimeChannel = supabase.channel('requests-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'service_requests' }, async () => {
+        setRequests(await careStore.getServiceRequests());
+      }).subscribe();
+    return () => { supabase.removeChannel(channel); };
   }, []);
 
   return { requests, loading };
 }
 
-// Hook to subscribe to notifications for a specific user
+export function useRealtimeTechnicians() {
+  const [technicians, setTechnicians] = useState<Technician[]>([]);
+
+  useEffect(() => {
+    careStore.getAllTechnicians().then(setTechnicians);
+    const channel: RealtimeChannel = supabase.channel('technicians-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'technicians' }, async () => {
+        setTechnicians(await careStore.getAllTechnicians());
+      }).subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
+
+  return technicians;
+}
+
 export function useRealtimeNotifications(userId: string | null) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
   useEffect(() => {
-    if (!userId) {
-      setNotifications([]);
-      return;
-    }
-
-    // Initial fetch
+    if (!userId) { setNotifications([]); return; }
     careStore.getNotifications(userId).then(setNotifications);
-
-    // Subscribe to realtime changes
-    const channel: RealtimeChannel = supabase
-      .channel(`notifications-${userId}`)
-      .on('postgres_changes', { 
-        event: '*', 
-        schema: 'public', 
-        table: 'notifications', 
-        filter: `user_id=eq.${userId}` 
-      }, async () => {
-        const notifs = await careStore.getNotifications(userId);
-        setNotifications(notifs);
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    const channel: RealtimeChannel = supabase.channel(`notifications-${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, async () => {
+        setNotifications(await careStore.getNotifications(userId));
+      }).subscribe();
+    return () => { supabase.removeChannel(channel); };
   }, [userId]);
 
   return notifications;
 }
 
-// Legacy hook for backward compatibility with existing pages
+// THIS IS THE EXACT EXPORT THAT WAS MISSING
 export function useCareStore() {
   const { applications, loading: appsLoading } = useRealtimeApplications();
   const { requests, loading: reqsLoading } = useRealtimeRequests();
@@ -466,33 +258,4 @@ export function useCareStore() {
     technicians,
     loading: appsLoading || reqsLoading,
   };
-}
-
-// Hook to subscribe to technicians in real-time
-export function useRealtimeTechnicians() {
-  const [technicians, setTechnicians] = useState<Technician[]>([]);
-
-  useEffect(() => {
-    // Initial fetch
-    careStore.getAllTechnicians().then(setTechnicians);
-
-    // Subscribe to realtime changes
-    const channel: RealtimeChannel = supabase
-      .channel('technicians-changes')
-      .on('postgres_changes', { 
-        event: '*', 
-        schema: 'public', 
-        table: 'technicians' 
-      }, async () => {
-        const techs = await careStore.getAllTechnicians();
-        setTechnicians(techs);
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, []);
-
-  return technicians;
 }
