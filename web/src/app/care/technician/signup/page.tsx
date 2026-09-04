@@ -1,0 +1,110 @@
+'use client';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { User, FileText, AlertTriangle } from 'lucide-react';
+import { careStore } from '@/lib/careStore';
+import { Toast } from '@/components/ui/Toast';
+
+export default function TechnicianSignupPage() {
+  const router = useRouter();
+  const [formData, setFormData] = useState({
+    name: '', email: '', phone: '', specialty: 'Inverter Repair', mpesaNumber: '',
+    idDocumentName: '', certDocumentName: ''
+  });
+  const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name || !formData.email || !formData.phone || !formData.mpesaNumber) {
+      setToast({ isVisible: true, message: 'Please fill in all required fields.', type: 'error' });
+      return;
+    }
+
+    careStore.submitApplication({
+      name: formData.name,
+      email: formData.email,
+      phone: formData.phone,
+      specialty: formData.specialty,
+      mpesaNumber: formData.mpesaNumber,
+      idDocumentName: formData.idDocumentName || 'national_id.jpg',
+      certDocumentName: formData.certDocumentName || 'certification.pdf',
+    });
+
+    setToast({ isVisible: true, message: 'Application submitted! Awaiting admin approval.', type: 'success' });
+    setTimeout(() => router.push('/care/technician'), 1500);
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <div className="text-center mb-8">
+          <div className="mx-auto h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center mb-4">
+            <User className="h-6 w-6 text-blue-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900">Technician Registration & KYC</h2>
+          <p className="text-gray-600 mt-2">Join the KilowattX Care network. All applications are manually reviewed to ensure quality and safety.</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+              <input type="text" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
+              <input type="email" required value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
+              <input type="tel" required value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border" placeholder="+254..." />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">M-Pesa Number (for payouts) *</label>
+              <input type="tel" required value={formData.mpesaNumber} onChange={(e) => setFormData({...formData, mpesaNumber: e.target.value})} className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border" placeholder="+254..." />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Primary Specialty *</label>
+            <select value={formData.specialty} onChange={(e) => setFormData({...formData, specialty: e.target.value})} className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border">
+              <option>Inverter Repair</option>
+              <option>Panel Cleaning & Maintenance</option>
+              <option>Battery Systems</option>
+              <option>Wiring & Electrical</option>
+              <option>All Systems (Generalist)</option>
+            </select>
+          </div>
+
+          <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
+            <h3 className="text-sm font-semibold text-blue-900 mb-3 flex items-center gap-2">
+              <FileText className="h-4 w-4" /> KYC Document Upload (Simulated)
+            </h3>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-blue-800 mb-1">National ID / Passport *</label>
+                <input type="file" accept="image/*,.pdf" onChange={(e) => setFormData({...formData, idDocumentName: e.target.files?.[0]?.name || ''})} className="block w-full text-sm text-blue-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-blue-800 mb-1">Relevant Certifications (e.g., Electrical License)</label>
+                <input type="file" accept="image/*,.pdf" onChange={(e) => setFormData({...formData, certDocumentName: e.target.files?.[0]?.name || ''})} className="block w-full text-sm text-blue-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200" />
+              </div>
+            </div>
+            <p className="text-xs text-blue-600 mt-3 flex items-start gap-1">
+              <AlertTriangle className="h-3 w-3 flex-shrink-0 mt-0.5" />
+              In production, these files are encrypted and sent to a secure document storage (e.g., AWS S3) for admin review.
+            </p>
+          </div>
+
+          <button type="submit" className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20">
+            Submit Application for Review
+          </button>
+        </form>
+      </div>
+      <Toast message={toast.message} type={toast.type} isVisible={toast.isVisible} onClose={() => setToast(prev => ({ ...prev, isVisible: false }))} />
+    </div>
+  );
+}
