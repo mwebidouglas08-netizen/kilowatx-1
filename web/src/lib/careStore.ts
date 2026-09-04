@@ -84,10 +84,19 @@ function getInitialData(): CareData {
   if (stored) {
     try {
       const parsed = JSON.parse(stored);
+      
+      // CRITICAL FIX: Reset any lingering demo/seed technician sessions 
+      // to force the user to go through the actual signup flow.
+      // Real signup IDs start with 'app_', seed IDs start with 'tech_'.
+      let safeCurrentTechId = parsed.currentTechnicianId;
+      if (safeCurrentTechId && safeCurrentTechId.startsWith('tech_')) {
+        safeCurrentTechId = null;
+      }
+
       return {
         ...DEFAULT_DATA,
         ...parsed,
-        // CRITICAL FIX: Ensure new arrays exist even if old localStorage data is missing them
+        currentTechnicianId: safeCurrentTechId,
         applications: Array.isArray(parsed.applications) ? parsed.applications : [],
         technicians: Array.isArray(parsed.technicians) ? parsed.technicians : SEED_TECHNICIANS,
         requests: Array.isArray(parsed.requests) ? parsed.requests : [],
