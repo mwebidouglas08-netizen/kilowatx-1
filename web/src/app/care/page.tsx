@@ -35,7 +35,7 @@ export default function CarePage() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
-  // FIX: use user_id to match interface
+  // CRITICAL FIX: Use user_id (snake_case) to match the ServiceRequest interface
   const myRequests = store.requests.filter((r) => r.user_id === store.currentUserId);
   const activeJobs = myRequests.filter((r) => !['approved', 'disputed'].includes(r.status));
   const pastJobs = myRequests.filter((r) => ['approved', 'disputed'].includes(r.status));
@@ -84,7 +84,6 @@ export default function CarePage() {
         </div>
       </div>
 
-      {/* Tabs */}
       <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
         {[
           { id: 'tracking', label: `Active Jobs (${activeJobs.length})` },
@@ -104,7 +103,6 @@ export default function CarePage() {
         ))}
       </div>
 
-      {/* TRACKING TAB */}
       {activeTab === 'tracking' && (
         <div className="space-y-4">
           {activeJobs.length === 0 ? (
@@ -142,7 +140,6 @@ export default function CarePage() {
 
                   {req.description && <p className="text-sm text-gray-600 mb-4 italic">"{req.description}"</p>}
 
-                  {/* Stepper */}
                   <div className="relative my-6">
                     <div className="absolute top-4 left-0 right-0 h-1 bg-gray-100 -z-0" />
                     <div className="absolute top-4 left-0 h-1 bg-blue-600 -z-0 transition-all duration-500" style={{ width: `${(currentStep / (STEPS.length - 1)) * 100}%` }} />
@@ -160,7 +157,6 @@ export default function CarePage() {
                     </div>
                   </div>
 
-                  {/* Quote & Action */}
                   {req.status === 'quoted' && req.quoted_price && (
                     <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 mt-4">
                       <div className="flex justify-between items-center mb-3">
@@ -176,7 +172,6 @@ export default function CarePage() {
                     </div>
                   )}
 
-                  {/* Proof of Work */}
                   {req.status === 'completed' && (
                     <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4 mt-4">
                       <p className="text-sm font-semibold text-indigo-900 mb-3">Technician submitted proof of work:</p>
@@ -213,7 +208,6 @@ export default function CarePage() {
         </div>
       )}
 
-      {/* REQUEST TAB */}
       {activeTab === 'request' && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
           <h2 className="text-lg font-semibold mb-4">1. What seems to be the problem?</h2>
@@ -258,7 +252,6 @@ export default function CarePage() {
         </div>
       )}
 
-      {/* HISTORY TAB */}
       {activeTab === 'history' && (
         <div className="space-y-3">
           {pastJobs.length === 0 ? (
@@ -285,7 +278,6 @@ export default function CarePage() {
         </div>
       )}
 
-      {/* Confirm Modal */}
       {showConfirmModal && (
         <Modal isOpen={showConfirmModal} onClose={() => setShowConfirmModal(false)} title="Confirm Service Request">
           <div className="space-y-4">
