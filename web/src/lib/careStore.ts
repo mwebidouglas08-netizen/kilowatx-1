@@ -117,6 +117,12 @@ export const careStore = {
     return data || [];
   },
 
+  async getApplication(id: string): Promise<TechnicianApplication | null> {
+    const { data, error } = await supabase.from('technician_applications').select('*').eq('id', id).single();
+    if (error) return null;
+    return data;
+  },
+
   async submitApplication(app: Omit<TechnicianApplication, 'id' | 'status' | 'submitted_at'>): Promise<string> {
     const id = `app_${Date.now()}`;
     const { error } = await supabase.from('technician_applications').insert({
@@ -321,7 +327,6 @@ export function useRealtimeNotifications(userId: string | null) {
   return notifications;
 }
 
-// THIS IS THE EXACT EXPORT THAT WAS MISSING
 export function useCareStore() {
   const { applications, loading: appsLoading } = useRealtimeApplications();
   const { requests, loading: reqsLoading } = useRealtimeRequests();
@@ -333,4 +338,67 @@ export function useCareStore() {
     technicians,
     loading: appsLoading || reqsLoading,
   };
+}
+
+export function useTechnicianStatus(technicianId: string | null) {
+  const [technician, setTechnician] = useState<Technician | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!technicianId) {
+      setTechnician(null);
+      setLoading(false);
+      return;
+    }
+
+    const fetchTechnician = async () => {
+      const tech = await careStore.getTechnician(technicianId);
+      setTechnician(tech);
+      setLoading(false);
+    };
+
+    fetchTechnician();
+
+    const channel: RealtimeChannel = supabase.channel('technician-status')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'technicians', filter: `id=eq.${technicianId}` }, async () => {
+        await fetchTechnician();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'technician_applications', filter: `id=eq.${technicianId}` }, async () => {
+        const app = await careStore.getApplication(technicianId);
+        if (app && (app.status === 'approved' || app.status === 'rejected')) {
+          await fetchTechnician();
+        }
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [technicianId]);
+
+  return { technician, loading };
+}
+
+export function useTechnicianNotifications(userId: string | null) {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!userId) {
+      setNotifications([]);
+      setLoading(false);
+      return;
+    }
+
+    careStore.getNotifications(userId).then(setNotifications).finally(() => setLoading(false));
+
+    const channel: RealtimeChannel = supabase.channel(`tech-notifications-${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, async () => {
+        const updated = await careStore.getNotifications(userId);
+        setNotifications(updated);
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [userId]);
+
+  return { notifications, loading };
 }

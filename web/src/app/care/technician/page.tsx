@@ -1,23 +1,90 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Wrench, DollarSign, Star, Briefcase, CheckCircle, Upload, Camera, ArrowRight, AlertTriangle, XCircle, UserPlus, LogOut } from 'lucide-react';
+import { Wrench, DollarSign, Star, Briefcase, CheckCircle, Upload, Camera, ArrowRight, AlertTriangle, XCircle, UserPlus, LogOut, Bell, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
-import { careStore, useCareStore, ServiceRequest, Technician } from '@/lib/careStore';
+import { careStore, useCareStore, useTechnicianStatus, useTechnicianNotifications, ServiceRequest, Technician, Notification } from '@/lib/careStore';
+
+function NotificationBell({ notifications, onMarkRead }: { notifications: Notification[]; onMarkRead: (id: string) => void }) {
+  const [showPanel, setShowPanel] = useState(false);
+  const unreadCount = notifications.filter(n => !n.read).length;
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setShowPanel(!showPanel)}
+        className="relative p-2 text-gray-500 hover:text-gray-700 transition"
+      >
+        <Bell className="h-5 w-5" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
+            {unreadCount}
+          </span>
+        )}
+      </button>
+      {showPanel && (
+        <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 z-50 max-h-96 overflow-y-auto">
+          <div className="p-3 border-b border-gray-100 flex justify-between items-center">
+            <h3 className="font-bold text-gray-900 text-sm">Notifications</h3>
+            <button type="button" onClick={() => setShowPanel(false)} className="text-gray-400 hover:text-gray-600">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          {notifications.length === 0 ? (
+            <div className="p-6 text-center text-gray-500 text-sm">No notifications yet</div>
+          ) : (
+            <div className="divide-y divide-gray-50">
+              {notifications.map((notif) => (
+                <div
+                  key={notif.id}
+                  className={`p-3 hover:bg-gray-50 transition cursor-pointer ${!notif.read ? 'bg-blue-50/50' : ''}`}
+                  onClick={() => { if (!notif.read) onMarkRead(notif.id); }}
+                >
+                  <div className="flex items-start gap-2">
+                    <div className={`mt-0.5 w-2 h-2 rounded-full flex-shrink-0 ${!notif.read ? 'bg-blue-500' : 'bg-gray-300'}`} />
+                    <div>
+                      <p className="font-semibold text-gray-900 text-sm">{notif.title}</p>
+                      <p className="text-gray-600 text-xs mt-0.5">{notif.message}</p>
+                      <p className="text-gray-400 text-xs mt-1">{new Date(notif.created_at).toLocaleString()}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function TechnicianPortal() {
   const store = useCareStore();
-  const [currentTech, setCurrentTech] = useState<Technician | null>(null);
-  useEffect(() => {
-    careStore.getCurrentTechnician().then(setCurrentTech);
-  }, []);
+  const technicianId = careStore.getCurrentTechnicianId();
+  const { technician: currentTech, loading: techLoading } = useTechnicianStatus(technicianId);
+  const { notifications, loading: notifsLoading } = useTechnicianNotifications(technicianId);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
   const [quoteModal, setQuoteModal] = useState<ServiceRequest | null>(null);
   const [quoteAmount, setQuoteAmount] = useState(0);
   const [photoModal, setPhotoModal] = useState<{ req: ServiceRequest; type: 'before' | 'after' } | null>(null);
 
-  // 1. No account created/logged in yet (Forced by the localStorage reset in careStore)
+  const handleMarkRead = async (id: string) => {
+    await careStore.markNotificationRead(id);
+  };
+
+  if (techLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-500">Loading your account...</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!currentTech) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -27,11 +94,11 @@ export default function TechnicianPortal() {
           </div>
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Technician Portal</h2>
           <p className="text-gray-600 mb-6">
-            Access job postings, manage your earnings, and grow your solar maintenance business. 
+            Access job postings, manage your earnings, and grow your solar maintenance business.
             All technicians must complete KYC verification before accessing the platform.
           </p>
-          <Link 
-            href="/care/technician/signup" 
+          <Link
+            href="/care/technician/signup"
             className="inline-flex items-center justify-center gap-2 w-full bg-blue-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-700 transition"
           >
             <UserPlus className="h-5 w-5" /> Create Technician Account
@@ -41,7 +108,6 @@ export default function TechnicianPortal() {
     );
   }
 
-  // 2. Account is pending approval
   if (currentTech.status === 'pending') {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -57,9 +123,19 @@ export default function TechnicianPortal() {
             <p><strong>Submitted Specialty:</strong> {currentTech.specialty}</p>
             <p><strong>Status:</strong> <span className="text-yellow-600 font-semibold">Pending Admin Approval</span></p>
           </div>
+          {notifications.length > 0 && (
+            <div className="mb-6 space-y-2">
+              {notifications.slice(0, 2).map((notif) => (
+                <div key={notif.id} className={`p-3 rounded-xl text-left text-sm ${notif.type === 'success' ? 'bg-green-50 border border-green-100' : notif.type === 'warning' ? 'bg-yellow-50 border border-yellow-100' : 'bg-blue-50 border border-blue-100'}`}>
+                  <p className="font-semibold text-gray-900">{notif.title}</p>
+                  <p className="text-gray-600">{notif.message}</p>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="flex flex-col gap-3">
             <Link href="/care/technician/signup" className="text-blue-600 font-medium hover:underline text-sm">Edit Application Details</Link>
-            <button 
+            <button
               onClick={() => { careStore.logout(); window.location.reload(); }}
               className="text-sm text-red-600 hover:underline flex items-center justify-center gap-1"
             >
@@ -71,7 +147,6 @@ export default function TechnicianPortal() {
     );
   }
 
-  // 3. Account was rejected
   if (currentTech.status === 'rejected') {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -87,11 +162,21 @@ export default function TechnicianPortal() {
               <p className="text-sm text-red-700">{currentTech.rejection_reason}</p>
             </div>
           )}
+          {notifications.length > 0 && (
+            <div className="mb-6 space-y-2">
+              {notifications.slice(0, 2).map((notif) => (
+                <div key={notif.id} className="p-3 rounded-xl text-left text-sm bg-yellow-50 border border-yellow-100">
+                  <p className="font-semibold text-gray-900">{notif.title}</p>
+                  <p className="text-gray-600">{notif.message}</p>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="flex flex-col gap-3">
             <Link href="/care/technician/signup" className="inline-block bg-blue-600 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-blue-700 transition text-center">
               Re-apply with Updated Documents
             </Link>
-            <button 
+            <button
               onClick={() => { careStore.logout(); window.location.reload(); }}
               className="text-sm text-red-600 hover:underline flex items-center justify-center gap-1"
             >
@@ -103,7 +188,6 @@ export default function TechnicianPortal() {
     );
   }
 
-  // 4. Account is approved (Full Dashboard)
   const availableJobs = store.requests.filter((r) => r.status === 'pending');
   const myQuotedJobs = store.requests.filter((r) => r.technician_id === currentTech.id && r.status === 'quoted');
   const myActiveJobs = store.requests.filter((r) => r.technician_id === currentTech.id && ['accepted', 'in_progress'].includes(r.status));
@@ -111,7 +195,7 @@ export default function TechnicianPortal() {
   const handleSubmitQuote = () => {
     if (!quoteModal) return;
     careStore.submitQuote(quoteModal.id, quoteAmount);
-    setToast({ isVisible: true, message: `✅ Quote of $${quoteAmount} sent to customer!`, type: 'success' });
+    setToast({ isVisible: true, message: `Quote of $${quoteAmount} sent to customer!`, type: 'success' });
     setQuoteModal(null);
     setQuoteAmount(0);
   };
@@ -121,10 +205,10 @@ export default function TechnicianPortal() {
     const mockPhoto = `photo_${Date.now()}.jpg`;
     if (photoModal.type === 'before') {
       careStore.startJob(photoModal.req.id, mockPhoto);
-      setToast({ isVisible: true, message: '📸 Before photo uploaded. Job marked in progress.', type: 'success' });
+      setToast({ isVisible: true, message: 'Before photo uploaded. Job marked in progress.', type: 'success' });
     } else {
       careStore.completeJob(photoModal.req.id, mockPhoto);
-      setToast({ isVisible: true, message: '✅ Job marked complete! Awaiting customer approval.', type: 'success' });
+      setToast({ isVisible: true, message: 'Job marked complete! Awaiting customer approval.', type: 'success' });
     }
     setPhotoModal(null);
   };
@@ -139,7 +223,7 @@ export default function TechnicianPortal() {
           <p className="text-gray-600 mt-2">Welcome back, {currentTech.name}. Here's your active job board.</p>
           <div className="flex items-center gap-4 mt-2">
             <Link href="/care" className="text-xs text-blue-600 hover:underline">← Back to Customer View</Link>
-            <button 
+            <button
               onClick={() => { careStore.logout(); window.location.reload(); }}
               className="text-xs text-red-600 hover:underline flex items-center gap-1"
             >
@@ -147,12 +231,14 @@ export default function TechnicianPortal() {
             </button>
           </div>
         </div>
-        <div className="flex items-center gap-2 bg-green-100 text-green-800 px-3 py-1.5 rounded-full text-sm font-medium">
-          <CheckCircle className="h-4 w-4" /> Verified & Active
+        <div className="flex items-center gap-3">
+          <NotificationBell notifications={notifications} onMarkRead={handleMarkRead} />
+          <div className="flex items-center gap-2 bg-green-100 text-green-800 px-3 py-1.5 rounded-full text-sm font-medium">
+            <CheckCircle className="h-4 w-4" /> Verified & Active
+          </div>
         </div>
       </div>
 
-      {/* Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <div className="bg-gradient-to-br from-green-500 to-emerald-600 text-white p-5 rounded-2xl shadow-sm">
           <DollarSign className="h-6 w-6 mb-2 opacity-80" />
@@ -176,7 +262,6 @@ export default function TechnicianPortal() {
         </div>
       </div>
 
-      {/* Available Jobs */}
       <section className="mb-8">
         <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
           <span className="bg-yellow-100 text-yellow-800 text-xs font-bold px-2 py-1 rounded-full">{availableJobs.length}</span>
@@ -212,7 +297,6 @@ export default function TechnicianPortal() {
         )}
       </section>
 
-      {/* My Active Jobs */}
       <section className="mb-8">
         <h2 className="text-xl font-bold text-gray-900 mb-4">My Active Jobs</h2>
         {[...myQuotedJobs, ...myActiveJobs].length === 0 ? (
@@ -252,7 +336,6 @@ export default function TechnicianPortal() {
         )}
       </section>
 
-      {/* Modals */}
       {quoteModal && (
         <Modal isOpen={!!quoteModal} onClose={() => setQuoteModal(null)} title="Submit Your Quote">
           <div className="space-y-4">
