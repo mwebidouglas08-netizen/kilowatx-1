@@ -39,6 +39,7 @@ export default function CarePage() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
+  // FIX: Use the locally defined currentUserId variable
   const myRequests = store.requests.filter((r) => r.user_id === currentUserId);
   const activeJobs = myRequests.filter((r) => !['approved', 'disputed'].includes(r.status));
   const pastJobs = myRequests.filter((r) => ['approved', 'disputed'].includes(r.status));
