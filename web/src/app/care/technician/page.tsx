@@ -1,14 +1,17 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Wrench, DollarSign, Star, Briefcase, CheckCircle, Upload, Camera, ArrowRight, AlertTriangle, XCircle, UserPlus, LogOut } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
-import { careStore, useCareStore, ServiceRequest } from '@/lib/careStore';
+import { careStore, useCareStore, ServiceRequest, Technician } from '@/lib/careStore';
 
 export default function TechnicianPortal() {
   const store = useCareStore();
-  const currentTech = careStore.getCurrentTechnician();
+  const [currentTech, setCurrentTech] = useState<Technician | null>(null);
+  useEffect(() => {
+    careStore.getCurrentTechnician().then(setCurrentTech);
+  }, []);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
   const [quoteModal, setQuoteModal] = useState<ServiceRequest | null>(null);
   const [quoteAmount, setQuoteAmount] = useState(0);
@@ -51,13 +54,13 @@ export default function TechnicianPortal() {
             Thank you for applying, {currentTech.name}. Our admin team is currently reviewing your KYC documents and certifications. This usually takes 24-48 hours.
           </p>
           <div className="bg-gray-50 rounded-xl p-4 mb-6 text-left text-sm text-gray-600">
-            <p><strong>Submitted Specialty:</strong> {currentTech.specialties[0]}</p>
+            <p><strong>Submitted Specialty:</strong> {currentTech.specialty}</p>
             <p><strong>Status:</strong> <span className="text-yellow-600 font-semibold">Pending Admin Approval</span></p>
           </div>
           <div className="flex flex-col gap-3">
             <Link href="/care/technician/signup" className="text-blue-600 font-medium hover:underline text-sm">Edit Application Details</Link>
             <button 
-              onClick={() => { careStore.switchTechnician(null); window.location.reload(); }}
+              onClick={() => { careStore.logout(); window.location.reload(); }}
               className="text-sm text-red-600 hover:underline flex items-center justify-center gap-1"
             >
               <LogOut className="h-4 w-4" /> Log Out
@@ -78,10 +81,10 @@ export default function TechnicianPortal() {
           </div>
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Application Not Approved</h2>
           <p className="text-gray-600 mb-2">We are unable to approve your application at this time.</p>
-          {currentTech.rejectionReason && (
+          {currentTech.rejection_reason && (
             <div className="bg-red-50 border border-red-100 rounded-xl p-4 mb-6 text-left">
               <p className="text-sm font-semibold text-red-900 mb-1">Reason for Rejection:</p>
-              <p className="text-sm text-red-700">{currentTech.rejectionReason}</p>
+              <p className="text-sm text-red-700">{currentTech.rejection_reason}</p>
             </div>
           )}
           <div className="flex flex-col gap-3">
@@ -89,7 +92,7 @@ export default function TechnicianPortal() {
               Re-apply with Updated Documents
             </Link>
             <button 
-              onClick={() => { careStore.switchTechnician(null); window.location.reload(); }}
+              onClick={() => { careStore.logout(); window.location.reload(); }}
               className="text-sm text-red-600 hover:underline flex items-center justify-center gap-1"
             >
               <LogOut className="h-4 w-4" /> Log Out
@@ -102,8 +105,8 @@ export default function TechnicianPortal() {
 
   // 4. Account is approved (Full Dashboard)
   const availableJobs = store.requests.filter((r) => r.status === 'pending');
-  const myQuotedJobs = store.requests.filter((r) => r.technicianId === currentTech.id && r.status === 'quoted');
-  const myActiveJobs = store.requests.filter((r) => r.technicianId === currentTech.id && ['accepted', 'in_progress'].includes(r.status));
+  const myQuotedJobs = store.requests.filter((r) => r.technician_id === currentTech.id && r.status === 'quoted');
+  const myActiveJobs = store.requests.filter((r) => r.technician_id === currentTech.id && ['accepted', 'in_progress'].includes(r.status));
 
   const handleSubmitQuote = () => {
     if (!quoteModal) return;
@@ -137,7 +140,7 @@ export default function TechnicianPortal() {
           <div className="flex items-center gap-4 mt-2">
             <Link href="/care" className="text-xs text-blue-600 hover:underline">← Back to Customer View</Link>
             <button 
-              onClick={() => { careStore.switchTechnician(null); window.location.reload(); }}
+              onClick={() => { careStore.logout(); window.location.reload(); }}
               className="text-xs text-red-600 hover:underline flex items-center gap-1"
             >
               <LogOut className="h-3 w-3" /> Log Out
@@ -164,7 +167,7 @@ export default function TechnicianPortal() {
         <div className="bg-white border border-gray-100 p-5 rounded-2xl shadow-sm">
           <Briefcase className="h-6 w-6 text-blue-500 mb-2" />
           <p className="text-xs text-gray-500">Total Jobs</p>
-          <p className="text-2xl font-bold text-gray-900">{currentTech.totalJobs}</p>
+          <p className="text-2xl font-bold text-gray-900">{currentTech.total_jobs}</p>
         </div>
         <div className="bg-white border border-gray-100 p-5 rounded-2xl shadow-sm">
           <Wrench className="h-6 w-6 text-purple-500 mb-2" />
@@ -186,18 +189,18 @@ export default function TechnicianPortal() {
             {availableJobs.map((req) => (
               <div key={req.id} className="bg-white rounded-xl border border-gray-100 p-5 hover:shadow-md transition">
                 <div className="flex items-start gap-3 mb-3">
-                  <span className="text-3xl">{req.issueIcon}</span>
+                  <span className="text-3xl">{req.issue_icon}</span>
                   <div className="flex-1">
-                    <h3 className="font-bold text-gray-900">{req.issueType}</h3>
-                    <p className="text-xs text-gray-500">{req.userName} • {new Date(req.createdAt).toLocaleTimeString()}</p>
+                    <h3 className="font-bold text-gray-900">{req.issue_type}</h3>
+                    <p className="text-xs text-gray-500">{req.user_name} • {new Date(req.created_at).toLocaleTimeString()}</p>
                   </div>
                 </div>
                 {req.description && <p className="text-sm text-gray-600 italic mb-3">"{req.description}"</p>}
                 <div className="flex justify-between items-center pt-3 border-t border-gray-100">
-                  <p className="text-sm text-gray-600">Est: <span className="font-semibold">${req.estimatedMin}-${req.estimatedMax}</span></p>
+                  <p className="text-sm text-gray-600">Est: <span className="font-semibold">${req.estimated_min}-${req.estimated_max}</span></p>
                   <button
                     type="button"
-                    onClick={() => { setQuoteModal(req); setQuoteAmount(req.estimatedMin); }}
+                    onClick={() => { setQuoteModal(req); setQuoteAmount(req.estimated_min); }}
                     className="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition flex items-center gap-1"
                   >
                     Submit Quote <ArrowRight className="h-3 w-3" />
@@ -219,10 +222,10 @@ export default function TechnicianPortal() {
             {[...myQuotedJobs, ...myActiveJobs].map((req) => (
               <div key={req.id} className="bg-white rounded-xl border border-gray-100 p-5 flex flex-wrap justify-between items-center gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl">{req.issueIcon}</span>
+                  <span className="text-2xl">{req.issue_icon}</span>
                   <div>
-                    <p className="font-semibold text-gray-900">{req.issueType}</p>
-                    <p className="text-xs text-gray-500">{req.userName} • Quote: <span className="font-bold text-blue-600">${req.quotedPrice}</span></p>
+                    <p className="font-semibold text-gray-900">{req.issue_type}</p>
+                    <p className="text-xs text-gray-500">{req.user_name} • Quote: <span className="font-bold text-blue-600">${req.quoted_price}</span></p>
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -255,8 +258,8 @@ export default function TechnicianPortal() {
           <div className="space-y-4">
             <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
               <p className="text-sm text-gray-500">Customer Issue:</p>
-              <p className="font-bold text-gray-900">{quoteModal.issueType}</p>
-              <p className="text-xs text-gray-500 mt-2">Estimate: ${quoteModal.estimatedMin}-${quoteModal.estimatedMax}</p>
+              <p className="font-bold text-gray-900">{quoteModal.issue_type}</p>
+              <p className="text-xs text-gray-500 mt-2">Estimate: ${quoteModal.estimated_min}-${quoteModal.estimated_max}</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Your Quote ($)</label>

@@ -69,8 +69,48 @@ export interface Notification {
 }
 
 const CURRENT_TECH_KEY = 'kilowattx_current_tech_id';
+const CURRENT_USER_KEY = 'kilowattx_current_user_id';
 
 export const careStore = {
+  getState() {
+    return {
+      currentUserId: typeof window !== 'undefined' ? localStorage.getItem(CURRENT_USER_KEY) || 'user_1' : 'user_1',
+    };
+  },
+
+  async getCurrentTechnician(): Promise<Technician | null> {
+    if (typeof window === 'undefined') return null;
+    const id = localStorage.getItem(CURRENT_TECH_KEY);
+    if (!id) return null;
+    return this.getTechnician(id);
+  },
+
+  switchTechnician(id: string | null): void {
+    if (typeof window === 'undefined') return;
+    if (id) localStorage.setItem(CURRENT_TECH_KEY, id);
+    else localStorage.removeItem(CURRENT_TECH_KEY);
+  },
+
+  async acceptQuote(requestId: string): Promise<void> {
+    await this.updateRequestStatus(requestId, 'accepted');
+  },
+
+  async approveCompletion(requestId: string): Promise<void> {
+    await this.updateRequestStatus(requestId, 'approved');
+  },
+
+  async submitQuote(requestId: string, quotedPrice: number): Promise<void> {
+    await this.updateRequestStatus(requestId, 'quoted', { quoted_price: quotedPrice });
+  },
+
+  async startJob(requestId: string, beforePhoto: string): Promise<void> {
+    await this.updateRequestStatus(requestId, 'in_progress', { before_photo: beforePhoto });
+  },
+
+  async completeJob(requestId: string, afterPhoto: string): Promise<void> {
+    await this.updateRequestStatus(requestId, 'completed', { after_photo: afterPhoto });
+  },
+
   async getApplications(): Promise<TechnicianApplication[]> {
     const { data, error } = await supabase.from('technician_applications').select('*').order('submitted_at', { ascending: false });
     if (error) { console.error('Error fetching applications:', error); return []; }
@@ -137,13 +177,46 @@ export const careStore = {
     return data || [];
   },
 
-  async createRequest(request: Omit<ServiceRequest, 'id' | 'created_at'>): Promise<string> {
+  async createRequest(
+    requestOrLabel: Omit<ServiceRequest, 'id' | 'created_at'> | string,
+    issueIcon?: string,
+    description?: string,
+    estimatedMin?: number,
+    estimatedMax?: number,
+  ): Promise<string> {
     const id = `req_${Date.now()}`;
-    const { error } = await supabase.from('service_requests').insert({
-      id, user_id: request.user_id, user_name: request.user_name, issue_type: request.issue_type,
-      issue_icon: request.issue_icon, description: request.description, estimated_min: request.estimated_min,
-      estimated_max: request.estimated_max, status: 'pending', created_at: new Date().toISOString(),
-    });
+    const currentUserId = this.getState().currentUserId;
+
+    let data: any;
+    if (typeof requestOrLabel === 'string') {
+      data = {
+        id,
+        user_id: currentUserId,
+        user_name: 'Current User',
+        issue_type: requestOrLabel,
+        issue_icon: issueIcon || '❓',
+        description: description || '',
+        estimated_min: estimatedMin || 0,
+        estimated_max: estimatedMax || 0,
+        status: 'pending',
+        created_at: new Date().toISOString(),
+      };
+    } else {
+      data = {
+        id,
+        user_id: requestOrLabel.user_id,
+        user_name: requestOrLabel.user_name,
+        issue_type: requestOrLabel.issue_type,
+        issue_icon: requestOrLabel.issue_icon,
+        description: requestOrLabel.description,
+        estimated_min: requestOrLabel.estimated_min,
+        estimated_max: requestOrLabel.estimated_max,
+        status: 'pending',
+        created_at: new Date().toISOString(),
+      };
+    }
+
+    const { error } = await supabase.from('service_requests').insert(data);
     if (error) throw error;
     return id;
   },
