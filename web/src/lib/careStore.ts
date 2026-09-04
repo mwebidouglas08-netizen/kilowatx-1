@@ -135,7 +135,6 @@ export const careStore = {
     return id;
   },
 
-  // EXACTLY NAMED TO MATCH ADMIN PAGE IMPORTS
   async adminApprove(appId: string): Promise<void> {
     const { data: app, error: appError } = await supabase.from('technician_applications').select('*').eq('id', appId).single();
     if (appError || !app) throw appError;
@@ -154,7 +153,6 @@ export const careStore = {
     });
   },
 
-  // EXACTLY NAMED TO MATCH ADMIN PAGE IMPORTS
   async adminReject(appId: string, reason: string): Promise<void> {
     await supabase.from('technician_applications').update({ status: 'rejected', rejection_reason: reason, reviewed_at: new Date().toISOString() }).eq('id', appId);
     
