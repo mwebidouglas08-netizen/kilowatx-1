@@ -1,4 +1,3 @@
-// web/src/lib/web3.ts
 'use client';
 
 import { http, createConfig, fallback } from 'wagmi';
@@ -7,13 +6,18 @@ import { injected, coinbaseWallet, walletConnect } from 'wagmi/connectors';
 
 const projectId = process.env.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID;
 
+const connectors = [
+  injected(),
+  coinbaseWallet({ appName: 'KilowattX', preference: 'smartWalletOnly' }),
+];
+
+if (projectId) {
+  connectors.push(walletConnect({ projectId, showQrModal: true }));
+}
+
 export const config = createConfig({
   chains: [baseSepolia],
-  connectors: [
-    injected(),
-    coinbaseWallet({ appName: 'KilowattX', preference: 'smartWalletOnly' }),
-    walletConnect({ projectId: projectId!, showQrModal: true }),
-  ],
+  connectors,
   transports: {
     [baseSepolia.id]: fallback([
       http(`https://sepolia.base.org`),

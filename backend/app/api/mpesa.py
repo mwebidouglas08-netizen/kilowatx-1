@@ -20,25 +20,18 @@ async def initiate_stk_push(
     request: MpesaStkPushRequest,
     db: AsyncSession = Depends(get_db)
 ):
-    """
-    Initiate M-Pesa STK Push for energy top-up.
-    User receives a prompt on their phone to enter PIN.
-    """
     try:
-        # Find or create user by phone number
         result = await db.execute(
             select(User).where(User.phone_number == request.phone_number)
         )
         user = result.scalar_one_or_none()
 
         if not user:
-            # Create new user
             user = User(phone_number=request.phone_number)
             db.add(user)
             await db.commit()
             await db.refresh(user)
 
-        # Initiate STK Push
         response = await mpesa_service.stk_push(
             phone_number=request.phone_number,
             amount=request.amount_kes,
@@ -46,7 +39,6 @@ async def initiate_stk_push(
             description=request.transaction_desc,
         )
 
-        # Save transaction record
         mpesa_tx = MpesaTransaction(
             user_id=user.id,
             phone_number=request.phone_number,
@@ -69,16 +61,12 @@ async def initiate_stk_push(
             "response_code": response.get("ResponseCode"),
         }
     except Exception as e:
-        logger.error(f"STK Push initiation failed: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error("STK Push initiation failed")
+        raise HTTPException(status_code=500, detail="Payment initiation failed. Please try again.")
 
 
 @router.post("/callback")
 async def mpesa_callback(request: Request, db: AsyncSession = Depends(get_db)):
-    """
-    M-Pesa callback endpoint.
-    Called by Safaricom after user completes or cancels payment.
-    """
     try:
         body = await request.json()
         callback = body.get("Body", {}).get("stkCallback", {})
@@ -87,7 +75,6 @@ async def mpesa_callback(request: Request, db: AsyncSession = Depends(get_db)):
         result_code = callback.get("ResultCode")
         result_desc = callback.get("ResultDesc")
 
-        # Find the transaction
         result = await db.execute(
             select(MpesaTransaction).where(
                 MpesaTransaction.checkout_request_id == checkout_request_id
@@ -96,19 +83,16 @@ async def mpesa_callback(request: Request, db: AsyncSession = Depends(get_db)):
         mpesa_tx = result.scalar_one_or_none()
 
         if not mpesa_tx:
-            logger.warning(f"Transaction not found: {checkout_request_id}")
+            logger.warning("Transaction not found for callback")
             return {"ResultCode": 0, "ResultDesc": "Success"}
 
-        # Update transaction status
         mpesa_tx.result_code = result_code
         mpesa_tx.result_desc = result_desc
         mpesa_tx.callback_metadata = str(callback.get("CallbackMetadata", {}))
 
         if result_code == 0:
-            # Payment successful
             mpesa_tx.status = MpesaStatus.SUCCESS
 
-            # Extract M-Pesa receipt number from callback metadata
             metadata = callback.get("CallbackMetadata", {}).get("Item", [])
             for item in metadata:
                 if item.get("Name") == "MpesaReceiptNumber":
@@ -117,19 +101,15 @@ async def mpesa_callback(request: Request, db: AsyncSession = Depends(get_db)):
 
             mpesa_tx.completed_at = func.now()
 
-            # Convert KES to kWh (approximate: 1 kWh = 15 KES)
             kwh_amount = mpesa_tx.amount_kes / 15.0
 
-            # Get user's meter
             user_result = await db.execute(
                 select(User).where(User.id == mpesa_tx.user_id)
             )
             user = user_result.scalar_one()
 
-            # Trigger blockchain top-up via oracle
             if user.wallet_address:
                 try:
-                    # Find user's meter
                     meter_result = await db.execute(
                         select(Meter).where(Meter.user_id == user.id, Meter.is_active == True)
                     )
@@ -139,10 +119,9 @@ async def mpesa_callback(request: Request, db: AsyncSession = Depends(get_db)):
                         tx_hash = await blockchain_service.top_up_energy(
                             meter.meter_id, kwh_amount
                         )
-                        logger.info(f"M-Pesa payment topped up meter: {tx_hash}")
+                        logger.info("M-Pesa payment topped up meter successfully")
                 except Exception as e:
-                    logger.error(f"Blockchain top-up failed after M-Pesa payment: {e}")
-
+                    logger.error("Blockchain top-up failed after M-Pesa payment")
         else:
             mpesa_tx.status = MpesaStatus.FAILED
 
@@ -150,16 +129,15 @@ async def mpesa_callback(request: Request, db: AsyncSession = Depends(get_db)):
 
         return {"ResultCode": 0, "ResultDesc": "Success"}
     except Exception as e:
-        logger.error(f"M-Pesa callback failed: {e}")
-        return {"ResultCode": 1, "ResultDesc": str(e)}
+        logger.error("M-Pesa callback failed")
+        return {"ResultCode": 1, "ResultDesc": "Callback processing failed"}
 
 
 @router.get("/status/{checkout_request_id}")
 async def check_mpesa_status(checkout_request_id: str):
-    """Query M-Pesa transaction status"""
     try:
         result = await mpesa_service.check_transaction_status(checkout_request_id)
         return result
     except Exception as e:
-        logger.error(f"Status check failed: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error("Status check failed")
+        raise HTTPException(status_code=500, detail="Status check failed. Please try again.")

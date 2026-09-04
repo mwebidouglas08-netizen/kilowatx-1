@@ -7,7 +7,6 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# Minimal ABIs
 ENERGY_TOKEN_ABI = json.loads("""[
     {
         "inputs": [{"name": "account", "type": "address"}],
@@ -55,24 +54,21 @@ class BlockchainService:
         self.w3 = AsyncWeb3(AsyncHTTPProvider(settings.RPC_URL))
         self.w3.middleware_onion.inject(geth_poa_middleware, layer=0)
         
-        # Safely initialize the oracle account
         self.account = None
         self.oracle_address = None
         
         pk = settings.ORACLE_PRIVATE_KEY
-        # Check if it looks like a valid private key (starts with 0x and is 66 chars long)
         if pk and pk.startswith("0x") and len(pk) == 66:
             try:
                 self.account = Account.from_key(pk)
                 self.oracle_address = self.account.address
-                logger.info(f"✅ Oracle initialized with address: {self.oracle_address}")
+                logger.info("Oracle initialized successfully")
             except Exception as e:
-                logger.error(f"❌ Failed to parse ORACLE_PRIVATE_KEY: {e}")
+                logger.error("Failed to parse ORACLE_PRIVATE_KEY")
         else:
-            logger.warning("⚠️ ORACLE_PRIVATE_KEY is missing or invalid. Oracle write operations (Top-ups/Consumption) will be disabled.")
+            logger.warning("ORACLE_PRIVATE_KEY is missing or invalid. Oracle write operations will be disabled.")
 
     async def get_energy_balance(self, wallet_address: str) -> float:
-        """Get energy token balance in kWh (18 decimals)"""
         try:
             if not settings.ENERGY_TOKEN_ADDRESS:
                 return 0.0
@@ -83,11 +79,10 @@ class BlockchainService:
             balance_wei = await contract.functions.balanceOf(wallet_address).call()
             return balance_wei / 10**18
         except Exception as e:
-            logger.error(f"Error getting balance: {e}")
+            logger.error("Error getting balance")
             return 0.0
 
     async def get_meter_owner(self, meter_id: str) -> str:
-        """Get the wallet address that owns a meter"""
         try:
             if not settings.METER_MANAGER_ADDRESS:
                 return "0x0000000000000000000000000000000000000000"
@@ -97,11 +92,10 @@ class BlockchainService:
             )
             return await contract.functions.meterOwners(meter_id).call()
         except Exception as e:
-            logger.error(f"Error getting meter owner: {e}")
+            logger.error("Error getting meter owner")
             return "0x0000000000000000000000000000000000000000"
 
     async def top_up_energy(self, meter_id: str, kwh_amount: float) -> str:
-        """Oracle calls topUpEnergy on the smart contract"""
         if not self.account:
             raise Exception("Oracle account not initialized. Check ORACLE_PRIVATE_KEY in environment variables.")
         try:
@@ -127,14 +121,13 @@ class BlockchainService:
             tx_hash = await self.w3.eth.send_raw_transaction(signed_tx.rawTransaction)
             receipt = await self.w3.eth.wait_for_transaction_receipt(tx_hash)
 
-            logger.info(f"Top-up successful: {tx_hash.hex()}")
+            logger.info("Top-up transaction successful")
             return tx_hash.hex()
         except Exception as e:
-            logger.error(f"Top-up failed: {e}")
+            logger.error("Top-up failed")
             raise
 
     async def record_consumption(self, meter_id: str, kwh_consumed: float) -> str:
-        """Oracle records consumption on-chain"""
         if not self.account:
             raise Exception("Oracle account not initialized. Check ORACLE_PRIVATE_KEY in environment variables.")
         try:
@@ -160,10 +153,10 @@ class BlockchainService:
             tx_hash = await self.w3.eth.send_raw_transaction(signed_tx.rawTransaction)
             receipt = await self.w3.eth.wait_for_transaction_receipt(tx_hash)
 
-            logger.info(f"Consumption recorded: {tx_hash.hex()}")
+            logger.info("Consumption recorded successfully")
             return tx_hash.hex()
         except Exception as e:
-            logger.error(f"Record consumption failed: {e}")
+            logger.error("Record consumption failed")
             raise
 
 

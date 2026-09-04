@@ -111,15 +111,23 @@ export const careStore = {
   },
 
   async getApplications(): Promise<TechnicianApplication[]> {
-    const { data, error } = await supabase.from('technician_applications').select('*').order('submitted_at', { ascending: false });
-    if (error) { console.error('Error fetching applications:', error); return []; }
-    return data || [];
+    try {
+      const { data, error } = await supabase.from('technician_applications').select('*').order('submitted_at', { ascending: false });
+      if (error) return [];
+      return data || [];
+    } catch {
+      return [];
+    }
   },
 
   async getApplication(id: string): Promise<TechnicianApplication | null> {
-    const { data, error } = await supabase.from('technician_applications').select('*').eq('id', id).single();
-    if (error) return null;
-    return data;
+    try {
+      const { data, error } = await supabase.from('technician_applications').select('*').eq('id', id).single();
+      if (error) return null;
+      return data;
+    } catch {
+      return null;
+    }
   },
 
   async submitApplication(app: Omit<TechnicianApplication, 'id' | 'status' | 'submitted_at'>): Promise<string> {
@@ -146,7 +154,7 @@ export const careStore = {
     });
 
     await supabase.from('notifications').insert({
-      user_id: appId, title: 'Application Approved! 🎉',
+      user_id: appId, title: 'Application Approved!',
       message: `Congratulations ${app.name}! Your technician application has been approved.`,
       type: 'success', read: false,
     });
@@ -163,21 +171,33 @@ export const careStore = {
   },
 
   async getTechnician(id: string): Promise<Technician | null> {
-    const { data, error } = await supabase.from('technicians').select('*').eq('id', id).single();
-    if (error) return null;
-    return data;
+    try {
+      const { data, error } = await supabase.from('technicians').select('*').eq('id', id).single();
+      if (error) return null;
+      return data;
+    } catch {
+      return null;
+    }
   },
 
   async getAllTechnicians(): Promise<Technician[]> {
-    const { data, error } = await supabase.from('technicians').select('*').order('created_at', { ascending: false });
-    if (error) return [];
-    return data || [];
+    try {
+      const { data, error } = await supabase.from('technicians').select('*').order('created_at', { ascending: false });
+      if (error) return [];
+      return data || [];
+    } catch {
+      return [];
+    }
   },
 
   async getServiceRequests(): Promise<ServiceRequest[]> {
-    const { data, error } = await supabase.from('service_requests').select('*').order('created_at', { ascending: false });
-    if (error) return [];
-    return data || [];
+    try {
+      const { data, error } = await supabase.from('service_requests').select('*').order('created_at', { ascending: false });
+      if (error) return [];
+      return data || [];
+    } catch {
+      return [];
+    }
   },
 
   async createRequest(
@@ -234,9 +254,13 @@ export const careStore = {
   },
 
   async getNotifications(userId: string): Promise<Notification[]> {
-    const { data, error } = await supabase.from('notifications').select('*').eq('user_id', userId).order('created_at', { ascending: false });
-    if (error) return [];
-    return data || [];
+    try {
+      const { data, error } = await supabase.from('notifications').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+      if (error) return [];
+      return data || [];
+    } catch {
+      return [];
+    }
   },
 
   async markNotificationRead(id: string): Promise<void> {

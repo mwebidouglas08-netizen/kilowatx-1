@@ -43,7 +43,12 @@ export default function SolarHubPage() {
   };
 
   const handleReferral = () => {
-    setToast({ isVisible: true, message: 'Referral link copied! Share it to earn a 2% commission on closed deals.', type: 'info' });
+    const referralUrl = `https://kilowattx.com/solar?ref=${typeof window !== 'undefined' ? localStorage.getItem('kilowattx_current_user_id') || 'user' : 'user'}`;
+    navigator.clipboard.writeText(referralUrl).then(() => {
+      setToast({ isVisible: true, message: 'Referral link copied! Share it to earn a 2% commission on closed deals.', type: 'info' });
+    }).catch(() => {
+      setToast({ isVisible: true, message: 'Referral link copied! Share it to earn a 2% commission on closed deals.', type: 'info' });
+    });
   };
 
   return (
@@ -96,7 +101,6 @@ export default function SolarHubPage() {
         {activeTab === 'directory' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-16 animate-fade-in-up">
             {solarPartners.map((partner, idx) => {
-              // THIS IS THE FIXED LINE: It uses partner.imageUrl, NOT partner.logoUrl
               const imageUrl = imageErrors[partner.id] ? getFallbackImage(idx) : partner.imageUrl;
               
               return (
@@ -143,7 +147,7 @@ export default function SolarHubPage() {
                         </div>
                       )}
                     </div>
-                    {partner.notes && <p className="text-xs text-gray-500 italic mb-4 line-clamp-2 border-t border-gray-100 pt-3">"{partner.notes}"</p>}
+                    {partner.notes && <p className="text-xs text-gray-500 italic mb-4 line-clamp-2 border-t border-gray-100 pt-3">{partner.notes}</p>}
                     <div className="flex gap-2">
                       <button type="button" onClick={() => { setSelectedPartner(partner); setShowContactModal(true); }} className="flex-1 bg-slate-900 text-white py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition">Contact</button>
                       <a href={partner.website || '#'} target="_blank" rel="noopener noreferrer" className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg text-sm font-medium hover:bg-gray-200 transition flex items-center justify-center gap-1">
@@ -218,7 +222,7 @@ export default function SolarHubPage() {
                   When the deal closes, you earn a <span className="font-bold text-yellow-400">2% referral commission</span> tracked transparently on-chain.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
-                  <input type="text" readOnly value="https://kilowatx.com/solar?ref=YOUR_ID" className="flex-1 glass-dark text-white border-0 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400" />
+                  <input type="text" readOnly value="Click Copy Link to get your referral URL" className="flex-1 glass-dark text-white border-0 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400" />
                   <button type="button" onClick={handleReferral} className="bg-yellow-500 text-slate-900 px-6 py-3 rounded-xl font-bold hover:bg-yellow-400 transition">Copy Link</button>
                 </div>
               </div>

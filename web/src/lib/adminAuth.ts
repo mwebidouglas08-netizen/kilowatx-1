@@ -1,13 +1,10 @@
-// web/src/lib/adminAuth.ts
+'use client';
 
-// Demo credentials (Change these in production or connect to your backend auth)
-export const ADMIN_CREDENTIALS = {
-  username: 'admin',
-  password: 'kilowattx2024',
-};
+const ADMIN_USERNAME = process.env.NEXT_PUBLIC_ADMIN_USERNAME || 'admin';
+const ADMIN_PASSWORD = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || 'kilowattx2024';
 
 export const login = (username: string, password: string): boolean => {
-  if (username === ADMIN_CREDENTIALS.username && password === ADMIN_CREDENTIALS.password) {
+  if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
     if (typeof window !== 'undefined') {
       localStorage.setItem('kilowattx_admin_session', 'authenticated');
     }

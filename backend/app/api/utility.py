@@ -15,15 +15,7 @@ async def purchase_utility_token(
     request: UtilityPurchaseRequest,
     db: AsyncSession = Depends(get_db)
 ):
-    """
-    Purchase a prepaid token from a utility company (e.g., Kenya Power).
-    Flow:
-    1. Trigger M-Pesa STK Push for payment
-    2. After payment confirmation, generate utility token
-    3. Return token to user
-    """
     try:
-        # Step 1: Initiate M-Pesa payment
         if request.phone_number:
             mpesa_response = await mpesa_service.stk_push(
                 phone_number=request.phone_number,
@@ -34,14 +26,13 @@ async def purchase_utility_token(
 
             return UtilityPurchaseResponse(
                 success=True,
-                token=None,  # Token will be generated after payment
+                token=None,
                 mpesa_ref=mpesa_response.get("CheckoutRequestID"),
                 amount_kes=request.amount_kes,
                 provider=request.provider,
                 message="M-Pesa STK Push sent. Please enter PIN. Token will be delivered after payment.",
             )
         else:
-            # Direct purchase (assumes payment already made via stablecoins)
             token_result = await kenya_power_service.purchase_token(
                 meter_number=request.meter_number,
                 amount_kes=request.amount_kes,
@@ -63,17 +54,16 @@ async def purchase_utility_token(
                     mpesa_ref=None,
                     amount_kes=request.amount_kes,
                     provider=request.provider,
-                    message=f"Failed to generate token: {token_result.get('error')}",
+                    message="Failed to generate token. Please try again.",
                 )
 
     except Exception as e:
-        logger.error(f"Utility purchase failed: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error("Utility purchase failed")
+        raise HTTPException(status_code=500, detail="Utility purchase failed. Please try again.")
 
 
 @router.get("/providers")
 async def get_utility_providers():
-    """Get list of supported utility providers"""
     return {
         "providers": [
             {

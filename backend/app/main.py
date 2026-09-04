@@ -7,7 +7,6 @@ from app.api.router import api_router
 from app.services.keeper import keeper
 import logging
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -17,27 +16,23 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
     logger.info(f"Starting {settings.APP_NAME}...")
     
-    # Safely attempt database initialization
     try:
         await init_db()
-        logger.info("✅ Database initialized successfully")
+        logger.info("Database initialized successfully")
     except Exception as e:
-        logger.error(f"⚠️ Database connection failed: {e}")
-        logger.warning("The app will continue running, but database features (M-Pesa, IoT logs) will be unavailable until DATABASE_URL is configured correctly.")
+        logger.error(f"Database connection failed")
+        logger.warning("The app will continue running, but database features will be unavailable until DATABASE_URL is configured correctly.")
     
-    # Start automated payment keeper safely
     try:
         keeper.start()
-        logger.info("✅ Automated Payment Keeper started")
+        logger.info("Automated Payment Keeper started")
     except Exception as e:
-        logger.error(f"⚠️ Keeper failed to start: {e}")
+        logger.error(f"Keeper failed to start")
 
     yield
 
-    # Shutdown
     try:
         keeper.stop()
     except Exception:
@@ -52,20 +47,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         settings.FRONTEND_URL,
-        "http://localhost:3000",
         "https://kilowattx-user-frontend-rouge.vercel.app",
     ],
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
 )
 
-# Include API routes
 app.include_router(api_router, prefix=settings.API_PREFIX)
 
 

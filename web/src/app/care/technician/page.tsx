@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Wrench, DollarSign, Star, Briefcase, CheckCircle, Upload, Camera, ArrowRight, AlertTriangle, XCircle, UserPlus, LogOut, Bell, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
@@ -61,6 +62,7 @@ function NotificationBell({ notifications, onMarkRead }: { notifications: Notifi
 }
 
 export default function TechnicianPortal() {
+  const router = useRouter();
   const store = useCareStore();
   const technicianId = careStore.getCurrentTechnicianId();
   const { technician: currentTech, loading: techLoading } = useTechnicianStatus(technicianId);
@@ -72,6 +74,11 @@ export default function TechnicianPortal() {
 
   const handleMarkRead = async (id: string) => {
     await careStore.markNotificationRead(id);
+  };
+
+  const handleLogout = () => {
+    careStore.logout();
+    router.push('/care/technician/signup');
   };
 
   if (techLoading) {
@@ -136,7 +143,7 @@ export default function TechnicianPortal() {
           <div className="flex flex-col gap-3">
             <Link href="/care/technician/signup" className="text-blue-600 font-medium hover:underline text-sm">Edit Application Details</Link>
             <button
-              onClick={() => { careStore.logout(); window.location.reload(); }}
+              onClick={handleLogout}
               className="text-sm text-red-600 hover:underline flex items-center justify-center gap-1"
             >
               <LogOut className="h-4 w-4" /> Log Out
@@ -177,7 +184,7 @@ export default function TechnicianPortal() {
               Re-apply with Updated Documents
             </Link>
             <button
-              onClick={() => { careStore.logout(); window.location.reload(); }}
+              onClick={handleLogout}
               className="text-sm text-red-600 hover:underline flex items-center justify-center gap-1"
             >
               <LogOut className="h-4 w-4" /> Log Out
@@ -222,9 +229,9 @@ export default function TechnicianPortal() {
           </h1>
           <p className="text-gray-600 mt-2">Welcome back, {currentTech.name}. Here's your active job board.</p>
           <div className="flex items-center gap-4 mt-2">
-            <Link href="/care" className="text-xs text-blue-600 hover:underline">← Back to Customer View</Link>
+            <Link href="/care" className="text-xs text-blue-600 hover:underline">Back to Customer View</Link>
             <button
-              onClick={() => { careStore.logout(); window.location.reload(); }}
+              onClick={handleLogout}
               className="text-xs text-red-600 hover:underline flex items-center gap-1"
             >
               <LogOut className="h-3 w-3" /> Log Out
@@ -248,7 +255,7 @@ export default function TechnicianPortal() {
         <div className="bg-white border border-gray-100 p-5 rounded-2xl shadow-sm">
           <Star className="h-6 w-6 text-yellow-500 mb-2" />
           <p className="text-xs text-gray-500">Rating</p>
-          <p className="text-2xl font-bold text-gray-900">{currentTech.rating > 0 ? currentTech.rating : 'New'} ⭐</p>
+          <p className="text-2xl font-bold text-gray-900">{currentTech.rating > 0 ? currentTech.rating : 'New'}</p>
         </div>
         <div className="bg-white border border-gray-100 p-5 rounded-2xl shadow-sm">
           <Briefcase className="h-6 w-6 text-blue-500 mb-2" />
@@ -277,10 +284,10 @@ export default function TechnicianPortal() {
                   <span className="text-3xl">{req.issue_icon}</span>
                   <div className="flex-1">
                     <h3 className="font-bold text-gray-900">{req.issue_type}</h3>
-                    <p className="text-xs text-gray-500">{req.user_name} • {new Date(req.created_at).toLocaleTimeString()}</p>
+                    <p className="text-xs text-gray-500">{req.user_name} - {new Date(req.created_at).toLocaleTimeString()}</p>
                   </div>
                 </div>
-                {req.description && <p className="text-sm text-gray-600 italic mb-3">"{req.description}"</p>}
+                {req.description && <p className="text-sm text-gray-600 italic mb-3">{req.description}</p>}
                 <div className="flex justify-between items-center pt-3 border-t border-gray-100">
                   <p className="text-sm text-gray-600">Est: <span className="font-semibold">${req.estimated_min}-${req.estimated_max}</span></p>
                   <button
@@ -309,7 +316,7 @@ export default function TechnicianPortal() {
                   <span className="text-2xl">{req.issue_icon}</span>
                   <div>
                     <p className="font-semibold text-gray-900">{req.issue_type}</p>
-                    <p className="text-xs text-gray-500">{req.user_name} • Quote: <span className="font-bold text-blue-600">${req.quoted_price}</span></p>
+                    <p className="text-xs text-gray-500">{req.user_name} - Quote: <span className="font-bold text-blue-600">${req.quoted_price}</span></p>
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -359,7 +366,7 @@ export default function TechnicianPortal() {
           <div className="space-y-4">
             <div className="aspect-video bg-gray-100 rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 transition" onClick={handlePhotoUpload}>
               <Upload className="h-10 w-10 text-gray-400 mb-2" />
-              <p className="text-sm text-gray-600 font-medium">Click to simulate photo upload</p>
+              <p className="text-sm text-gray-600 font-medium">Click to upload photo</p>
             </div>
             <button type="button" onClick={handlePhotoUpload} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition">
               {photoModal.type === 'before' ? 'Start Job' : 'Mark as Completed'}

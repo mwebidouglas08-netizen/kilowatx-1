@@ -1,49 +1,40 @@
 from pydantic_settings import BaseSettings
 from typing import Optional
+import os
 
 
 class Settings(BaseSettings):
-    # App
     APP_NAME: str = "KilowattX Backend"
-    ENVIRONMENT: str = "development"
+    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "production")
     DEBUG: bool = False
     API_PREFIX: str = "/api/v1"
 
-    # Database
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/kilowattx"
+    DATABASE_URL: str = os.getenv("DATABASE_URL", "")
+    REDIS_URL: str = os.getenv("REDIS_URL", "")
 
-    # Redis
-    REDIS_URL: str = "redis://localhost:6379/0"
+    RPC_URL: str = os.getenv("RPC_URL", "https://sepolia.base.org")
+    CHAIN_ID: int = int(os.getenv("CHAIN_ID", "84532"))
+    ORACLE_PRIVATE_KEY: str = os.getenv("ORACLE_PRIVATE_KEY", "")
+    ENERGY_TOKEN_ADDRESS: str = os.getenv("ENERGY_TOKEN_ADDRESS", "")
+    METER_MANAGER_ADDRESS: str = os.getenv("METER_MANAGER_ADDRESS", "")
 
-    # Blockchain
-    RPC_URL: str = "https://sepolia.base.org"
-    CHAIN_ID: int = 84532
-    ORACLE_PRIVATE_KEY: str = ""
-    ENERGY_TOKEN_ADDRESS: str = ""
-    METER_MANAGER_ADDRESS: str = ""
+    MPESA_CONSUMER_KEY: str = os.getenv("MPESA_CONSUMER_KEY", "")
+    MPESA_CONSUMER_SECRET: str = os.getenv("MPESA_CONSUMER_SECRET", "")
+    MPESA_SHORTCODE: str = os.getenv("MPESA_SHORTCODE", "174379")
+    MPESA_PASSKEY: str = os.getenv("MPESA_PASSKEY", "")
+    MPESA_CALLBACK_URL: str = os.getenv("MPESA_CALLBACK_URL", "")
+    MPESA_INITIATOR_NAME: str = os.getenv("MPESA_INITIATOR_NAME", "testapi")
+    MPESA_INITIATOR_PASSWORD: str = os.getenv("MPESA_INITIATOR_PASSWORD", "")
 
-    # M-Pesa
-    MPESA_CONSUMER_KEY: str = ""
-    MPESA_CONSUMER_SECRET: str = ""
-    MPESA_SHORTCODE: str = "174379"
-    MPESA_PASSKEY: str = ""
-    MPESA_CALLBACK_URL: str = ""
-    MPESA_INITIATOR_NAME: str = "testapi"
-    MPESA_INITIATOR_PASSWORD: str = ""
+    KPLC_API_URL: str = os.getenv("KPLC_API_URL", "")
+    KPLC_API_KEY: str = os.getenv("KPLC_API_KEY", "")
 
-    # Kenya Power
-    KPLC_API_URL: str = ""
-    KPLC_API_KEY: str = ""
+    CARBON_REGISTRY_API_URL: str = os.getenv("CARBON_REGISTRY_API_URL", "")
+    CARBON_REGISTRY_API_KEY: str = os.getenv("CARBON_REGISTRY_API_KEY", "")
 
-    # Carbon Registry
-    CARBON_REGISTRY_API_URL: str = ""
-    CARBON_REGISTRY_API_KEY: str = ""
+    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "https://kilowattx-user-frontend-rouge.vercel.app")
 
-    # Frontend CORS
-    FRONTEND_URL: str = "http://localhost:3000"
-
-    # Security
-    SECRET_KEY: str = "change-this-in-production"
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "")
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
