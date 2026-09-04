@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Wrench, Camera, CheckCircle, Clock, AlertTriangle, DollarSign, User, ArrowRight, Upload } from 'lucide-react';
+import { Wrench, Camera, CheckCircle, Clock, AlertTriangle, DollarSign, User, ArrowRight } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import { careStore, useCareStore, ServiceRequest } from '@/lib/careStore';
@@ -35,7 +35,8 @@ export default function CarePage() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
-  const myRequests = store.requests.filter((r) => r.userId === store.currentUserId);
+  // FIX: use user_id to match interface
+  const myRequests = store.requests.filter((r) => r.user_id === store.currentUserId);
   const activeJobs = myRequests.filter((r) => !['approved', 'disputed'].includes(r.status));
   const pastJobs = myRequests.filter((r) => ['approved', 'disputed'].includes(r.status));
 
@@ -59,7 +60,7 @@ export default function CarePage() {
     careStore.approveCompletion(req.id);
     setToast({
       isVisible: true,
-      message: `💰 Escrow released! $${((req.quotedPrice || 0) * 0.85).toFixed(2)} paid to ${req.technicianName}. Platform fee: $${((req.quotedPrice || 0) * 0.15).toFixed(2)}`,
+      message: `💰 Escrow released! $${((req.quoted_price || 0) * 0.85).toFixed(2)} paid to ${req.technician_name}. Platform fee: $${((req.quoted_price || 0) * 0.15).toFixed(2)}`,
       type: 'success',
     });
   };
@@ -123,13 +124,13 @@ export default function CarePage() {
                 <div key={req.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                   <div className="flex justify-between items-start mb-4 flex-wrap gap-2">
                     <div className="flex items-start gap-3">
-                      <span className="text-3xl">{req.issueIcon}</span>
+                      <span className="text-3xl">{req.issue_icon}</span>
                       <div>
-                        <h3 className="font-bold text-gray-900">{req.issueType}</h3>
-                        <p className="text-sm text-gray-500">Requested {new Date(req.createdAt).toLocaleString()}</p>
-                        {req.technicianName && (
+                        <h3 className="font-bold text-gray-900">{req.issue_type}</h3>
+                        <p className="text-sm text-gray-500">Requested {new Date(req.created_at).toLocaleString()}</p>
+                        {req.technician_name && (
                           <p className="text-sm text-blue-600 mt-1 flex items-center gap-1">
-                            <User className="h-3 w-3" /> {req.technicianName}
+                            <User className="h-3 w-3" /> {req.technician_name}
                           </p>
                         )}
                       </div>
@@ -160,13 +161,13 @@ export default function CarePage() {
                   </div>
 
                   {/* Quote & Action */}
-                  {req.status === 'quoted' && req.quotedPrice && (
+                  {req.status === 'quoted' && req.quoted_price && (
                     <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 mt-4">
                       <div className="flex justify-between items-center mb-3">
                         <div>
                           <p className="text-xs text-blue-700 font-semibold uppercase">Technician Quote</p>
-                          <p className="text-2xl font-bold text-blue-900">${req.quotedPrice}</p>
-                          <p className="text-xs text-blue-600">Estimate was {req.estimatedMin}-{req.estimatedMax}</p>
+                          <p className="text-2xl font-bold text-blue-900">${req.quoted_price}</p>
+                          <p className="text-xs text-blue-600">Estimate was {req.estimated_min}-{req.estimated_max}</p>
                         </div>
                         <button type="button" onClick={() => { careStore.acceptQuote(req.id); setToast({ isVisible: true, message: '✅ Quote accepted! Technician is on the way.', type: 'success' }); }} className="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-blue-700 transition flex items-center gap-2">
                           Accept & Lock in Escrow <ArrowRight className="h-4 w-4" />
@@ -186,11 +187,11 @@ export default function CarePage() {
                         </div>
                         <div>
                           <p className="text-xs text-indigo-700 mb-1">After</p>
-                          <div className="aspect-video bg-green-100 rounded-lg flex items-center justify-center text-green-600 text-xs">✅ {req.afterPhoto || 'Completed'}</div>
+                          <div className="aspect-video bg-green-100 rounded-lg flex items-center justify-center text-green-600 text-xs">✅ {req.after_photo || 'Completed'}</div>
                         </div>
                       </div>
                       <div className="flex justify-between items-center">
-                        <p className="text-lg font-bold text-indigo-900">Total: ${req.quotedPrice}</p>
+                        <p className="text-lg font-bold text-indigo-900">Total: ${req.quoted_price}</p>
                         <button type="button" onClick={() => handleApproveJob(req)} className="bg-green-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-green-700 transition flex items-center gap-2">
                           <DollarSign className="h-4 w-4" /> Approve & Release Escrow
                         </button>
@@ -268,14 +269,14 @@ export default function CarePage() {
             pastJobs.map((req) => (
               <div key={req.id} className="bg-white rounded-xl border border-gray-100 p-4 flex justify-between items-center">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl">{req.issueIcon}</span>
+                  <span className="text-2xl">{req.issue_icon}</span>
                   <div>
-                    <p className="font-medium text-gray-900">{req.issueType}</p>
-                    <p className="text-xs text-gray-500">{req.technicianName} • {new Date(req.approvedAt || req.createdAt).toLocaleDateString()}</p>
+                    <p className="font-medium text-gray-900">{req.issue_type}</p>
+                    <p className="text-xs text-gray-500">{req.technician_name} • {new Date(req.approved_at || req.created_at).toLocaleDateString()}</p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-bold text-green-600">${req.quotedPrice}</p>
+                  <p className="font-bold text-green-600">${req.quoted_price}</p>
                   <p className="text-xs text-gray-500">Paid</p>
                 </div>
               </div>
