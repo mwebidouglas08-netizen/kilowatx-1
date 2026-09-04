@@ -2,41 +2,45 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { supabase } from './supabase';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 
 export type RequestStatus = 'pending' | 'quoted' | 'accepted' | 'in_progress' | 'completed' | 'approved' | 'disputed';
 export type TechnicianStatus = 'pending' | 'approved' | 'rejected';
 
 export interface ServiceRequest {
   id: string;
-  userId: string;
-  userName: string;
-  technicianId?: string;
-  technicianName?: string;
-  issueType: string;
-  issueIcon: string;
+  user_id: string;
+  user_name: string;
+  technician_id?: string;
+  technician_name?: string;
+  issue_type: string;
+  issue_icon: string;
   description: string;
-  estimatedMin: number;
-  estimatedMax: number;
-  quotedPrice?: number;
+  estimated_min: number;
+  estimated_max: number;
+  quoted_price?: number;
   status: RequestStatus;
-  beforePhoto?: string;
-  afterPhoto?: string;
-  createdAt: number;
-  completedAt?: number;
-  approvedAt?: number;
+  before_photo?: string;
+  after_photo?: string;
+  created_at: string;
+  completed_at?: string;
+  approved_at?: string;
 }
 
 export interface Technician {
   id: string;
   name: string;
+  email: string;
+  phone: string;
+  specialty: string;
+  mpesa_number: string;
   rating: number;
-  totalJobs: number;
-  specialties: string[];
-  walletAddress: string;
-  mpesaNumber: string;
+  total_jobs: number;
   earnings: number;
   status: TechnicianStatus;
-  rejectionReason?: string;
+  rejection_reason?: string;
+  created_at: string;
 }
 
 export interface TechnicianApplication {
@@ -45,212 +49,270 @@ export interface TechnicianApplication {
   email: string;
   phone: string;
   specialty: string;
-  mpesaNumber: string;
-  idDocumentName: string;
-  certDocumentName: string;
+  mpesa_number: string;
+  id_document_name: string;
+  cert_document_name: string;
   status: TechnicianStatus;
-  rejectionReason?: string;
-  submittedAt: number;
+  rejection_reason?: string;
+  submitted_at: string;
+  reviewed_at?: string;
 }
 
-const STORAGE_KEY = 'kilowattx_care_data';
-
-interface CareData {
-  requests: ServiceRequest[];
-  technicians: Technician[];
-  applications: TechnicianApplication[];
-  currentUserId: string;
-  currentTechnicianId: string | null;
+export interface Notification {
+  id: string;
+  user_id: string;
+  title: string;
+  message: string;
+  type: 'success' | 'error' | 'info' | 'warning';
+  read: boolean;
+  created_at: string;
 }
 
-const SEED_TECHNICIANS: Technician[] = [
-  { id: 'tech_1', name: 'James Mwangi', rating: 4.9, totalJobs: 127, specialties: ['Inverter Repair', 'Battery Systems'], walletAddress: '0x742d...', mpesaNumber: '+254712345678', earnings: 4520, status: 'approved' },
-  { id: 'tech_2', name: 'Grace Wanjiku', rating: 4.8, totalJobs: 89, specialties: ['Panel Cleaning', 'Wiring'], walletAddress: '0x5B38...', mpesaNumber: '+254722333444', earnings: 2890, status: 'approved' },
-];
-
-const DEFAULT_DATA: CareData = {
-  requests: [],
-  technicians: SEED_TECHNICIANS,
-  applications: [],
-  currentUserId: 'user_demo',
-  currentTechnicianId: null,
-};
-
-function getInitialData(): CareData {
-  if (typeof window === 'undefined') {
-    return DEFAULT_DATA;
-  }
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored) {
-    try {
-      const parsed = JSON.parse(stored);
-      
-      // CRITICAL FIX: Reset any lingering demo/seed technician sessions 
-      // to force the user to go through the actual signup flow.
-      // Real signup IDs start with 'app_', seed IDs start with 'tech_'.
-      let safeCurrentTechId = parsed.currentTechnicianId;
-      if (safeCurrentTechId && safeCurrentTechId.startsWith('tech_')) {
-        safeCurrentTechId = null;
-      }
-
-      return {
-        ...DEFAULT_DATA,
-        ...parsed,
-        currentTechnicianId: safeCurrentTechId,
-        applications: Array.isArray(parsed.applications) ? parsed.applications : [],
-        technicians: Array.isArray(parsed.technicians) ? parsed.technicians : SEED_TECHNICIANS,
-        requests: Array.isArray(parsed.requests) ? parsed.requests : [],
-      };
-    } catch {
-      // ignore parse errors
-    }
-  }
-  return DEFAULT_DATA;
-}
-
-let data: CareData = getInitialData();
-const listeners = new Set<() => void>();
-
-function save() {
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }
-  listeners.forEach((l) => l());
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
-}
+// Current logged-in technician (stored in localStorage for session persistence)
+const CURRENT_TECH_KEY = 'kilowattx_current_tech_id';
 
 export const careStore = {
-  getState: () => data,
-  subscribe,
-
-  createRequest: (issueType: string, issueIcon: string, description: string, estimatedMin: number, estimatedMax: number) => {
-    const newRequest: ServiceRequest = {
-      id: `req_${Date.now()}`,
-      userId: data.currentUserId,
-      userName: 'You (Demo User)',
-      issueType,
-      issueIcon,
-      description,
-      estimatedMin,
-      estimatedMax,
-      status: 'pending',
-      createdAt: Date.now(),
-    };
-    data.requests = [newRequest, ...data.requests];
-    save();
-    return newRequest.id;
-  },
-
-  acceptQuote: (requestId: string) => {
-    data.requests = data.requests.map((r) =>
-      r.id === requestId ? { ...r, status: 'accepted' as RequestStatus } : r
-    );
-    save();
-  },
-
-  approveCompletion: (requestId: string) => {
-    data.requests = data.requests.map((r) => {
-      if (r.id === requestId && r.status === 'completed' && r.technicianId && r.quotedPrice) {
-        const tech = data.technicians.find((t) => t.id === r.technicianId);
-        if (tech) {
-          tech.earnings += r.quotedPrice * 0.85;
-          tech.totalJobs += 1;
-        }
-        return { ...r, status: 'approved' as RequestStatus, approvedAt: Date.now() };
-      }
-      return r;
-    });
-    save();
-  },
-
-  submitQuote: (requestId: string, price: number) => {
-    const tech = data.technicians.find((t) => t.id === data.currentTechnicianId);
-    data.requests = data.requests.map((r) =>
-      r.id === requestId
-        ? { ...r, status: 'quoted' as RequestStatus, technicianId: tech?.id, technicianName: tech?.name, quotedPrice: price }
-        : r
-    );
-    save();
-  },
-
-  startJob: (requestId: string, beforePhoto: string) => {
-    data.requests = data.requests.map((r) =>
-      r.id === requestId ? { ...r, status: 'in_progress' as RequestStatus, beforePhoto } : r
-    );
-    save();
-  },
-
-  completeJob: (requestId: string, afterPhoto: string) => {
-    data.requests = data.requests.map((r) =>
-      r.id === requestId ? { ...r, status: 'completed' as RequestStatus, afterPhoto, completedAt: Date.now() } : r
-    );
-    save();
-  },
-
-  switchTechnician: (techId: string | null) => {
-    data.currentTechnicianId = techId;
-    save();
-  },
-
-  getTechnician: (id: string) => data.technicians.find((t) => t.id === id),
-  getCurrentTechnician: () => data.currentTechnicianId ? data.technicians.find((t) => t.id === data.currentTechnicianId) : null,
-
-  submitApplication: (app: Omit<TechnicianApplication, 'id' | 'status' | 'submittedAt'>) => {
-    const newApp: TechnicianApplication = {
-      ...app,
-      id: `app_${Date.now()}`,
-      status: 'pending',
-      submittedAt: Date.now(),
-    };
-    data.applications = [newApp, ...data.applications];
+  // Applications
+  async getApplications(): Promise<TechnicianApplication[]> {
+    const { data, error } = await supabase
+      .from('technician_applications')
+      .select('*')
+      .order('submitted_at', { ascending: false });
     
-    const newTech: Technician = {
-      id: newApp.id,
-      name: newApp.name,
-      rating: 0,
-      totalJobs: 0,
-      specialties: [newApp.specialty],
-      walletAddress: '0x0000000000000000000000000000000000000000',
-      mpesaNumber: newApp.mpesaNumber,
-      earnings: 0,
-      status: 'pending',
-    };
-    data.technicians.push(newTech);
-    data.currentTechnicianId = newTech.id;
-    save();
-    return newApp.id;
+    if (error) throw error;
+    return data || [];
   },
 
-  adminApprove: (appId: string) => {
-    data.applications = data.applications.map((a) =>
-      a.id === appId ? { ...a, status: 'approved' as TechnicianStatus } : a
-    );
-    data.technicians = data.technicians.map((t) =>
-      t.id === appId ? { ...t, status: 'approved' as TechnicianStatus } : t
-    );
-    save();
+  async submitApplication(app: Omit<TechnicianApplication, 'id' | 'status' | 'submitted_at'>): Promise<string> {
+    const id = `app_${Date.now()}`;
+    const { error } = await supabase
+      .from('technician_applications')
+      .insert({
+        id,
+        ...app,
+        status: 'pending',
+        submitted_at: new Date().toISOString(),
+      });
+    
+    if (error) throw error;
+    
+    // Set current technician session
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(CURRENT_TECH_KEY, id);
+    }
+    
+    return id;
   },
 
-  adminReject: (appId: string, reason: string) => {
-    data.applications = data.applications.map((a) =>
-      a.id === appId ? { ...a, status: 'rejected' as TechnicianStatus, rejectionReason: reason } : a
-    );
-    data.technicians = data.technicians.map((t) =>
-      t.id === appId ? { ...t, status: 'rejected' as TechnicianStatus, rejectionReason: reason } : t
-    );
-    save();
+  async approveApplication(appId: string): Promise<void> {
+    // Get application details
+    const { data: app, error: appError } = await supabase
+      .from('technician_applications')
+      .select('*')
+      .eq('id', appId)
+      .single();
+    
+    if (appError || !app) throw appError;
+    
+    // Update application status
+    await supabase
+      .from('technician_applications')
+      .update({ 
+        status: 'approved',
+        reviewed_at: new Date().toISOString()
+      })
+      .eq('id', appId);
+    
+    // Create technician record
+    await supabase
+      .from('technicians')
+      .insert({
+        id: appId,
+        name: app.name,
+        email: app.email,
+        phone: app.phone,
+        specialty: app.specialty,
+        mpesa_number: app.mpesa_number,
+        rating: 0,
+        total_jobs: 0,
+        earnings: 0,
+        status: 'approved',
+      });
+    
+    // Create notification
+    await supabase
+      .from('notifications')
+      .insert({
+        user_id: appId,
+        title: 'Application Approved! 🎉',
+        message: `Congratulations ${app.name}! Your technician application has been approved. You now have full access to the technician portal.`,
+        type: 'success',
+      });
+  },
+
+  async rejectApplication(appId: string, reason: string): Promise<void> {
+    // Update application status
+    await supabase
+      .from('technician_applications')
+      .update({ 
+        status: 'rejected',
+        rejection_reason: reason,
+        reviewed_at: new Date().toISOString()
+      })
+      .eq('id', appId);
+    
+    // Create notification
+    await supabase
+      .from('notifications')
+      .insert({
+        user_id: appId,
+        title: 'Application Update',
+        message: `Your technician application has been reviewed. Reason: ${reason}`,
+        type: 'warning',
+      });
+  },
+
+  // Technicians
+  async getTechnician(id: string): Promise<Technician | null> {
+    const { data, error } = await supabase
+      .from('technicians')
+      .select('*')
+      .eq('id', id)
+      .single();
+    
+    if (error) return null;
+    return data;
+  },
+
+  async updateTechnicianEarnings(id: string, amount: number): Promise<void> {
+    await supabase
+      .rpc('increment_earnings', { tech_id: id, amount });
+  },
+
+  // Service Requests
+  async getServiceRequests(): Promise<ServiceRequest[]> {
+    const { data, error } = await supabase
+      .from('service_requests')
+      .select('*')
+      .order('created_at', { ascending: false });
+    
+    if (error) throw error;
+    return data || [];
+  },
+
+  async createRequest(request: Omit<ServiceRequest, 'id' | 'created_at'>): Promise<string> {
+    const id = `req_${Date.now()}`;
+    const { error } = await supabase
+      .from('service_requests')
+      .insert({
+        id,
+        ...request,
+        created_at: new Date().toISOString(),
+      });
+    
+    if (error) throw error;
+    return id;
+  },
+
+  async updateRequestStatus(id: string, status: RequestStatus, updates: Partial<ServiceRequest> = {}): Promise<void> {
+    await supabase
+      .from('service_requests')
+      .update({ 
+        status,
+        ...updates,
+        ...(status === 'completed' ? { completed_at: new Date().toISOString() } : {}),
+        ...(status === 'approved' ? { approved_at: new Date().toISOString() } : {}),
+      })
+      .eq('id', id);
+  },
+
+  // Notifications
+  async getNotifications(userId: string): Promise<Notification[]> {
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+    
+    if (error) throw error;
+    return data || [];
+  },
+
+  async markNotificationRead(id: string): Promise<void> {
+    await supabase
+      .from('notifications')
+      .update({ read: true })
+      .eq('id', id);
+  },
+
+  // Session management
+  getCurrentTechnicianId(): string | null {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem(CURRENT_TECH_KEY);
+  },
+
+  setCurrentTechnicianId(id: string | null): void {
+    if (typeof window === 'undefined') return;
+    if (id) {
+      localStorage.setItem(CURRENT_TECH_KEY, id);
+    } else {
+      localStorage.removeItem(CURRENT_TECH_KEY);
+    }
+  },
+
+  logout(): void {
+    this.setCurrentTechnicianId(null);
   },
 };
 
-export function useCareStore() {
-  const [state, setState] = useState(() => careStore.getState());
+// Real-time subscription hook
+export function useRealtimeApplications() {
+  const [applications, setApplications] = useState<TechnicianApplication[]>([]);
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
-    const unsubscribe = careStore.subscribe(() => setState(careStore.getState()));
-    return () => { unsubscribe(); };
+    // Initial fetch
+    careStore.getApplications().then(setApplications).finally(() => setLoading(false));
+
+    // Subscribe to realtime changes
+    const channel: RealtimeChannel = supabase
+      .channel('applications-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'technician_applications' }, async () => {
+        const apps = await careStore.getApplications();
+        setApplications(apps);
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
-  return state;
+
+  return { applications, loading };
+}
+
+export function useRealtimeNotifications(userId: string | null) {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+
+  useEffect(() => {
+    if (!userId) return;
+
+    // Initial fetch
+    careStore.getNotifications(userId).then(setNotifications);
+
+    // Subscribe to realtime changes
+    const channel: RealtimeChannel = supabase
+      .channel(`notifications-${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, async () => {
+        const notifs = await careStore.getNotifications(userId);
+        setNotifications(notifs);
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userId]);
+
+  return notifications;
 }
