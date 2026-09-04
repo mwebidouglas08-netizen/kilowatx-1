@@ -8,30 +8,34 @@ import { Toast } from '@/components/ui/Toast';
 export default function TechnicianSignupPage() {
   const router = useRouter();
   const [formData, setFormData] = useState({
-    name: '', email: '', phone: '', specialty: 'Inverter Repair', mpesaNumber: '',
-    idDocumentName: '', certDocumentName: ''
+    name: '', email: '', phone: '', specialty: 'Inverter Repair', mpesa_number: '',
+    id_document_name: '', cert_document_name: ''
   });
+  const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.phone || !formData.mpesaNumber) {
-      setToast({ isVisible: true, message: 'Please fill in all required fields.', type: 'error' });
-      return;
+    setLoading(true);
+
+    try {
+      await careStore.submitApplication({
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        specialty: formData.specialty,
+        mpesa_number: formData.mpesa_number,
+        id_document_name: formData.id_document_name || 'national_id.jpg',
+        cert_document_name: formData.cert_document_name || 'certification.pdf',
+      });
+
+      setToast({ isVisible: true, message: '✅ Application submitted! You will be notified once reviewed.', type: 'success' });
+      setTimeout(() => router.push('/care/technician'), 1500);
+    } catch (error) {
+      setToast({ isVisible: true, message: '❌ Error submitting application. Please try again.', type: 'error' });
+    } finally {
+      setLoading(false);
     }
-
-    careStore.submitApplication({
-      name: formData.name,
-      email: formData.email,
-      phone: formData.phone,
-      specialty: formData.specialty,
-      mpesaNumber: formData.mpesaNumber,
-      idDocumentName: formData.idDocumentName || 'national_id.jpg',
-      certDocumentName: formData.certDocumentName || 'certification.pdf',
-    });
-
-    setToast({ isVisible: true, message: 'Application submitted! Awaiting admin approval.', type: 'success' });
-    setTimeout(() => router.push('/care/technician'), 1500);
   };
 
   return (
@@ -42,7 +46,7 @@ export default function TechnicianSignupPage() {
             <User className="h-6 w-6 text-blue-600" />
           </div>
           <h2 className="text-2xl font-bold text-gray-900">Technician Registration & KYC</h2>
-          <p className="text-gray-600 mt-2">Join the KilowattX Care network. All applications are manually reviewed to ensure quality and safety.</p>
+          <p className="text-gray-600 mt-2">Join the KilowattX Care network. All applications are manually reviewed.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -64,7 +68,7 @@ export default function TechnicianSignupPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">M-Pesa Number (for payouts) *</label>
-              <input type="tel" required value={formData.mpesaNumber} onChange={(e) => setFormData({...formData, mpesaNumber: e.target.value})} className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border" placeholder="+254..." />
+              <input type="tel" required value={formData.mpesa_number} onChange={(e) => setFormData({...formData, mpesa_number: e.target.value})} className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border" placeholder="+254..." />
             </div>
           </div>
 
@@ -86,21 +90,17 @@ export default function TechnicianSignupPage() {
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-blue-800 mb-1">National ID / Passport *</label>
-                <input type="file" accept="image/*,.pdf" onChange={(e) => setFormData({...formData, idDocumentName: e.target.files?.[0]?.name || ''})} className="block w-full text-sm text-blue-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200" />
+                <input type="file" accept="image/*,.pdf" onChange={(e) => setFormData({...formData, id_document_name: e.target.files?.[0]?.name || ''})} className="block w-full text-sm text-blue-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-blue-800 mb-1">Relevant Certifications (e.g., Electrical License)</label>
-                <input type="file" accept="image/*,.pdf" onChange={(e) => setFormData({...formData, certDocumentName: e.target.files?.[0]?.name || ''})} className="block w-full text-sm text-blue-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200" />
+                <label className="block text-xs font-medium text-blue-800 mb-1">Relevant Certifications</label>
+                <input type="file" accept="image/*,.pdf" onChange={(e) => setFormData({...formData, cert_document_name: e.target.files?.[0]?.name || ''})} className="block w-full text-sm text-blue-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200" />
               </div>
             </div>
-            <p className="text-xs text-blue-600 mt-3 flex items-start gap-1">
-              <AlertTriangle className="h-3 w-3 flex-shrink-0 mt-0.5" />
-              In production, these files are encrypted and sent to a secure document storage (e.g., AWS S3) for admin review.
-            </p>
           </div>
 
-          <button type="submit" className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20">
-            Submit Application for Review
+          <button type="submit" disabled={loading} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20 disabled:opacity-50">
+            {loading ? 'Submitting...' : 'Submit Application for Review'}
           </button>
         </form>
       </div>
