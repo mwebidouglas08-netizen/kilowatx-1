@@ -3,13 +3,13 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Shield, Users, CheckCircle, XCircle, FileText, LogOut, AlertTriangle } from 'lucide-react';
 import { isAuthenticated, logout } from '@/lib/adminAuth';
-import { careStore, useCareStore } from '@/lib/careStore';
+import { careStore, useRealtimeApplications, type TechnicianApplication } from '@/lib/careStore';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const store = useCareStore();
+  const { applications, loading } = useRealtimeApplications();
   const [rejectModal, setRejectModal] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
@@ -25,26 +25,30 @@ export default function AdminDashboard() {
     router.push('/admin/login');
   };
 
-  const handleApprove = (appId: string) => {
-    careStore.adminApprove(appId);
-    setToast({ isVisible: true, message: 'Technician approved successfully!', type: 'success' });
+  const handleApprove = async (appId: string) => {
+    try {
+      await careStore.adminApprove(appId);
+      setToast({ isVisible: true, message: '✅ Technician approved successfully!', type: 'success' });
+    } catch (error) {
+      setToast({ isVisible: true, message: '❌ Error approving application', type: 'error' });
+    }
   };
 
-  const handleReject = () => {
+  const handleReject = async () => {
     if (!rejectModal || !rejectReason.trim()) return;
-    careStore.adminReject(rejectModal, rejectReason);
-    setToast({ isVisible: true, message: 'Technician application rejected.', type: 'info' });
-    setRejectModal(null);
-    setRejectReason('');
+    try {
+      await careStore.adminReject(rejectModal, rejectReason);
+      setToast({ isVisible: true, message: 'Application rejected.', type: 'info' });
+      setRejectModal(null);
+      setRejectReason('');
+    } catch (error) {
+      setToast({ isVisible: true, message: '❌ Error rejecting application', type: 'error' });
+    }
   };
 
-  // Safe fallbacks in case of any residual data issues
-  const applications = store.applications || [];
-  const technicians = store.technicians || [];
-  
   const pendingApps = applications.filter((a) => a.status === 'pending');
-  const approvedTechs = technicians.filter((t) => t.status === 'approved');
-  const totalRevenue = technicians.reduce((sum, t) => sum + (t.earnings || 0), 0);
+  const approvedApps = applications.filter((a) => a.status === 'approved');
+  const rejectedApps = applications.filter((a) => a.status === 'rejected');
 
   if (!isAuthenticated()) return null;
 
@@ -66,24 +70,24 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
             <div className="flex items-center gap-3 mb-4">
-              <div className="bg-blue-100 p-2 rounded-lg"><Users className="h-6 w-6 text-blue-600" /></div>
-              <p className="text-sm text-gray-500">Verified Technicians</p>
-            </div>
-            <p className="text-3xl font-bold text-gray-900">{approvedTechs.length}</p>
-          </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-            <div className="flex items-center gap-3 mb-4">
               <div className="bg-yellow-100 p-2 rounded-lg"><AlertTriangle className="h-6 w-6 text-yellow-600" /></div>
-              <p className="text-sm text-gray-500">Pending KYC Reviews</p>
+              <p className="text-sm text-gray-500">Pending Reviews</p>
             </div>
             <p className="text-3xl font-bold text-gray-900">{pendingApps.length}</p>
           </div>
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
             <div className="flex items-center gap-3 mb-4">
-              <div className="bg-purple-100 p-2 rounded-lg"><Shield className="h-6 w-6 text-purple-600" /></div>
-              <p className="text-sm text-gray-500">Platform Revenue (Est.)</p>
+              <div className="bg-green-100 p-2 rounded-lg"><CheckCircle className="h-6 w-6 text-green-600" /></div>
+              <p className="text-sm text-gray-500">Approved</p>
             </div>
-            <p className="text-3xl font-bold text-gray-900">${(totalRevenue * 0.15).toFixed(2)}</p>
+            <p className="text-3xl font-bold text-gray-900">{approvedApps.length}</p>
+          </div>
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="bg-red-100 p-2 rounded-lg"><XCircle className="h-6 w-6 text-red-600" /></div>
+              <p className="text-sm text-gray-500">Rejected</p>
+            </div>
+            <p className="text-3xl font-bold text-gray-900">{rejectedApps.length}</p>
           </div>
         </div>
 
@@ -91,7 +95,10 @@ export default function AdminDashboard() {
           <div className="p-6 border-b border-gray-100">
             <h2 className="text-lg font-bold text-gray-900">Pending Technician Applications</h2>
           </div>
-          {pendingApps.length === 0 ? (
+          
+          {loading ? (
+            <div className="p-12 text-center text-gray-500">Loading...</div>
+          ) : pendingApps.length === 0 ? (
             <div className="p-12 text-center text-gray-500">
               <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-3" />
               <p className="font-medium">All caught up! No pending applications.</p>
@@ -111,16 +118,16 @@ export default function AdminDashboard() {
                         <p><span className="font-medium text-gray-900">Email:</span> {app.email}</p>
                         <p><span className="font-medium text-gray-900">Phone:</span> {app.phone}</p>
                         <p><span className="font-medium text-gray-900">Specialty:</span> {app.specialty}</p>
-                        <p><span className="font-medium text-gray-900">M-Pesa:</span> {app.mpesaNumber}</p>
+                        <p><span className="font-medium text-gray-900">M-Pesa:</span> {app.mpesa_number}</p>
                       </div>
                       <div className="pt-3 border-t border-gray-100">
                         <p className="text-xs font-semibold text-gray-500 uppercase mb-2">Submitted Documents</p>
                         <div className="flex flex-wrap gap-3">
                           <div className="flex items-center gap-2 bg-gray-100 px-3 py-2 rounded-lg text-sm text-gray-700">
-                            <FileText className="h-4 w-4" /> {app.idDocumentName}
+                            <FileText className="h-4 w-4" /> {app.id_document_name}
                           </div>
                           <div className="flex items-center gap-2 bg-gray-100 px-3 py-2 rounded-lg text-sm text-gray-700">
-                            <FileText className="h-4 w-4" /> {app.certDocumentName}
+                            <FileText className="h-4 w-4" /> {app.cert_document_name}
                           </div>
                         </div>
                       </div>
@@ -144,13 +151,13 @@ export default function AdminDashboard() {
       {rejectModal && (
         <Modal isOpen={!!rejectModal} onClose={() => setRejectModal(null)} title="Reject Application">
           <div className="space-y-4">
-            <p className="text-sm text-gray-600">Please provide a reason for rejection. This will be shared with the applicant.</p>
+            <p className="text-sm text-gray-600">Please provide a reason for rejection.</p>
             <textarea
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               className="w-full rounded-xl border-gray-200 shadow-sm focus:border-red-500 focus:ring-red-500 p-3 border"
               rows={4}
-              placeholder="e.g., ID document is blurry, certification expired..."
+              placeholder="e.g., ID document is blurry..."
             />
             <div className="flex gap-3">
               <button type="button" onClick={() => setRejectModal(null)} className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200 transition">Cancel</button>
