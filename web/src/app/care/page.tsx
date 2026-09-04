@@ -29,14 +29,17 @@ function getStatusBadge(status: ServiceRequest['status']) {
 
 export default function CarePage() {
   const store = useCareStore();
+  
+  // FIX: Get currentUserId directly from the careStore state, not the hook return
+  const currentUserId = careStore.getState().currentUserId;
+
   const [activeTab, setActiveTab] = useState<'request' | 'tracking' | 'history'>('tracking');
   const [selectedIssue, setSelectedIssue] = useState<any>(null);
   const [description, setDescription] = useState('');
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
-  // CRITICAL FIX: Use user_id (snake_case) to match the ServiceRequest interface
-  const myRequests = store.requests.filter((r) => r.user_id === store.currentUserId);
+  const myRequests = store.requests.filter((r) => r.user_id === currentUserId);
   const activeJobs = myRequests.filter((r) => !['approved', 'disputed'].includes(r.status));
   const pastJobs = myRequests.filter((r) => ['approved', 'disputed'].includes(r.status));
 
