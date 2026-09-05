@@ -41,9 +41,17 @@ export default function TechnicianSignupPage() {
       setToast({ isVisible: true, message: 'Application submitted! Redirecting to your dashboard...', type: 'success' });
       setTimeout(() => router.push('/care/technician/dashboard'), 1500);
     } catch (error: any) {
-      const msg = error?.message?.includes('RLS') || error?.message?.includes('Permission denied')
-        ? 'Database permission error. Please run the SQL migration in Supabase Dashboard first.'
-        : `Error: ${error?.message || 'Unknown error. Please try again.'}`;
+      console.error('Signup failed:', error);
+      let msg = error?.message || 'Unknown error. Please try again.';
+      if (msg.includes('Failed to fetch') || msg.includes('Network error') || msg.includes('timed out')) {
+        msg = msg;
+      } else if (msg.includes('RLS') || msg.includes('Permission denied') || msg.includes('policy')) {
+        msg = 'Database permission error. Please run supabase/migrations/001_initial_schema.sql in Supabase SQL Editor.';
+      } else if (msg.includes('not found') || msg.includes('42P01')) {
+        msg = 'Database table not found. Please run the SQL migration in Supabase Dashboard.';
+      } else {
+        msg = `Error: ${msg}`;
+      }
       setToast({ isVisible: true, message: msg, type: 'error' });
     } finally {
       setLoading(false);

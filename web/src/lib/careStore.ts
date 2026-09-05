@@ -69,7 +69,29 @@ export interface Notification {
 
 const CURRENT_TECH_KEY = 'kilowattx_current_tech_id';
 const CURRENT_USER_KEY = 'kilowattx_current_user_id';
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://kilowattx-backend.onrender.com';
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || '';
+
+function fireAndForgetEmail(body: Record<string, any>) {
+  if (!API_BASE) return;
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 5000);
+    fetch(`${API_BASE}/api/v1/care/email/notify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    }).catch(() => {}).finally(() => clearTimeout(t));
+  } catch {}
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: any;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms / 1000}s. Please check your connection and try again.`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer)) as Promise<T>;
+}
 
 export const careStore = {
   getState() {
@@ -139,31 +161,44 @@ export const careStore = {
       cert_document_name: app.cert_document_name, status: 'pending', submitted_at: new Date().toISOString(),
     };
 
-    const { data, error } = await supabase.from('technician_applications').insert(insertData).select();
+    let data: any, error: any;
+    try {
+      const result: any = await withTimeout(
+        supabase.from('technician_applications').insert(insertData).select() as any,
+        15000,
+        'Submitting application'
+      );
+      data = result.data;
+      error = result.error;
+    } catch (e: any) {
+      console.error('Submit application exception:', e);
+      if (e?.message?.includes('timed out')) throw e;
+      if (e?.message === 'Failed to fetch' || e?.name === 'TypeError') {
+        throw new Error('Network error: Could not reach database. Please check your internet connection and try again.');
+      }
+      throw new Error(e?.message || 'Failed to submit application. Please try again.');
+    }
 
     if (error) {
-      console.error('Supabase insert error:', error.message, error.code, error.details);
-      if (error.code === '42501' || error.message?.includes('row-level security')) {
-        throw new Error('Permission denied. The technician_applications table needs RLS policies to allow public inserts. Please run the SQL migration in Supabase Dashboard.');
+      console.error('Supabase insert error:', error.message, error.code, error.details, error.hint);
+      if (error.code === '42501' || error.message?.includes('row-level security') || error.message?.includes('policy')) {
+        throw new Error('Database permission denied. Please run supabase/migrations/001_initial_schema.sql in Supabase SQL Editor.');
       }
-      throw error;
+      if (error.code === '42P01') {
+        throw new Error('Database table not found. Please run the SQL migration in Supabase Dashboard.');
+      }
+      throw new Error(error.message || 'Failed to submit application.');
     }
 
-    if (typeof window !== 'undefined') localStorage.setItem(CURRENT_TECH_KEY, id);
-
-    try {
-      await fetch(`${API_BASE}/api/v1/care/email/notify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to_email: app.email,
-          name: app.name,
-          type: 'application_received',
-        }),
-      });
-    } catch (e) {
-      console.error('Email notification failed (non-critical):', e);
+    if (typeof window !== 'undefined') {
+      try { localStorage.setItem(CURRENT_TECH_KEY, id); } catch {}
     }
+
+    fireAndForgetEmail({
+      to_email: app.email,
+      name: app.name,
+      type: 'application_received',
+    });
 
     return id;
   },
@@ -185,19 +220,11 @@ export const careStore = {
       type: 'success', read: false,
     });
 
-    try {
-      await fetch(`${API_BASE}/api/v1/care/email/notify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to_email: app.email,
-          name: app.name,
-          type: 'application_approved',
-        }),
-      });
-    } catch (e) {
-      console.error('Email notification failed (non-critical):', e);
-    }
+    fireAndForgetEmail({
+      to_email: app.email,
+      name: app.name,
+      type: 'application_approved',
+    });
   },
 
   async adminReject(appId: string, reason: string): Promise<void> {
@@ -212,20 +239,12 @@ export const careStore = {
     });
 
     if (app?.email) {
-      try {
-        await fetch(`${API_BASE}/api/v1/care/email/notify`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            to_email: app.email,
-            name: app.name,
-            type: 'application_rejected',
-            reason: reason,
-          }),
-        });
-      } catch (e) {
-        console.error('Email notification failed (non-critical):', e);
-      }
+      fireAndForgetEmail({
+        to_email: app.email,
+        name: app.name,
+        type: 'application_rejected',
+        reason: reason,
+      });
     }
   },
 
@@ -320,22 +339,16 @@ export const careStore = {
         if (req?.technician_id) {
           const { data: tech } = await supabase.from('technicians').select('email, name').eq('id', req.technician_id).single();
           if (tech?.email) {
-            await fetch(`${API_BASE}/api/v1/care/email/notify`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                to_email: tech.email,
-                name: tech.name,
-                type: 'job_assigned',
-                job_type: req.issue_type,
-                customer_name: req.user_name,
-              }),
+            fireAndForgetEmail({
+              to_email: tech.email,
+              name: tech.name,
+              type: 'job_assigned',
+              job_type: req.issue_type,
+              customer_name: req.user_name,
             });
           }
         }
-      } catch (e) {
-        console.error('Email notification failed (non-critical):', e);
-      }
+      } catch {}
     }
 
     if (status === 'completed') {
@@ -343,22 +356,16 @@ export const careStore = {
         const { data: req } = await supabase.from('service_requests').select('*').eq('id', id).single();
         if (req?.user_id) {
           const { data: tech } = await supabase.from('technicians').select('name').eq('id', req.technician_id).single();
-          await fetch(`${API_BASE}/api/v1/care/email/notify`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              to_email: req.user_name,
-              name: req.user_name,
-              type: 'job_completed',
-              job_type: req.issue_type,
-              tech_name: tech?.name || 'Technician',
-              amount: req.quoted_price,
-            }),
+          fireAndForgetEmail({
+            to_email: req.user_name,
+            name: req.user_name,
+            type: 'job_completed',
+            job_type: req.issue_type,
+            tech_name: tech?.name || 'Technician',
+            amount: req.quoted_price,
           });
         }
-      } catch (e) {
-        console.error('Email notification failed (non-critical):', e);
-      }
+      } catch {}
     }
   },
 

@@ -52,9 +52,12 @@ app.add_middleware(
     allow_origins=[
         settings.FRONTEND_URL,
         "https://kilowattx-user-frontend-rouge.vercel.app",
+        "https://kilowatx-1.vercel.app",
+        "https://kilowatx-1-git-main-monicahmoh4-svgs-projects.vercel.app",
     ],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_methods=["*"],
     allow_headers=["*"],
 )
 
