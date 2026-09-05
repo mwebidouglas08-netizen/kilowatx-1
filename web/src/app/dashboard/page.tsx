@@ -1,5 +1,7 @@
 'use client';
-import { Zap, TrendingUp, Leaf, RefreshCw, Shield, Smartphone } from "lucide-react";
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { Zap, TrendingUp, Leaf, RefreshCw, Shield, Smartphone, User, Home, MapPin, Phone, Mail, Droplets, Tv, Lightbulb, ChefHat, Edit3, LogOut, Bell, Wrench, Sun, Award, Calendar, FileText, HelpCircle } from "lucide-react";
 import { LiveUsageCard } from "@/components/dashboard/LiveUsageCard";
 import { CarbonSavingsCard } from "@/components/dashboard/CarbonSavingsCard";
 import { LowBalanceAlert } from "@/components/dashboard/LowBalanceAlert";
@@ -11,90 +13,175 @@ import { Toast } from "@/components/ui/Toast";
 import { METER_MANAGER_ADDRESS, meterManagerAbi, API_BASE_URL, API_V1 } from "@/lib/contracts";
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { parseUnits } from 'viem';
-import { useState, useEffect } from 'react';
+import { householdStore, useHouseholdProfile } from '@/lib/householdStore';
+import { useTechnicianNotifications } from '@/lib/careStore';
 
 export default function DashboardPage() {
   const { balanceKwh: realBalance, isConnected } = useEnergyBalance();
   const { data: hash, writeContract, isPending: isTxPending } = useWriteContract();
-  
   const { isLoading: isConfirming, isSuccess: isTxSuccess } = useWaitForTransactionReceipt({ hash });
+  const { profile, loading: profileLoading, id: householdId } = useHouseholdProfile();
+  const { notifications } = useTechnicianNotifications(householdId);
 
   const [simulatedBalance, setSimulatedBalance] = useState(14.5);
   const [liveUsageKw, setLiveUsageKw] = useState(1.2);
   const [carbonSavedKg] = useState(45.2);
   const [autoTopUpEnabled, setAutoTopUpEnabled] = useState(true);
   const [isLowBalance, setIsLowBalance] = useState(false);
-
   const [showTopUpModal, setShowTopUpModal] = useState(false);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editForm, setEditForm] = useState({ name: '', email: '', phone: '', address: '', meter_number: '', household_size: 1 });
+  const [signupForm, setSignupForm] = useState({ name: '', email: '', phone: '', address: '', meter_number: '', household_size: 3 });
+  const [signupLoading, setSignupLoading] = useState(false);
 
   const currentBalanceKwh = isConnected && realBalance > 0 ? realBalance : simulatedBalance;
   const isProcessing = isTxPending || isConfirming;
 
-  useEffect(() => {
-    if (isTxSuccess) {
-      setShowTopUpModal(false);
-      setToast({ isVisible: true, message: 'Smart Contract Top-Up Successful! Energy added on-chain.', type: 'success' });
-      if (!isConnected) setSimulatedBalance(prev => prev + 20);
-    }
-  }, [isTxSuccess, isConnected]);
+  useEffect(() => { if (isTxSuccess) { setShowTopUpModal(false); setToast({ isVisible: true, message: 'Smart Contract Top-Up Successful! Energy added on-chain.', type: 'success' }); if (!isConnected) setSimulatedBalance(prev => prev + 20); } }, [isTxSuccess, isConnected]);
+  useEffect(() => { if (profile) setEditForm({ name: profile.name, email: profile.email, phone: profile.phone, address: profile.address, meter_number: profile.meter_number, household_size: profile.household_size }); }, [profile]);
 
   const handleTopUp = async (method: string) => {
     try {
       if (method === 'M-Pesa') {
-        const res = await fetch(`${API_BASE_URL}${API_V1}/mpesa/stk-push`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            phone_number: '+254712345678', 
-            amount_kes: 300, 
-            account_reference: 'KilowattX Topup',
-            transaction_desc: 'Energy Top-Up'
-          }),
-        });
-        
+        const res = await fetch(`${API_BASE_URL}${API_V1}/mpesa/stk-push`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone_number: profile?.phone || '+254712345678', amount_kes: 300, account_reference: 'KilowattX Topup', transaction_desc: 'Energy Top-Up' }) });
         if (!res.ok) throw new Error('Backend unreachable');
         const data = await res.json();
-        setToast({ isVisible: true, message: data.customer_message || 'M-Pesa STK Push sent! Enter PIN.', type: 'info' });
-        setShowTopUpModal(false);
-      } 
-      else if (method === 'USSD') {
-        const res = await fetch(`${API_BASE_URL}${API_V1}/ussd/initiate`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone_number: '+254712345678', amount_kes: 300 }),
-        });
-        if (!res.ok) throw new Error('USSD service unreachable');
-        setToast({ isVisible: true, message: 'USSD session initiated on your phone.', type: 'info' });
-        setShowTopUpModal(false);
-      }
-      else if (method === 'USDC') {
+        setToast({ isVisible: true, message: data.customer_message || 'M-Pesa STK Push sent! Enter PIN.', type: 'info' }); setShowTopUpModal(false);
+      } else if (method === 'USSD') {
+        const res = await fetch(`${API_BASE_URL}${API_V1}/ussd/initiate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone_number: profile?.phone || '+254712345678', amount_kes: 300 }) });
+        if (!res.ok) throw new Error('USSD service unreachable'); setToast({ isVisible: true, message: 'USSD session initiated on your phone.', type: 'info' }); setShowTopUpModal(false);
+      } else if (method === 'USDC') {
         if (!METER_MANAGER_ADDRESS) throw new Error('Meter contract not configured');
-        writeContract({
-          address: METER_MANAGER_ADDRESS,
-          abi: meterManagerAbi,
-          functionName: 'topUpEnergy',
-          args: ['METER-001', parseUnits('20', 18)],
-        });
+        writeContract({ address: METER_MANAGER_ADDRESS, abi: meterManagerAbi, functionName: 'topUpEnergy', args: ['METER-001', parseUnits('20', 18)] });
       }
-    } catch (error: any) {
-      setToast({ isVisible: true, message: error.message || 'Transaction failed.', type: 'error' });
-    }
+    } catch (error: any) { setToast({ isVisible: true, message: error.message || 'Transaction failed.', type: 'error' }); }
   };
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault(); setSignupLoading(true);
+    try {
+      await householdStore.createProfile({ name: signupForm.name, email: signupForm.email, phone: signupForm.phone, address: signupForm.address, meter_number: signupForm.meter_number || `MTR-${Date.now().toString().slice(-6)}`, household_size: Number(signupForm.household_size) });
+      setToast({ isVisible: true, message: `Welcome ${signupForm.name}! Your personal dashboard is ready. Check your email for welcome details.`, type: 'success' });
+    } catch (e: any) { setToast({ isVisible: true, message: e.message || 'Failed to create account', type: 'error' }); }
+    finally { setSignupLoading(false); }
+  };
+
+  const handleUpdate = async () => {
+    if (!householdId) return;
+    try { await householdStore.updateProfile(householdId, { ...editForm, household_size: Number(editForm.household_size) }); setToast({ isVisible: true, message: 'Profile updated — email notification sent', type: 'success' }); setShowEditModal(false); }
+    catch (e: any) { setToast({ isVisible: true, message: e.message || 'Update failed', type: 'error' }); }
+  };
+
+  const handleLogout = () => { householdStore.logout(); location.reload(); };
+
+  if (profileLoading) return <div className="min-h-screen bg-gray-50 flex items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" /></div>;
+
+  if (!profile) {
+    return (
+      <div className="min-h-screen bg-gray-50 py-8 px-4">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-8">
+            <div className="mx-auto w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center mb-4"><Home className="h-7 w-7 text-white" /></div>
+            <h1 className="text-3xl font-extrabold text-gray-900">Create Your Personal Home</h1>
+            <p className="text-gray-600 mt-2">One account for your household — track live use, bills, carbon & get email updates.</p>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form onSubmit={handleSignup} className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
+              <h2 className="font-bold text-gray-900 flex items-center gap-2"><User className="h-4 w-4" /> Household Details</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label className="text-sm font-medium">Full Name *</label><input required value={signupForm.name} onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })} className="w-full rounded-xl border p-3 text-sm" placeholder="Jane Doe" /></div>
+                <div><label className="text-sm font-medium">Email *</label><input required type="email" value={signupForm.email} onChange={(e) => setSignupForm({ ...signupForm, email: e.target.value })} className="w-full rounded-xl border p-3 text-sm" placeholder="jane@example.com" /></div>
+                <div><label className="text-sm font-medium">Phone *</label><input required value={signupForm.phone} onChange={(e) => setSignupForm({ ...signupForm, phone: e.target.value })} className="w-full rounded-xl border p-3 text-sm" placeholder="+254..." /></div>
+                <div><label className="text-sm font-medium">Household Size</label><input type="number" min={1} value={signupForm.household_size} onChange={(e) => setSignupForm({ ...signupForm, household_size: Number(e.target.value) })} className="w-full rounded-xl border p-3 text-sm" /></div>
+                <div className="md:col-span-2"><label className="text-sm font-medium">Home Address</label><input value={signupForm.address} onChange={(e) => setSignupForm({ ...signupForm, address: e.target.value })} className="w-full rounded-xl border p-3 text-sm" placeholder="Estate, House No, Town" /></div>
+                <div className="md:col-span-2"><label className="text-sm font-medium">Meter Number (optional — auto if empty)</label><input value={signupForm.meter_number} onChange={(e) => setSignupForm({ ...signupForm, meter_number: e.target.value })} className="w-full rounded-xl border p-3 text-sm" placeholder="MTR-..." /></div>
+              </div>
+              <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-700 flex gap-2"><Mail className="h-4 w-4 flex-shrink-0" /> You’ll receive a welcome email immediately and future updates (low balance, job completion, carbon milestones) automatically.</div>
+              <button type="submit" disabled={signupLoading} className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50">{signupLoading ? 'Creating...' : 'Create My Home →'}</button>
+              <p className="text-xs text-gray-500 text-center">Already have an account on this device? It will load automatically. Use logout to switch.</p>
+            </form>
+            <div className="space-y-4">
+              <div className="bg-white rounded-2xl p-6 border border-gray-100">
+                <h3 className="font-bold flex items-center gap-2"><Award className="h-4 w-4 text-yellow-500" /> What you get</h3>
+                <ul className="mt-3 space-y-2 text-sm text-gray-600">
+                  <li className="flex gap-2"><Zap className="h-4 w-4 text-yellow-500" /> Live usage & tamper-proof audit</li>
+                  <li className="flex gap-2"><TrendingUp className="h-4 w-4 text-blue-500" /> Spending trends & bill history</li>
+                  <li className="flex gap-2"><Leaf className="h-4 w-4 text-green-500" /> Carbon savings & credits</li>
+                  <li className="flex gap-2"><Bell className="h-4 w-4 text-purple-500" /> Email + in-app notifications</li>
+                  <li className="flex gap-2"><Wrench className="h-4 w-4 text-slate-700" /> One-tap Care & technician help</li>
+                </ul>
+              </div>
+              <div className="bg-slate-900 text-white rounded-2xl p-6">
+                <h3 className="font-bold flex items-center gap-2"><Wrench className="h-4 w-4" /> Are you a technician?</h3>
+                <p className="text-sm text-slate-300 mt-1">Join the verified network, get jobs & earn via M-Pesa.</p>
+                <Link href="/care/technician/signup" className="mt-3 inline-flex bg-yellow-500 text-slate-900 px-4 py-2 rounded-xl text-sm font-bold hover:bg-yellow-400">Become a Technician →</Link>
+              </div>
+            </div>
+          </div>
+        </div>
+        <Toast message={toast.message} type={toast.type} isVisible={toast.isVisible} onClose={() => setToast(prev => ({ ...prev, isVisible: false }))} />
+      </div>
+    );
+  }
+
+  // Authenticated household view
+  const applianceData = [
+    { icon: Lightbulb, label: 'Lighting', kwh: 3.2, color: 'yellow' },
+    { icon: Tv, label: 'Entertainment', kwh: 2.8, color: 'blue' },
+    { icon: ChefHat, label: 'Cooking', kwh: 4.1, color: 'orange' },
+    { icon: Droplets, label: 'Water Heating', kwh: 2.5, color: 'sky' },
+  ];
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6 p-4 sm:p-8 bg-gray-50 min-h-screen">
-      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <header className="flex flex-col lg:flex-row justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Personal Energy Dashboard</h1>
-          <p className="text-gray-500 text-sm sm:text-base">{isConnected ? 'Reading live data from Blockchain' : 'Smart Metering & Carbon Tracking'}</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-2"><Home className="h-6 w-6 text-blue-600" /> Welcome home, {profile.name}</h1>
+          <p className="text-gray-500 text-sm">Your household • {profile.household_size} members • Meter {profile.meter_number}</p>
+          <div className="flex gap-2 mt-2">
+            <button onClick={() => setShowEditModal(true)} className="text-xs bg-white border px-3 py-1.5 rounded-lg hover:bg-gray-50 flex items-center gap-1"><Edit3 className="h-3 w-3" /> Edit Profile</button>
+            <button onClick={handleLogout} className="text-xs bg-white border px-3 py-1.5 rounded-lg hover:bg-gray-50 flex items-center gap-1"><LogOut className="h-3 w-3" /> Switch Account</button>
+          </div>
         </div>
-        <div className="flex items-center gap-2 bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
-          <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> IoT Meter Connected
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-medium"><span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" /> IoT Meter Connected</div>
+          <Link href="/care" className="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-800 flex items-center gap-1"><Wrench className="h-3.5 w-3.5" /> Request Repair</Link>
         </div>
       </header>
 
+      {/* Household overview */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="md:col-span-2">
+          <h2 className="font-bold flex items-center gap-2"><User className="h-4 w-4" /> Household Details</h2>
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-gray-50 border"><Mail className="h-4 w-4 text-gray-400" /> <span className="truncate">{profile.email}</span></div>
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-gray-50 border"><Phone className="h-4 w-4 text-gray-400" /> {profile.phone}</div>
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-gray-50 border sm:col-span-2"><MapPin className="h-4 w-4 text-gray-400" /> {profile.address || 'No address on file'}</div>
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-blue-50 border border-blue-100"><Home className="h-4 w-4 text-blue-600" /> {profile.household_size} members</div>
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-yellow-50 border border-yellow-100"><Zap className="h-4 w-4 text-yellow-600" /> Meter: {profile.meter_number}</div>
+          </div>
+        </div>
+        <div className="bg-gradient-to-br from-blue-600 to-emerald-600 text-white rounded-2xl p-5 flex flex-col justify-between">
+          <div><p className="text-blue-100 text-xs font-semibold uppercase">Energy Tips for Households</p><p className="font-bold mt-1">Save ~15% this month</p><p className="text-sm text-blue-100 mt-1">Run water heating at midday when solar is peak. Your Carbon Vault earns while you save.</p></div>
+          <Link href="/solar" className="mt-4 bg-white text-slate-900 px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1 hover:bg-slate-100 w-fit"><Sun className="h-3.5 w-3.5" /> Explore Solar Offers</Link>
+        </div>
+      </div>
+
       {isLowBalance && <LowBalanceAlert balance={currentBalanceKwh} onTopUp={() => setShowTopUpModal(true)} />}
+
+      {notifications.length > 0 && (
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+          <h2 className="font-semibold flex items-center gap-2 mb-2"><Bell className="h-4 w-4 text-blue-600" /> Recent Notifications • Email + In-App</h2>
+          <div className="flex gap-2 overflow-x-auto pb-2">
+            {notifications.slice(0, 4).map((n) => (
+              <div key={n.id} className={`min-w-[240px] p-3 rounded-xl border text-xs ${n.type === 'success' ? 'bg-green-50 border-green-200' : n.type === 'warning' ? 'bg-yellow-50 border-yellow-200' : 'bg-blue-50 border-blue-200'}`}>
+                <p className="font-bold">{n.title}</p><p className="text-gray-600 mt-1 line-clamp-2">{n.message}</p><p className="text-gray-400 mt-1">{new Date(n.created_at).toLocaleDateString()}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <LiveUsageCard title="Current Balance" value={`${currentBalanceKwh.toFixed(1)} kWh`} icon={<Zap className="h-5 w-5 text-yellow-500" />} />
@@ -102,10 +189,7 @@ export default function DashboardPage() {
         <CarbonSavingsCard kg={carbonSavedKg} />
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <div className="flex justify-between items-start">
-            <div>
-              <p className="text-gray-500 text-sm font-medium">Automated Payments</p>
-              <p className={`text-2xl font-bold mt-1 ${autoTopUpEnabled ? 'text-green-600' : 'text-gray-400'}`}>{autoTopUpEnabled ? 'Active' : 'Inactive'}</p>
-            </div>
+            <div><p className="text-gray-500 text-sm font-medium">Automated Payments</p><p className={`text-2xl font-bold mt-1 ${autoTopUpEnabled ? 'text-green-600' : 'text-gray-400'}`}>{autoTopUpEnabled ? 'Active' : 'Inactive'}</p></div>
             <div className="bg-gray-50 p-2 rounded-lg"><RefreshCw className={`h-5 w-5 ${autoTopUpEnabled ? 'text-green-500' : 'text-gray-300'}`} /></div>
           </div>
           <div className="mt-4 flex items-center justify-between">
@@ -117,13 +201,45 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Household-specific: Appliance breakdown + Bill history */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
+          <h2 className="font-semibold mb-4 flex items-center gap-2"><Home className="h-4 w-4" /> Appliance Breakdown (Today)</h2>
+          <div className="space-y-3">
+            {applianceData.map((a) => (
+              <div key={a.label} className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border">
+                <div className="flex items-center gap-2"><a.icon className="h-4 w-4 text-gray-600" /> <span className="text-sm font-medium">{a.label}</span></div>
+                <span className="text-sm font-bold">{a.kwh} kWh</span>
+              </div>
+            ))}
+            <p className="text-xs text-gray-500">Estimates from smart meter disaggregation. Helps households cut waste.</p>
+          </div>
+        </div>
         <div className="lg:col-span-2 bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
-          <h2 className="text-lg font-semibold mb-4">Spending & Consumption Trends</h2>
+          <h2 className="font-semibold mb-4">Spending & Consumption Trends</h2>
           <SpendingTrendsChart />
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
-          <h2 className="text-lg font-semibold mb-4">Carbon Credits Minted</h2>
+          <h2 className="font-semibold mb-4 flex items-center gap-2"><Calendar className="h-4 w-4" /> Bill History</h2>
+          <div className="space-y-2 text-sm">
+            {[
+              { m: 'August 2026', kwh: 128, cost: '$24.50', status: 'Paid' },
+              { m: 'July 2026', kwh: 142, cost: '$27.10', status: 'Paid' },
+              { m: 'June 2026', kwh: 118, cost: '$22.30', status: 'Paid' },
+            ].map((b) => (
+              <div key={b.m} className="flex justify-between p-3 rounded-xl border hover:bg-gray-50">
+                <div><p className="font-medium">{b.m}</p><p className="text-xs text-gray-500">{b.kwh} kWh</p></div>
+                <div className="text-right"><p className="font-bold">{b.cost}</p><span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">{b.status}</span></div>
+              </div>
+            ))}
+            <button className="w-full mt-2 text-xs text-blue-600 hover:underline flex items-center justify-center gap-1"><FileText className="h-3 w-3" /> Download Statements</button>
+          </div>
+        </div>
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
+          <h2 className="font-semibold mb-4">Carbon Credits Minted</h2>
           <div className="flex flex-col items-center justify-center h-64 bg-gradient-to-br from-emerald-50 to-green-100 rounded-lg p-4">
             <Leaf className="h-12 w-12 sm:h-16 sm:w-16 text-green-600 mb-4" />
             <p className="text-3xl sm:text-4xl font-bold text-gray-900">{carbonSavedKg} kg</p>
@@ -132,10 +248,19 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
+          <h2 className="font-semibold mb-4 flex items-center gap-2"><HelpCircle className="h-4 w-4" /> Household Help</h2>
+          <div className="space-y-2">
+            <Link href="/care" className="flex items-center justify-between p-3 rounded-xl border hover:bg-gray-50 text-sm"><span className="flex items-center gap-2"><Wrench className="h-4 w-4" /> Request Technician</span> <span className="text-blue-600">→</span></Link>
+            <Link href="/utility" className="flex items-center justify-between p-3 rounded-xl border hover:bg-gray-50 text-sm"><span className="flex items-center gap-2"><Zap className="h-4 w-4" /> Buy Tokens</span> <span className="text-blue-600">→</span></Link>
+            <Link href="/solar" className="flex items-center justify-between p-3 rounded-xl border hover:bg-gray-50 text-sm"><span className="flex items-center gap-2"><Sun className="h-4 w-4" /> Solar Offers</span> <span className="text-blue-600">→</span></Link>
+            <p className="text-xs text-gray-500 mt-2">Need help? Email updates are sent automatically. Check your inbox & bell.</p>
+          </div>
+        </div>
       </div>
 
       <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
-        <h2 className="text-lg font-semibold mb-4">Tamper-Proof Audit Trail</h2>
+        <h2 className="font-semibold mb-4">Tamper-Proof Audit Trail</h2>
         <TransactionAuditTable />
       </div>
 
@@ -143,18 +268,33 @@ export default function DashboardPage() {
         <Modal isOpen={showTopUpModal} onClose={() => !isProcessing && setShowTopUpModal(false)} title="Top Up Energy">
           <p className="text-gray-600 mb-4">Select your preferred payment method to add 20 kWh to your meter.</p>
           <div className="space-y-3">
-            <button onClick={() => handleTopUp('M-Pesa')} disabled={isProcessing} className="w-full bg-green-600 text-white py-3 rounded-xl font-medium hover:bg-green-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+            <button onClick={() => handleTopUp('M-Pesa')} disabled={isProcessing} className="w-full bg-green-600 text-white py-3 rounded-xl font-medium hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2">
               {isProcessing ? 'Processing...' : 'Pay via M-Pesa (Real API)'}
             </button>
-            <button onClick={() => handleTopUp('USSD')} disabled={isProcessing} className="w-full bg-slate-800 text-white py-3 rounded-xl font-medium hover:bg-slate-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+            <button onClick={() => handleTopUp('USSD')} disabled={isProcessing} className="w-full bg-slate-800 text-white py-3 rounded-xl font-medium hover:bg-slate-700 disabled:opacity-50 flex items-center justify-center gap-2">
               {isProcessing ? 'Processing...' : 'Initiate USSD (Feature Phones)'} <Smartphone className="h-4 w-4" />
             </button>
-            <button onClick={() => handleTopUp('USDC')} disabled={isProcessing} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+            <button onClick={() => handleTopUp('USDC')} disabled={isProcessing} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-2">
               {isProcessing ? 'Waiting for Wallet...' : 'Pay via Smart Contract'}
             </button>
           </div>
         </Modal>
       )}
+
+      {showEditModal && (
+        <Modal isOpen={showEditModal} onClose={() => setShowEditModal(false)} title="Edit Household Profile">
+          <div className="space-y-3">
+            <input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Name" className="w-full rounded-xl border p-3 text-sm" />
+            <input value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} placeholder="Email" className="w-full rounded-xl border p-3 text-sm" />
+            <input value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} placeholder="Phone" className="w-full rounded-xl border p-3 text-sm" />
+            <input value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} placeholder="Address" className="w-full rounded-xl border p-3 text-sm" />
+            <input value={editForm.meter_number} onChange={(e) => setEditForm({ ...editForm, meter_number: e.target.value })} placeholder="Meter" className="w-full rounded-xl border p-3 text-sm" />
+            <input type="number" value={editForm.household_size} onChange={(e) => setEditForm({ ...editForm, household_size: Number(e.target.value) })} placeholder="Size" className="w-full rounded-xl border p-3 text-sm" />
+            <button onClick={handleUpdate} className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700">Save & Notify via Email</button>
+          </div>
+        </Modal>
+      )}
+
       <Toast message={toast.message} type={toast.type} isVisible={toast.isVisible} onClose={() => setToast(prev => ({...prev, isVisible: false}))} />
     </div>
   );

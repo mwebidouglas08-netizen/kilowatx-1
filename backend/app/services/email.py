@@ -223,5 +223,55 @@ class EmailService:
         """
         return self._send_email(to_email, subject, html)
 
+    def send_household_welcome(self, to_email: str, name: str) -> bool:
+        cfg = self._get_settings()
+        frontend_url = cfg["frontend_url"]
+        subject = "Welcome to KilowattX — Your Personal Home is Ready!"
+        html = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: linear-gradient(135deg, #2563eb, #0ea5e9); padding: 30px; border-radius: 12px 12px 0 0; text-align: center;">
+                <h1 style="color: white; margin: 0; font-size: 24px;">KilowattX</h1>
+                <p style="color: #dbeafe; margin: 8px 0 0;">Your Personal Home</p>
+            </div>
+            <div style="background: #f8fafc; padding: 30px; border: 1px solid #e2e8f0; border-top: none;">
+                <h2 style="color: #1e293b; margin-top: 0;">Welcome, {name}!</h2>
+                <p style="color: #475569; line-height: 1.6;">Your household account is live. Track energy, bills & carbon from your personal dashboard.</p>
+                <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 16px 0;">
+                    <p style="color: #0f172a; font-weight: bold; margin: 0;">What you can do now</p>
+                    <ul style="color: #475569; margin: 8px 0 0; padding-left: 18px;">
+                        <li>Live usage & meter balance</li>
+                        <li>Bill history & spending trends</li>
+                        <li>Carbon savings & appliance breakdown</li>
+                        <li>Request technician, buy tokens, get help</li>
+                    </ul>
+                </div>
+                <p style="color: #475569; line-height: 1.6;">You’ll receive email updates on low balance, job updates & carbon milestones automatically.</p>
+                <div style="text-align: center; margin: 24px 0;">
+                    <a href="{frontend_url}/dashboard" style="background: #2563eb; color: white; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: bold;">Open My Home</a>
+                </div>
+            </div>
+            <div style="text-align: center; padding: 16px; color: #94a3b8; font-size: 12px;">KilowattX — Decentralizing energy</div>
+        </div>
+        """
+        return self._send_email(to_email, subject, html)
+
+    def send_household_update(self, to_email: str, name: str) -> bool:
+        cfg = self._get_settings()
+        frontend_url = cfg["frontend_url"]
+        subject = "KilowattX — Your Household Profile Was Updated"
+        html = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: #0f172a; padding: 24px; border-radius: 12px 12px 0 0; text-align: center;">
+                <h1 style="color: white; margin: 0; font-size: 20px;">KilowattX</h1>
+            </div>
+            <div style="background: #f8fafc; padding: 24px; border: 1px solid #e2e8f0; border-top: none;">
+                <p style="color: #475569;">Hi {name},</p>
+                <p style="color: #475569;">Your household profile was updated successfully. If you didn’t make this change, please contact support.</p>
+                <div style="text-align: center; margin: 20px 0;"><a href="{frontend_url}/dashboard" style="background: #0f172a; color: white; padding: 10px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;">View Dashboard</a></div>
+            </div>
+        </div>
+        """
+        return self._send_email(to_email, subject, html)
+
 
 email_service = EmailService()

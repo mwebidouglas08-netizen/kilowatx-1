@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Sun, Shield, Globe, Package, Wrench, ChevronRight, Star, CheckCircle2 } from 'lucide-react';
+import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Sun, Shield, Globe, Package, Wrench, ChevronRight, Star, CheckCircle2, Home } from 'lucide-react';
 
 export default function Home() {
   return (
@@ -45,7 +45,11 @@ export default function Home() {
             <Link href="/solar" className="glass-dark text-white px-8 py-4 rounded-xl font-bold hover:bg-white/20 transition-all duration-300 flex items-center justify-center gap-2">
               <Sun className="h-5 w-5" /> Explore Solar Hub
             </Link>
+            <Link href="/care/technician/signup" className="bg-yellow-500 text-slate-900 px-8 py-4 rounded-xl font-bold hover:bg-yellow-400 transition-all duration-300 shadow-2xl shadow-yellow-500/30 flex items-center justify-center gap-2">
+              <Wrench className="h-5 w-5" /> Become a Technician
+            </Link>
           </div>
+          <p className="text-slate-300 text-xs mt-3 animate-fade-in-up-delay-3">Households: create your personal home • Technicians: onboard via KYC & start earning</p>
 
           <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto animate-fade-in-up-delay-3">
             {[
@@ -163,6 +167,47 @@ export default function Home() {
               </div>
             </Link>
           ))}
+        </div>
+      </section>
+
+      {/* ============ DUAL PORTALS ============ */}
+      <section className="max-w-7xl mx-auto px-4 w-full pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="relative rounded-3xl overflow-hidden bg-slate-900 text-white p-8 flex flex-col justify-between min-h-[380px]">
+            <Image src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1200" alt="Household dashboard" fill className="object-cover opacity-20" />
+            <div className="relative z-10">
+              <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-3 py-1 rounded-full text-xs font-bold mb-4"><Home className="h-3 w-3" /> FOR HOUSEHOLDS</div>
+              <h3 className="text-3xl font-extrabold mb-3">Your Personal Home</h3>
+              <p className="text-slate-300 leading-relaxed">Create an account, track live energy use, bills, carbon savings, meter health, and get email updates on every milestone.</p>
+              <ul className="mt-4 space-y-2 text-sm text-slate-200">
+                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-400 mt-0.5" /> Personal details & meter overview</li>
+                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-400 mt-0.5" /> Live usage, spending trends & audit trail</li>
+                <li className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-400 mt-0.5" /> Auto top-up, alerts & support</li>
+              </ul>
+            </div>
+            <div className="relative z-10 mt-6 flex gap-3">
+              <Link href="/dashboard" className="bg-white text-slate-900 px-6 py-3 rounded-xl font-bold hover:bg-slate-100 flex items-center gap-2">Open My Home <ArrowRight className="h-4 w-4" /></Link>
+              <span className="text-xs text-slate-400 self-center">Free • Email welcome on sign-up</span>
+            </div>
+          </div>
+
+          <div className="relative rounded-3xl overflow-hidden bg-yellow-500 text-slate-900 p-8 flex flex-col justify-between min-h-[380px]">
+            <Image src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&q=80&w=1200" alt="Technician at work" fill className="object-cover opacity-10" />
+            <div className="relative z-10">
+              <div className="inline-flex items-center gap-2 bg-slate-900 text-white px-3 py-1 rounded-full text-xs font-bold mb-4"><Wrench className="h-3 w-3" /> FOR TECHNICIANS</div>
+              <h3 className="text-3xl font-extrabold mb-3">Technician Portal</h3>
+              <p className="text-slate-800 leading-relaxed">Onboard with KYC (ID required), get verified in 24-48h, access jobs, quote, complete work & get paid via M-Pesa.</p>
+              <ul className="mt-4 space-y-2 text-sm text-slate-800">
+                <li className="flex gap-2"><Shield className="h-4 w-4 mt-0.5" /> KYC compulsory • admin reviewed</li>
+                <li className="flex gap-2"><Wrench className="h-4 w-4 mt-0.5" /> Job board locked until verified</li>
+                <li className="flex gap-2"><Globe className="h-4 w-4 mt-0.5" /> Email on every status update</li>
+              </ul>
+            </div>
+            <div className="relative z-10 mt-6 flex gap-3 flex-wrap">
+              <Link href="/care/technician/signup" className="bg-slate-900 text-white px-6 py-3 rounded-xl font-bold hover:bg-slate-800 flex items-center gap-2"><Users className="h-4 w-4" /> Create Technician Account</Link>
+              <Link href="/care/technician" className="bg-white text-slate-900 px-6 py-3 rounded-xl font-bold hover:bg-slate-100">Go to Portal</Link>
+            </div>
+          </div>
         </div>
       </section>
 

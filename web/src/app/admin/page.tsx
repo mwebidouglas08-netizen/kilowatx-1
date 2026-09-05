@@ -3,11 +3,12 @@ import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Shield, Users, CheckCircle, XCircle, FileText, LogOut, AlertTriangle, Search, Trash2, Mail, Star, MapPin, Phone, Globe,
-  Briefcase, Wrench, DollarSign, Activity, Sun, Plus, Edit3, Eye, Ban, Send, Image as ImageIcon, Building2, Settings, Bell, TrendingUp, Clock, Filter, RefreshCw, UserPlus, Zap, Award
+  Briefcase, Wrench, DollarSign, Activity, Sun, Plus, Edit3, Eye, Ban, Send, Image as ImageIcon, Building2, Settings, Bell, TrendingUp, Clock, Filter, RefreshCw, UserPlus, Zap, Award, Home
 } from 'lucide-react';
 import { isAuthenticated, logout } from '@/lib/adminAuth';
 import { careStore, useRealtimeApplications, useRealtimeRequests, useRealtimeTechnicians, type TechnicianApplication, type Technician, type ServiceRequest } from '@/lib/careStore';
 import { solarCompanyStore, useSolarCompanies } from '@/lib/solarCompanyStore';
+import { householdStore } from '@/lib/householdStore';
 import type { SolarPartner } from '@/lib/solarPartners';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
@@ -23,6 +24,8 @@ export default function AdminDashboard() {
   const { requests } = useRealtimeRequests();
   const technicians = useRealtimeTechnicians();
   const solarCompanies = useSolarCompanies();
+  const [households, setHouseholds] = useState<any[]>([]);
+  useEffect(() => { householdStore.getAll().then(setHouseholds); }, [tab]);
 
   const [tab, setTab] = useState<Tab>('overview');
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
@@ -225,7 +228,7 @@ export default function AdminDashboard() {
 
         {tab === 'overview' && (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
                 <div className="flex justify-between items-start"><div><p className="text-xs text-gray-500 uppercase font-semibold">Pending Reviews</p><p className="text-3xl font-bold mt-1">{pendingApps.length}</p><p className="text-xs text-yellow-600 mt-1">Needs action</p></div><div className="bg-yellow-100 p-2.5 rounded-xl"><AlertTriangle className="h-5 w-5 text-yellow-600" /></div></div>
               </div>
@@ -233,7 +236,10 @@ export default function AdminDashboard() {
                 <div className="flex justify-between items-start"><div><p className="text-xs text-gray-500 uppercase font-semibold">Active Technicians</p><p className="text-3xl font-bold mt-1">{technicians.length}</p><p className="text-xs text-green-600 mt-1">{approvedApps.length} approved total</p></div><div className="bg-green-100 p-2.5 rounded-xl"><CheckCircle className="h-5 w-5 text-green-600" /></div></div>
               </div>
               <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-                <div className="flex justify-between items-start"><div><p className="text-xs text-gray-500 uppercase font-semibold">Platform Users</p><p className="text-3xl font-bold mt-1">{uniqueUsers.length}</p><p className="text-xs text-blue-600 mt-1">{requests.length} service jobs</p></div><div className="bg-blue-100 p-2.5 rounded-xl"><Users className="h-5 w-5 text-blue-600" /></div></div>
+                <div className="flex justify-between items-start"><div><p className="text-xs text-gray-500 uppercase font-semibold">Households</p><p className="text-3xl font-bold mt-1">{households.length}</p><p className="text-xs text-blue-600 mt-1">Personal dashboards</p></div><div className="bg-blue-100 p-2.5 rounded-xl"><Home className="h-5 w-5 text-blue-600" /></div></div>
+              </div>
+              <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                <div className="flex justify-between items-start"><div><p className="text-xs text-gray-500 uppercase font-semibold">Service Users</p><p className="text-3xl font-bold mt-1">{uniqueUsers.length}</p><p className="text-xs text-blue-600 mt-1">{requests.length} jobs</p></div><div className="bg-sky-100 p-2.5 rounded-xl"><Users className="h-5 w-5 text-sky-600" /></div></div>
               </div>
               <div className="bg-slate-900 text-white p-5 rounded-2xl shadow-sm">
                 <div className="flex justify-between items-start"><div><p className="text-xs text-slate-400 uppercase font-semibold">Est. Revenue (15%)</p><p className="text-3xl font-bold mt-1">${revenueEstimate.toFixed(2)}</p><p className="text-xs text-emerald-400 mt-1">From approved jobs</p></div><div className="bg-white/10 p-2.5 rounded-xl"><DollarSign className="h-5 w-5 text-white" /></div></div>
@@ -381,11 +387,35 @@ export default function AdminDashboard() {
         )}
 
         {tab === 'users' && (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <div className="p-6 border-b border-gray-100">
-              <h2 className="font-bold flex items-center gap-2"><Users className="h-4 w-4" /> Platform Users ({filteredUsers.length})</h2>
-              <p className="text-xs text-gray-500 mt-1">Derived from service requests • user_id + name</p>
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <div className="p-6 border-b border-gray-100 flex justify-between">
+                <h2 className="font-bold flex items-center gap-2"><Home className="h-4 w-4" /> Households ({households.length})</h2>
+                <span className="text-xs text-gray-500">Personal dashboards • email on create/update</span>
+              </div>
+              {households.length === 0 ? <div className="p-8 text-center text-sm text-gray-500">No households yet. User creates account at /dashboard.</div> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-gray-50 text-xs text-gray-500"><tr><th className="text-left p-3">Household</th><th className="text-left p-3">Contact</th><th className="text-left p-3">Meter / Size</th><th className="text-right p-3">Actions</th></tr></thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {households.filter(h => !search || `${h.name} ${h.email} ${h.phone}`.toLowerCase().includes(search.toLowerCase())).map((h: any) => (
+                        <tr key={h.id} className="hover:bg-gray-50">
+                          <td className="p-3"><p className="font-semibold">{h.name}</p><p className="text-xs text-gray-500">{h.address || '—'}</p></td>
+                          <td className="p-3 text-xs"><p>{h.email}</p><p className="text-gray-500">{h.phone}</p></td>
+                          <td className="p-3 text-xs"><p className="font-mono">{h.meter_number}</p><p className="text-gray-500">{h.household_size} members</p></td>
+                          <td className="p-3"><div className="flex justify-end gap-1"><button onClick={() => setContactModal({ email: h.email, name: h.name })} className="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100"><Mail className="h-3.5 w-3.5" /></button><button onClick={async () => { if (confirm(`Remove household ${h.name}?`)) { await householdStore.deleteProfile(h.id); setHouseholds(await householdStore.getAll()); } }} className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100"><Trash2 className="h-3.5 w-3.5" /></button></div></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <div className="p-6 border-b border-gray-100">
+                <h2 className="font-bold flex items-center gap-2"><Users className="h-4 w-4" /> Service Request Users ({filteredUsers.length})</h2>
+                <p className="text-xs text-gray-500 mt-1">Derived from service requests • user_id + name</p>
+              </div>
             {filteredUsers.length === 0 ? <div className="p-12 text-center text-gray-500 text-sm">No users yet. Users appear after they request a service.</div> : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -410,6 +440,7 @@ export default function AdminDashboard() {
                 </table>
               </div>
             )}
+          </div>
           </div>
         )}
 
