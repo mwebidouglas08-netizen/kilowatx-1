@@ -112,10 +112,29 @@ async def approve_and_release(request_id: int, db: AsyncSession = Depends(get_db
     
     return {"success": True, "message": "Payment released to technician. 15% platform fee deducted."}
 
+@router.get("/email/status")
+async def email_status():
+    """Diagnostic: check if SMTP is configured (no secrets exposed)."""
+    import os
+    return {
+        "smtp_host": os.getenv("SMTP_HOST", "")[:30],
+        "smtp_host_set": bool(os.getenv("SMTP_HOST", "")),
+        "smtp_port": os.getenv("SMTP_PORT", "587"),
+        "smtp_user_set": bool(os.getenv("SMTP_USER", "")),
+        "smtp_user": (os.getenv("SMTP_USER", "")[:3] + "***") if os.getenv("SMTP_USER") else "",
+        "email_from": os.getenv("EMAIL_FROM", "noreply@kilowattx.com"),
+        "frontend_url": os.getenv("FRONTEND_URL", ""),
+    }
+
 @router.post("/email/notify")
 async def send_email_notification(notification: EmailNotification):
     """Send email notification for various events."""
     try:
+        import os
+        # Early check: give clear reason if SMTP not configured
+        if not os.getenv("SMTP_HOST") or not os.getenv("SMTP_USER"):
+            return {"success": True, "email_sent": False, "reason": "SMTP not configured on server. Set SMTP_HOST, SMTP_USER, SMTP_PASS, EMAIL_FROM on Render."}
+
         if notification.type == "application_received":
             success = email_service.send_application_received(
                 notification.to_email, notification.name
@@ -150,9 +169,11 @@ async def send_email_notification(notification: EmailNotification):
         else:
             raise HTTPException(status_code=400, detail=f"Unknown notification type: {notification.type}")
 
-        return {"success": True, "email_sent": success}
+        if not success:
+            return {"success": True, "email_sent": False, "reason": "SMTP send failed. Check Render logs for [EMAIL FAILED] and verify SMTP_HOST/PORT/USER/PASS. For Gmail use App Password, port 587."}
+        return {"success": True, "email_sent": True}
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Email notification failed")
-        return {"success": False, "email_sent": False, "error": "Email notification failed"}
+        logger.error(f"Email notification failed: {e}", exc_info=True)
+        return {"success": False, "email_sent": False, "error": str(e)}

@@ -3,11 +3,12 @@ export const METER_MANAGER_ADDRESS = process.env.NEXT_PUBLIC_METER_MANAGER_ADDRE
 export const NFT_CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_NFT_CONTRACT_ADDRESS as `0x${string}` | undefined;
 export const DAO_CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_DAO_CONTRACT_ADDRESS as `0x${string}` | undefined;
 
-const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-if (!apiBaseUrl && typeof window !== 'undefined') {
-  console.warn('NEXT_PUBLIC_API_BASE_URL is not set. API calls will fail.');
+const _rawApiBase = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim().replace(/\/$/, '');
+const apiBaseUrl = !_rawApiBase || _rawApiBase.includes('kilowattx-backend') ? 'https://kilowatx-1.onrender.com' : _rawApiBase;
+if (!process.env.NEXT_PUBLIC_API_BASE_URL && typeof window !== 'undefined') {
+  console.warn('NEXT_PUBLIC_API_BASE_URL is not set. Using fallback:', apiBaseUrl);
 }
-export const API_BASE_URL = apiBaseUrl || '';
+export const API_BASE_URL = apiBaseUrl;
 export const API_V1 = '/api/v1';
 
 export const energyTokenAbi = [

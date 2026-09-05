@@ -69,10 +69,11 @@ export interface Notification {
 
 const CURRENT_TECH_KEY = 'kilowattx_current_tech_id';
 const CURRENT_USER_KEY = 'kilowattx_current_user_id';
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://kilowatx-1.onrender.com';
+const _rawBase = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim().replace(/\/$/, '');
+const API_BASE = !_rawBase || _rawBase.includes('kilowattx-backend') ? 'https://kilowatx-1.onrender.com' : _rawBase;
 
 function fireAndForgetEmail(body: Record<string, any>) {
-  const base = API_BASE || 'https://kilowatx-1.onrender.com';
+  const base = API_BASE;
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);
@@ -81,7 +82,19 @@ function fireAndForgetEmail(body: Record<string, any>) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal: ctrl.signal,
-    }).catch((e) => console.warn('Email notify failed (non-critical):', e?.message)).finally(() => clearTimeout(t));
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const txt = await res.text().catch(() => '');
+          console.warn('Email notify HTTP', res.status, txt.slice(0, 200));
+        } else {
+          const j = await res.json().catch(() => ({}));
+          if (j.email_sent === false) console.warn('Email not sent:', j.reason || j.detail || JSON.stringify(j).slice(0, 300));
+          else console.log('Email queued:', j);
+        }
+      })
+      .catch((e) => console.warn('Email notify failed (non-critical):', e?.message))
+      .finally(() => clearTimeout(t));
   } catch {}
 }
 
