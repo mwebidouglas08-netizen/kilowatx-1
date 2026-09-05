@@ -1,22 +1,31 @@
 'use client';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { User, FileText, AlertTriangle } from 'lucide-react';
+import { User, FileText, AlertTriangle, Upload } from 'lucide-react';
 import { careStore } from '@/lib/careStore';
 import { Toast } from '@/components/ui/Toast';
 
 export default function TechnicianSignupPage() {
   const router = useRouter();
+  const idFileRef = useRef<HTMLInputElement>(null);
+  const certFileRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     name: '', email: '', phone: '', specialty: 'Inverter Repair', mpesa_number: '',
-    id_document_name: '', cert_document_name: ''
   });
+  const [idFile, setIdFile] = useState<File | null>(null);
+  const [certFile, setCertFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+
+    if (!idFile) {
+      setToast({ isVisible: true, message: 'National ID / Passport is required. Please upload your ID document.', type: 'error' });
+      setLoading(false);
+      return;
+    }
 
     try {
       await careStore.submitApplication({
@@ -25,16 +34,16 @@ export default function TechnicianSignupPage() {
         phone: formData.phone,
         specialty: formData.specialty,
         mpesa_number: formData.mpesa_number,
-        id_document_name: formData.id_document_name || 'national_id.jpg',
-        cert_document_name: formData.cert_document_name || 'certification.pdf',
+        id_document_name: idFile.name,
+        cert_document_name: certFile ? certFile.name : '',
       });
 
-      setToast({ isVisible: true, message: '✅ Application submitted! You will be notified once reviewed.', type: 'success' });
-      setTimeout(() => router.push('/care/technician'), 1500);
+      setToast({ isVisible: true, message: 'Application submitted! Redirecting to your dashboard...', type: 'success' });
+      setTimeout(() => router.push('/care/technician/dashboard'), 1500);
     } catch (error: any) {
       const msg = error?.message?.includes('RLS') || error?.message?.includes('Permission denied')
-        ? '❌ Database permission error. Please run the SQL migration in Supabase Dashboard first.'
-        : `❌ Error: ${error?.message || 'Unknown error. Please try again.'}`;
+        ? 'Database permission error. Please run the SQL migration in Supabase Dashboard first.'
+        : `Error: ${error?.message || 'Unknown error. Please try again.'}`;
       setToast({ isVisible: true, message: msg, type: 'error' });
     } finally {
       setLoading(false);
@@ -88,17 +97,48 @@ export default function TechnicianSignupPage() {
 
           <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
             <h3 className="text-sm font-semibold text-blue-900 mb-3 flex items-center gap-2">
-              <FileText className="h-4 w-4" /> KYC Document Upload (Simulated)
+              <FileText className="h-4 w-4" /> KYC Document Upload (Required)
             </h3>
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-blue-800 mb-1">National ID / Passport *</label>
-                <input type="file" accept="image/*,.pdf" onChange={(e) => setFormData({...formData, id_document_name: e.target.files?.[0]?.name || ''})} className="block w-full text-sm text-blue-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200" />
+                <label className="block text-xs font-medium text-blue-800 mb-1">
+                  National ID / Passport <span className="text-red-500">*</span>
+                </label>
+                <input
+                  ref={idFileRef}
+                  type="file"
+                  accept="image/*,.pdf"
+                  required
+                  onChange={(e) => setIdFile(e.target.files?.[0] || null)}
+                  className="block w-full text-sm text-blue-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200"
+                />
+                {idFile && (
+                  <p className="text-xs text-green-700 mt-1 flex items-center gap-1">
+                    <Upload className="h-3 w-3" /> {idFile.name}
+                  </p>
+                )}
               </div>
               <div>
-                <label className="block text-xs font-medium text-blue-800 mb-1">Relevant Certifications</label>
-                <input type="file" accept="image/*,.pdf" onChange={(e) => setFormData({...formData, cert_document_name: e.target.files?.[0]?.name || ''})} className="block w-full text-sm text-blue-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200" />
+                <label className="block text-xs font-medium text-blue-800 mb-1">
+                  Relevant Certifications <span className="text-gray-400">(Optional)</span>
+                </label>
+                <input
+                  ref={certFileRef}
+                  type="file"
+                  accept="image/*,.pdf"
+                  onChange={(e) => setCertFile(e.target.files?.[0] || null)}
+                  className="block w-full text-sm text-blue-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200"
+                />
+                {certFile && (
+                  <p className="text-xs text-green-700 mt-1 flex items-center gap-1">
+                    <Upload className="h-3 w-3" /> {certFile.name}
+                  </p>
+                )}
               </div>
+            </div>
+            <div className="mt-3 flex items-start gap-2 bg-yellow-50 border border-yellow-100 rounded-lg p-2.5">
+              <AlertTriangle className="h-3.5 w-3.5 text-yellow-600 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-yellow-700">Your National ID is required for KYC verification. Without it, your application will be rejected.</p>
             </div>
           </div>
 

@@ -5,6 +5,7 @@ from app.database import get_db
 from app.models.care import ServiceRequest, RequestStatus
 from app.models.user import User
 from app.services.mpesa import mpesa_service
+from app.services.email import email_service
 from pydantic import BaseModel
 from typing import Optional
 import logging
@@ -22,6 +23,16 @@ class CareRequestCreate(BaseModel):
 class QuoteSubmit(BaseModel):
     technician_id: int
     quoted_price: float
+
+class EmailNotification(BaseModel):
+    to_email: str
+    name: str
+    type: str
+    reason: Optional[str] = None
+    job_type: Optional[str] = None
+    customer_name: Optional[str] = None
+    tech_name: Optional[str] = None
+    amount: Optional[float] = None
 
 @router.post("/request")
 async def create_care_request(request: CareRequestCreate, db: AsyncSession = Depends(get_db)):
@@ -98,3 +109,43 @@ async def approve_and_release(request_id: int, db: AsyncSession = Depends(get_db
             logger.error(f"Technician payment failed")
     
     return {"success": True, "message": "Payment released to technician. 15% platform fee deducted."}
+
+@router.post("/email/notify")
+async def send_email_notification(notification: EmailNotification):
+    """Send email notification for various events."""
+    try:
+        if notification.type == "application_received":
+            success = email_service.send_application_received(
+                notification.to_email, notification.name
+            )
+        elif notification.type == "application_approved":
+            success = email_service.send_application_approved(
+                notification.to_email, notification.name
+            )
+        elif notification.type == "application_rejected":
+            if not notification.reason:
+                raise HTTPException(status_code=400, detail="Reason required for rejection email")
+            success = email_service.send_application_rejected(
+                notification.to_email, notification.name, notification.reason
+            )
+        elif notification.type == "job_assigned":
+            if not notification.job_type or not notification.customer_name:
+                raise HTTPException(status_code=400, detail="Job type and customer name required")
+            success = email_service.send_job_assigned(
+                notification.to_email, notification.name, notification.job_type, notification.customer_name
+            )
+        elif notification.type == "job_completed":
+            if not notification.job_type or not notification.tech_name or not notification.amount:
+                raise HTTPException(status_code=400, detail="Job type, tech name, and amount required")
+            success = email_service.send_job_completed(
+                notification.to_email, notification.name, notification.job_type, notification.tech_name, notification.amount
+            )
+        else:
+            raise HTTPException(status_code=400, detail=f"Unknown notification type: {notification.type}")
+
+        return {"success": True, "email_sent": success}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Email notification failed")
+        return {"success": False, "email_sent": False, "error": "Email notification failed"}

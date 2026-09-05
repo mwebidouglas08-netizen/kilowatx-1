@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Wrench, DollarSign, Star, Briefcase, CheckCircle, Upload, Camera, ArrowRight, AlertTriangle, XCircle, UserPlus, LogOut, Bell, X } from 'lucide-react';
+import { Wrench, DollarSign, Star, Briefcase, CheckCircle, Upload, Camera, ArrowRight, AlertTriangle, XCircle, UserPlus, LogOut, Bell, X, Lock } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import { careStore, useCareStore, useTechnicianStatus, useTechnicianNotifications, ServiceRequest, Technician, Notification } from '@/lib/careStore';
@@ -13,36 +13,24 @@ function NotificationBell({ notifications, onMarkRead }: { notifications: Notifi
 
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={() => setShowPanel(!showPanel)}
-        className="relative p-2 text-gray-500 hover:text-gray-700 transition"
-      >
+      <button type="button" onClick={() => setShowPanel(!showPanel)} className="relative p-2 text-gray-500 hover:text-gray-700 transition">
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
-            {unreadCount}
-          </span>
+          <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">{unreadCount}</span>
         )}
       </button>
       {showPanel && (
         <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 z-50 max-h-96 overflow-y-auto">
           <div className="p-3 border-b border-gray-100 flex justify-between items-center">
             <h3 className="font-bold text-gray-900 text-sm">Notifications</h3>
-            <button type="button" onClick={() => setShowPanel(false)} className="text-gray-400 hover:text-gray-600">
-              <X className="h-4 w-4" />
-            </button>
+            <button type="button" onClick={() => setShowPanel(false)} className="text-gray-400 hover:text-gray-600"><X className="h-4 w-4" /></button>
           </div>
           {notifications.length === 0 ? (
             <div className="p-6 text-center text-gray-500 text-sm">No notifications yet</div>
           ) : (
             <div className="divide-y divide-gray-50">
               {notifications.map((notif) => (
-                <div
-                  key={notif.id}
-                  className={`p-3 hover:bg-gray-50 transition cursor-pointer ${!notif.read ? 'bg-blue-50/50' : ''}`}
-                  onClick={() => { if (!notif.read) onMarkRead(notif.id); }}
-                >
+                <div key={notif.id} className={`p-3 hover:bg-gray-50 transition cursor-pointer ${!notif.read ? 'bg-blue-50/50' : ''}`} onClick={() => { if (!notif.read) onMarkRead(notif.id); }}>
                   <div className="flex items-start gap-2">
                     <div className={`mt-0.5 w-2 h-2 rounded-full flex-shrink-0 ${!notif.read ? 'bg-blue-500' : 'bg-gray-300'}`} />
                     <div>
@@ -104,10 +92,7 @@ export default function TechnicianPortal() {
             Access job postings, manage your earnings, and grow your solar maintenance business.
             All technicians must complete KYC verification before accessing the platform.
           </p>
-          <Link
-            href="/care/technician/signup"
-            className="inline-flex items-center justify-center gap-2 w-full bg-blue-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-700 transition"
-          >
+          <Link href="/care/technician/signup" className="inline-flex items-center justify-center gap-2 w-full bg-blue-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-700 transition">
             <UserPlus className="h-5 w-5" /> Create Technician Account
           </Link>
         </div>
@@ -115,81 +100,14 @@ export default function TechnicianPortal() {
     );
   }
 
-  if (currentTech.status === 'pending') {
+  // REDIRECT: Pending or rejected technicians go to dashboard
+  if (currentTech.status === 'pending' || currentTech.status === 'rejected') {
+    router.push('/care/technician/dashboard');
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-md w-full text-center">
-          <div className="mx-auto h-16 w-16 bg-yellow-100 rounded-full flex items-center justify-center mb-4">
-            <AlertTriangle className="h-8 w-8 text-yellow-600" />
-          </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Application Under Review</h2>
-          <p className="text-gray-600 mb-6">
-            Thank you for applying, {currentTech.name}. Our admin team is currently reviewing your KYC documents and certifications. This usually takes 24-48 hours.
-          </p>
-          <div className="bg-gray-50 rounded-xl p-4 mb-6 text-left text-sm text-gray-600">
-            <p><strong>Submitted Specialty:</strong> {currentTech.specialty}</p>
-            <p><strong>Status:</strong> <span className="text-yellow-600 font-semibold">Pending Admin Approval</span></p>
-          </div>
-          {notifications.length > 0 && (
-            <div className="mb-6 space-y-2">
-              {notifications.slice(0, 2).map((notif) => (
-                <div key={notif.id} className={`p-3 rounded-xl text-left text-sm ${notif.type === 'success' ? 'bg-green-50 border border-green-100' : notif.type === 'warning' ? 'bg-yellow-50 border border-yellow-100' : 'bg-blue-50 border border-blue-100'}`}>
-                  <p className="font-semibold text-gray-900">{notif.title}</p>
-                  <p className="text-gray-600">{notif.message}</p>
-                </div>
-              ))}
-            </div>
-          )}
-          <div className="flex flex-col gap-3">
-            <Link href="/care/technician/signup" className="text-blue-600 font-medium hover:underline text-sm">Edit Application Details</Link>
-            <button
-              onClick={handleLogout}
-              className="text-sm text-red-600 hover:underline flex items-center justify-center gap-1"
-            >
-              <LogOut className="h-4 w-4" /> Log Out
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (currentTech.status === 'rejected') {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-md w-full text-center">
-          <div className="mx-auto h-16 w-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
-            <XCircle className="h-8 w-8 text-red-600" />
-          </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Application Not Approved</h2>
-          <p className="text-gray-600 mb-2">We are unable to approve your application at this time.</p>
-          {currentTech.rejection_reason && (
-            <div className="bg-red-50 border border-red-100 rounded-xl p-4 mb-6 text-left">
-              <p className="text-sm font-semibold text-red-900 mb-1">Reason for Rejection:</p>
-              <p className="text-sm text-red-700">{currentTech.rejection_reason}</p>
-            </div>
-          )}
-          {notifications.length > 0 && (
-            <div className="mb-6 space-y-2">
-              {notifications.slice(0, 2).map((notif) => (
-                <div key={notif.id} className="p-3 rounded-xl text-left text-sm bg-yellow-50 border border-yellow-100">
-                  <p className="font-semibold text-gray-900">{notif.title}</p>
-                  <p className="text-gray-600">{notif.message}</p>
-                </div>
-              ))}
-            </div>
-          )}
-          <div className="flex flex-col gap-3">
-            <Link href="/care/technician/signup" className="inline-block bg-blue-600 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-blue-700 transition text-center">
-              Re-apply with Updated Documents
-            </Link>
-            <button
-              onClick={handleLogout}
-              className="text-sm text-red-600 hover:underline flex items-center justify-center gap-1"
-            >
-              <LogOut className="h-4 w-4" /> Log Out
-            </button>
-          </div>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-500">Redirecting to your dashboard...</p>
         </div>
       </div>
     );
@@ -227,13 +145,11 @@ export default function TechnicianPortal() {
           <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-3">
             <Wrench className="text-slate-900 h-8 w-8" /> Technician Dashboard
           </h1>
-          <p className="text-gray-600 mt-2">Welcome back, {currentTech.name}. Here's your active job board.</p>
+          <p className="text-gray-600 mt-2">Welcome back, {currentTech.name}. Here&apos;s your active job board.</p>
           <div className="flex items-center gap-4 mt-2">
+            <Link href="/care/technician/dashboard" className="text-xs text-blue-600 hover:underline">My Dashboard</Link>
             <Link href="/care" className="text-xs text-blue-600 hover:underline">Back to Customer View</Link>
-            <button
-              onClick={handleLogout}
-              className="text-xs text-red-600 hover:underline flex items-center gap-1"
-            >
+            <button onClick={handleLogout} className="text-xs text-red-600 hover:underline flex items-center gap-1">
               <LogOut className="h-3 w-3" /> Log Out
             </button>
           </div>
@@ -354,7 +270,7 @@ export default function TechnicianPortal() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Your Quote ($)</label>
               <input type="number" value={quoteAmount} onChange={(e) => setQuoteAmount(Number(e.target.value))} className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border" />
-              <p className="text-xs text-gray-500 mt-1">You'll receive 85% after 15% platform fee.</p>
+              <p className="text-xs text-gray-500 mt-1">You&apos;ll receive 85% after 15% platform fee.</p>
             </div>
             <button type="button" onClick={handleSubmitQuote} className="w-full bg-slate-900 text-white py-3 rounded-xl font-medium hover:bg-slate-800 transition">Send Quote to Customer</button>
           </div>

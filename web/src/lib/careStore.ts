@@ -69,6 +69,7 @@ export interface Notification {
 
 const CURRENT_TECH_KEY = 'kilowattx_current_tech_id';
 const CURRENT_USER_KEY = 'kilowattx_current_user_id';
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://kilowattx-backend.onrender.com';
 
 export const careStore = {
   getState() {
@@ -149,6 +150,21 @@ export const careStore = {
     }
 
     if (typeof window !== 'undefined') localStorage.setItem(CURRENT_TECH_KEY, id);
+
+    try {
+      await fetch(`${API_BASE}/api/v1/care/email/notify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to_email: app.email,
+          name: app.name,
+          type: 'application_received',
+        }),
+      });
+    } catch (e) {
+      console.error('Email notification failed (non-critical):', e);
+    }
+
     return id;
   },
 
@@ -165,12 +181,28 @@ export const careStore = {
 
     await supabase.from('notifications').insert({
       user_id: appId, title: 'Application Approved!',
-      message: `Congratulations ${app.name}! Your technician application has been approved.`,
+      message: `Congratulations ${app.name}! Your technician application has been approved. You can now access job postings.`,
       type: 'success', read: false,
     });
+
+    try {
+      await fetch(`${API_BASE}/api/v1/care/email/notify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to_email: app.email,
+          name: app.name,
+          type: 'application_approved',
+        }),
+      });
+    } catch (e) {
+      console.error('Email notification failed (non-critical):', e);
+    }
   },
 
   async adminReject(appId: string, reason: string): Promise<void> {
+    const { data: app } = await supabase.from('technician_applications').select('email, name').eq('id', appId).single();
+
     await supabase.from('technician_applications').update({ status: 'rejected', rejection_reason: reason, reviewed_at: new Date().toISOString() }).eq('id', appId);
     
     await supabase.from('notifications').insert({
@@ -178,6 +210,23 @@ export const careStore = {
       message: `Your technician application has been reviewed. Reason: ${reason}`,
       type: 'warning', read: false,
     });
+
+    if (app?.email) {
+      try {
+        await fetch(`${API_BASE}/api/v1/care/email/notify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to_email: app.email,
+            name: app.name,
+            type: 'application_rejected',
+            reason: reason,
+          }),
+        });
+      } catch (e) {
+        console.error('Email notification failed (non-critical):', e);
+      }
+    }
   },
 
   async getTechnician(id: string): Promise<Technician | null> {
@@ -264,6 +313,53 @@ export const careStore = {
     
     const { error } = await supabase.from('service_requests').update(updateData).eq('id', id);
     if (error) throw error;
+
+    if (status === 'accepted') {
+      try {
+        const { data: req } = await supabase.from('service_requests').select('*').eq('id', id).single();
+        if (req?.technician_id) {
+          const { data: tech } = await supabase.from('technicians').select('email, name').eq('id', req.technician_id).single();
+          if (tech?.email) {
+            await fetch(`${API_BASE}/api/v1/care/email/notify`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                to_email: tech.email,
+                name: tech.name,
+                type: 'job_assigned',
+                job_type: req.issue_type,
+                customer_name: req.user_name,
+              }),
+            });
+          }
+        }
+      } catch (e) {
+        console.error('Email notification failed (non-critical):', e);
+      }
+    }
+
+    if (status === 'completed') {
+      try {
+        const { data: req } = await supabase.from('service_requests').select('*').eq('id', id).single();
+        if (req?.user_id) {
+          const { data: tech } = await supabase.from('technicians').select('name').eq('id', req.technician_id).single();
+          await fetch(`${API_BASE}/api/v1/care/email/notify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              to_email: req.user_name,
+              name: req.user_name,
+              type: 'job_completed',
+              job_type: req.issue_type,
+              tech_name: tech?.name || 'Technician',
+              amount: req.quoted_price,
+            }),
+          });
+        }
+      } catch (e) {
+        console.error('Email notification failed (non-critical):', e);
+      }
+    }
   },
 
   async getNotifications(userId: string): Promise<Notification[]> {

@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     CARBON_REGISTRY_API_URL: str = os.getenv("CARBON_REGISTRY_API_URL", "")
     CARBON_REGISTRY_API_KEY: str = os.getenv("CARBON_REGISTRY_API_KEY", "")
 
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USER: str = os.getenv("SMTP_USER", "")
+    SMTP_PASS: str = os.getenv("SMTP_PASS", "")
+    EMAIL_FROM: str = os.getenv("EMAIL_FROM", "noreply@kilowattx.com")
+    EMAIL_FROM_NAME: str = os.getenv("EMAIL_FROM_NAME", "KilowattX")
+
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "https://kilowattx-user-frontend-rouge.vercel.app")
 
     SECRET_KEY: str = os.getenv("SECRET_KEY", "")
