@@ -69,19 +69,19 @@ export interface Notification {
 
 const CURRENT_TECH_KEY = 'kilowattx_current_tech_id';
 const CURRENT_USER_KEY = 'kilowattx_current_user_id';
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || '';
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://kilowatx-1.onrender.com';
 
 function fireAndForgetEmail(body: Record<string, any>) {
-  if (!API_BASE) return;
+  const base = API_BASE || 'https://kilowatx-1.onrender.com';
   try {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 5000);
-    fetch(`${API_BASE}/api/v1/care/email/notify`, {
+    const t = setTimeout(() => ctrl.abort(), 8000);
+    fetch(`${base}/api/v1/care/email/notify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal: ctrl.signal,
-    }).catch(() => {}).finally(() => clearTimeout(t));
+    }).catch((e) => console.warn('Email notify failed (non-critical):', e?.message)).finally(() => clearTimeout(t));
   } catch {}
 }
 
@@ -479,39 +479,65 @@ export function useCareStore() {
 
 export function useTechnicianStatus(technicianId: string | null) {
   const [technician, setTechnician] = useState<Technician | null>(null);
+  const [application, setApplication] = useState<TechnicianApplication | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!technicianId) {
       setTechnician(null);
+      setApplication(null);
       setLoading(false);
       return;
     }
 
-    const fetchTechnician = async () => {
-      const tech = await careStore.getTechnician(technicianId);
-      setTechnician(tech);
+    const fetchAll = async () => {
+      const [tech, app] = await Promise.all([
+        careStore.getTechnician(technicianId),
+        careStore.getApplication(technicianId),
+      ]);
+      if (tech) {
+        setTechnician(tech);
+        setApplication(app);
+      } else if (app) {
+        // Pending / rejected technicians live in applications table only
+        const mapped: Technician = {
+          id: app.id,
+          name: app.name,
+          email: app.email,
+          phone: app.phone,
+          specialty: app.specialty,
+          mpesa_number: app.mpesa_number,
+          rating: 0,
+          total_jobs: 0,
+          earnings: 0,
+          status: app.status,
+          rejection_reason: app.rejection_reason,
+          created_at: app.submitted_at,
+        };
+        setTechnician(mapped);
+        setApplication(app);
+      } else {
+        setTechnician(null);
+        setApplication(null);
+      }
       setLoading(false);
     };
 
-    fetchTechnician();
+    fetchAll();
 
     const channel: RealtimeChannel = supabase.channel('technician-status')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'technicians', filter: `id=eq.${technicianId}` }, async () => {
-        await fetchTechnician();
+        await fetchAll();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'technician_applications', filter: `id=eq.${technicianId}` }, async () => {
-        const app = await careStore.getApplication(technicianId);
-        if (app && (app.status === 'approved' || app.status === 'rejected')) {
-          await fetchTechnician();
-        }
+        await fetchAll();
       })
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
   }, [technicianId]);
 
-  return { technician, loading };
+  return { technician, application, loading };
 }
 
 export function useTechnicianNotifications(userId: string | null) {

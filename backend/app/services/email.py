@@ -1,7 +1,7 @@
 import smtplib
+import os
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from app.config import settings
 import logging
 
 logger = logging.getLogger(__name__)
@@ -10,24 +10,35 @@ logger = logging.getLogger(__name__)
 class EmailService:
     """Email notification service for KilowattX. Uses SMTP or falls back to logging."""
 
-    def __init__(self):
-        self.smtp_host = settings.SMTP_HOST
-        self.smtp_port = settings.SMTP_PORT
-        self.smtp_user = settings.SMTP_USER
-        self.smtp_pass = settings.SMTP_PASS
-        self.from_email = settings.EMAIL_FROM
-        self.from_name = settings.EMAIL_FROM_NAME
-        self.frontend_url = settings.FRONTEND_URL
+    def _get_settings(self):
+        # Read env vars at call time so Render env changes take effect without re-import
+        return {
+            "smtp_host": os.getenv("SMTP_HOST", ""),
+            "smtp_port": int(os.getenv("SMTP_PORT", "587") or "587"),
+            "smtp_user": os.getenv("SMTP_USER", ""),
+            "smtp_pass": os.getenv("SMTP_PASS", ""),
+            "from_email": os.getenv("EMAIL_FROM", "noreply@kilowattx.com"),
+            "from_name": os.getenv("EMAIL_FROM_NAME", "KilowattX"),
+            "frontend_url": os.getenv("FRONTEND_URL", "https://kilowattx-user-frontend-rouge.vercel.app"),
+        }
 
     def _send_email(self, to_email: str, subject: str, html_body: str) -> bool:
+        cfg = self._get_settings()
+        smtp_host = cfg["smtp_host"]
+        smtp_port = cfg["smtp_port"]
+        smtp_user = cfg["smtp_user"]
+        smtp_pass = cfg["smtp_pass"]
+        from_email = cfg["from_email"]
+        from_name = cfg["from_name"]
+
         try:
-            if not self.smtp_host or not self.smtp_user:
-                logger.warning(f"Email not configured. Would send to {to_email}: {subject}")
+            if not smtp_host or not smtp_user:
+                logger.warning(f"Email not configured. Would send to {to_email}: {subject} | SMTP_HOST={smtp_host} SMTP_USER={'set' if smtp_user else 'empty'}")
                 print(f"[EMAIL NOT CONFIGURED] To: {to_email} | Subject: {subject}")
                 return False
 
             msg = MIMEMultipart('alternative')
-            msg['From'] = f"{self.from_name} <{self.from_email}>"
+            msg['From'] = f"{from_name} <{from_email}>"
             msg['To'] = to_email
             msg['Subject'] = subject
 
@@ -36,19 +47,34 @@ class EmailService:
             msg.attach(text_part)
             msg.attach(html_part)
 
-            with smtplib.SMTP(self.smtp_host, self.smtp_port) as server:
-                server.starttls()
-                server.login(self.smtp_user, self.smtp_pass)
-                server.send_message(msg)
+            # Port 465 = SSL, 587/25 = STARTTLS
+            if smtp_port == 465:
+                with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15) as server:
+                    server.login(smtp_user, smtp_pass)
+                    server.send_message(msg)
+            else:
+                with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+                    server.ehlo()
+                    try:
+                        server.starttls()
+                        server.ehlo()
+                    except Exception:
+                        pass
+                    if smtp_user and smtp_pass:
+                        server.login(smtp_user, smtp_pass)
+                    server.send_message(msg)
 
             logger.info(f"Email sent to {to_email}: {subject}")
+            print(f"[EMAIL SENT] To: {to_email} | Subject: {subject}")
             return True
         except Exception as e:
-            logger.error(f"Failed to send email to {to_email}")
+            logger.error(f"Failed to send email to {to_email}: {e}", exc_info=True)
             print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | Error: {str(e)}")
             return False
 
     def send_application_received(self, to_email: str, name: str) -> bool:
+        cfg = self._get_settings()
+        frontend_url = cfg["frontend_url"]
         subject = "KilowattX - Application Received"
         html = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -66,7 +92,7 @@ class EmailService:
                 <p style="color: #475569; line-height: 1.6;">Our admin team will review your KYC documents and certifications. You'll receive an email once your application is approved or if we need additional information.</p>
                 <p style="color: #475569; line-height: 1.6;">You can check your application status anytime from your dashboard.</p>
                 <div style="text-align: center; margin: 30px 0;">
-                    <a href="{self.frontend_url}/care/technician/dashboard" style="background: #2563eb; color: white; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: bold;">View Dashboard</a>
+                    <a href="{frontend_url}/care/technician/dashboard" style="background: #2563eb; color: white; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: bold;">View Dashboard</a>
                 </div>
             </div>
             <div style="text-align: center; padding: 20px; color: #94a3b8; font-size: 12px;">
@@ -77,6 +103,8 @@ class EmailService:
         return self._send_email(to_email, subject, html)
 
     def send_application_approved(self, to_email: str, name: str) -> bool:
+        cfg = self._get_settings()
+        frontend_url = cfg["frontend_url"]
         subject = "KilowattX - Application Approved!"
         html = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -97,7 +125,7 @@ class EmailService:
                     </ul>
                 </div>
                 <div style="text-align: center; margin: 30px 0;">
-                    <a href="{self.frontend_url}/care/technician" style="background: #16a34a; color: white; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: bold;">Go to Job Board</a>
+                    <a href="{frontend_url}/care/technician" style="background: #16a34a; color: white; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: bold;">Go to Job Board</a>
                 </div>
             </div>
             <div style="text-align: center; padding: 20px; color: #94a3b8; font-size: 12px;">
@@ -108,6 +136,8 @@ class EmailService:
         return self._send_email(to_email, subject, html)
 
     def send_application_rejected(self, to_email: str, name: str, reason: str) -> bool:
+        cfg = self._get_settings()
+        frontend_url = cfg["frontend_url"]
         subject = "KilowattX - Application Update"
         html = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -124,7 +154,7 @@ class EmailService:
                 </div>
                 <p style="color: #475569; line-height: 1.6;">You can re-apply with updated documents and information. Please ensure all KYC documents are valid and clearly visible.</p>
                 <div style="text-align: center; margin: 30px 0;">
-                    <a href="{self.frontend_url}/care/technician/signup" style="background: #dc2626; color: white; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: bold;">Re-apply Now</a>
+                    <a href="{frontend_url}/care/technician/signup" style="background: #dc2626; color: white; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: bold;">Re-apply Now</a>
                 </div>
             </div>
             <div style="text-align: center; padding: 20px; color: #94a3b8; font-size: 12px;">
@@ -135,6 +165,8 @@ class EmailService:
         return self._send_email(to_email, subject, html)
 
     def send_job_assigned(self, to_email: str, tech_name: str, job_type: str, customer_name: str) -> bool:
+        cfg = self._get_settings()
+        frontend_url = cfg["frontend_url"]
         subject = "KilowattX - New Job Assignment"
         html = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -151,7 +183,7 @@ class EmailService:
                 </div>
                 <p style="color: #475569; line-height: 1.6;">Please start the job by uploading a before photo from your dashboard.</p>
                 <div style="text-align: center; margin: 30px 0;">
-                    <a href="{self.frontend_url}/care/technician" style="background: #2563eb; color: white; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: bold;">View Job Details</a>
+                    <a href="{frontend_url}/care/technician" style="background: #2563eb; color: white; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: bold;">View Job Details</a>
                 </div>
             </div>
             <div style="text-align: center; padding: 20px; color: #94a3b8; font-size: 12px;">
@@ -162,6 +194,8 @@ class EmailService:
         return self._send_email(to_email, subject, html)
 
     def send_job_completed(self, to_email: str, customer_name: str, job_type: str, tech_name: str, amount: float) -> bool:
+        cfg = self._get_settings()
+        frontend_url = cfg["frontend_url"]
         subject = "KilowattX - Job Completed - Action Required"
         html = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -179,7 +213,7 @@ class EmailService:
                 </div>
                 <p style="color: #475569; line-height: 1.6;">Your payment is held in escrow. Once you approve the work, the technician will receive 85% of the quoted amount (15% platform fee applies).</p>
                 <div style="text-align: center; margin: 30px 0;">
-                    <a href="{self.frontend_url}/care" style="background: #7c3aed; color: white; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: bold;">Review & Approve</a>
+                    <a href="{frontend_url}/care" style="background: #7c3aed; color: white; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: bold;">Review & Approve</a>
                 </div>
             </div>
             <div style="text-align: center; padding: 20px; color: #94a3b8; font-size: 12px;">
