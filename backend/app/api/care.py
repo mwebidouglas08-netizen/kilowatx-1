@@ -33,6 +33,8 @@ class EmailNotification(BaseModel):
     customer_name: Optional[str] = None
     tech_name: Optional[str] = None
     amount: Optional[float] = None
+    subject: Optional[str] = None
+    message: Optional[str] = None
 
 @router.post("/request")
 async def create_care_request(request: CareRequestCreate, db: AsyncSession = Depends(get_db)):
@@ -140,6 +142,11 @@ async def send_email_notification(notification: EmailNotification):
             success = email_service.send_job_completed(
                 notification.to_email, notification.name, notification.job_type, notification.tech_name, notification.amount
             )
+        elif notification.type == "admin_contact":
+            subj = notification.subject or "Message from KilowattX Admin"
+            body = notification.message or notification.reason or "Hello from KilowattX"
+            html = f"<div style='font-family:Arial,sans-serif;padding:20px'><h2>{subj}</h2><p>Hi {notification.name},</p><p>{body}</p><p style='color:#64748b;font-size:12px'>— KilowattX Admin</p></div>"
+            success = email_service._send_email(notification.to_email, subj, html)
         else:
             raise HTTPException(status_code=400, detail=f"Unknown notification type: {notification.type}")
 

@@ -2,11 +2,13 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { Sun, MapPin, CheckCircle, Mail, Phone, Globe, Users, TrendingUp, Share2, Star, ArrowRight } from 'lucide-react';
-import { solarPartners, collaborativeProjects } from '@/lib/solarPartners';
+import { collaborativeProjects } from '@/lib/solarPartners';
+import { useSolarCompanies } from '@/lib/solarCompanyStore';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 
 export default function SolarHubPage() {
+  const solarPartners = useSolarCompanies();
   const [activeTab, setActiveTab] = useState<'directory' | 'projects' | 'referrals'>('directory');
   const [selectedPartner, setSelectedPartner] = useState<any>(null);
   const [selectedProject, setSelectedProject] = useState<any>(null);

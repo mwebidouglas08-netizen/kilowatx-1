@@ -268,6 +268,26 @@ export const careStore = {
     }
   },
 
+  async deleteTechnician(id: string): Promise<void> {
+    const { error } = await supabase.from('technicians').delete().eq('id', id);
+    if (error) throw error;
+  },
+
+  async deleteApplication(id: string): Promise<void> {
+    const { error } = await supabase.from('technician_applications').delete().eq('id', id);
+    if (error) throw error;
+  },
+
+  async deleteServiceRequest(id: string): Promise<void> {
+    const { error } = await supabase.from('service_requests').delete().eq('id', id);
+    if (error) throw error;
+  },
+
+  async deleteNotification(id: string): Promise<void> {
+    const { error } = await supabase.from('notifications').delete().eq('id', id);
+    if (error) throw error;
+  },
+
   async getServiceRequests(): Promise<ServiceRequest[]> {
     try {
       const { data, error } = await supabase.from('service_requests').select('*').order('created_at', { ascending: false });
