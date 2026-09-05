@@ -31,8 +31,11 @@ export default function TechnicianSignupPage() {
 
       setToast({ isVisible: true, message: '✅ Application submitted! You will be notified once reviewed.', type: 'success' });
       setTimeout(() => router.push('/care/technician'), 1500);
-    } catch (error) {
-      setToast({ isVisible: true, message: '❌ Error submitting application. Please try again.', type: 'error' });
+    } catch (error: any) {
+      const msg = error?.message?.includes('RLS') || error?.message?.includes('Permission denied')
+        ? '❌ Database permission error. Please run the SQL migration in Supabase Dashboard first.'
+        : `❌ Error: ${error?.message || 'Unknown error. Please try again.'}`;
+      setToast({ isVisible: true, message: msg, type: 'error' });
     } finally {
       setLoading(false);
     }

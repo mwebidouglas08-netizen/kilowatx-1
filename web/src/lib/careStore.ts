@@ -132,12 +132,22 @@ export const careStore = {
 
   async submitApplication(app: Omit<TechnicianApplication, 'id' | 'status' | 'submitted_at'>): Promise<string> {
     const id = `app_${Date.now()}`;
-    const { error } = await supabase.from('technician_applications').insert({
+    const insertData = {
       id, name: app.name, email: app.email, phone: app.phone, specialty: app.specialty,
       mpesa_number: app.mpesa_number, id_document_name: app.id_document_name,
       cert_document_name: app.cert_document_name, status: 'pending', submitted_at: new Date().toISOString(),
-    });
-    if (error) throw error;
+    };
+
+    const { data, error } = await supabase.from('technician_applications').insert(insertData).select();
+
+    if (error) {
+      console.error('Supabase insert error:', error.message, error.code, error.details);
+      if (error.code === '42501' || error.message?.includes('row-level security')) {
+        throw new Error('Permission denied. The technician_applications table needs RLS policies to allow public inserts. Please run the SQL migration in Supabase Dashboard.');
+      }
+      throw error;
+    }
+
     if (typeof window !== 'undefined') localStorage.setItem(CURRENT_TECH_KEY, id);
     return id;
   },
@@ -240,7 +250,10 @@ export const careStore = {
     }
 
     const { error } = await supabase.from('service_requests').insert(data);
-    if (error) throw error;
+    if (error) {
+      console.error('Service request insert error:', error.message, error.code);
+      throw error;
+    }
     return id;
   },
 
