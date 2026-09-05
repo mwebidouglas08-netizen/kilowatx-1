@@ -220,18 +220,25 @@ export const careStore = {
     const { data: app, error: appError } = await supabase.from('technician_applications').select('*').eq('id', appId).single();
     if (appError || !app) throw appError;
 
-    await supabase.from('technician_applications').update({ status: 'approved', reviewed_at: new Date().toISOString() }).eq('id', appId);
+    const { error: updErr } = await supabase.from('technician_applications').update({ status: 'approved', reviewed_at: new Date().toISOString() }).eq('id', appId);
+    if (updErr) throw updErr;
     
-    await supabase.from('technicians').insert({
+    const { error: techErr } = await supabase.from('technicians').insert({
       id: appId, name: app.name, email: app.email, phone: app.phone, specialty: app.specialty,
-      mpesa_number: app.mpesa_number, rating: 0, total_jobs: 0, earnings: 0, status: 'approved',
+      mpesa_number: app.mpesa_number, rating: 0, total_jobs: 0, earnings: 0, status: 'approved', created_at: new Date().toISOString(),
     });
+    if (techErr) {
+      // If technician already exists (retry), ignore duplicate key
+      if (!techErr.message?.includes('duplicate')) throw techErr;
+    }
 
-    await supabase.from('notifications').insert({
-      user_id: appId, title: 'Application Approved!',
+    const notifId = `notif_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const { error: notifErr } = await supabase.from('notifications').insert({
+      id: notifId, user_id: appId, title: 'Application Approved!',
       message: `Congratulations ${app.name}! Your technician application has been approved. You can now access job postings.`,
-      type: 'success', read: false,
+      type: 'success', read: false, created_at: new Date().toISOString(),
     });
+    if (notifErr) console.error('Notification insert failed (approve):', notifErr.message, notifErr.details);
 
     fireAndForgetEmail({
       to_email: app.email,
@@ -243,13 +250,16 @@ export const careStore = {
   async adminReject(appId: string, reason: string): Promise<void> {
     const { data: app } = await supabase.from('technician_applications').select('email, name').eq('id', appId).single();
 
-    await supabase.from('technician_applications').update({ status: 'rejected', rejection_reason: reason, reviewed_at: new Date().toISOString() }).eq('id', appId);
+    const { error: updErr } = await supabase.from('technician_applications').update({ status: 'rejected', rejection_reason: reason, reviewed_at: new Date().toISOString() }).eq('id', appId);
+    if (updErr) throw updErr;
     
-    await supabase.from('notifications').insert({
-      user_id: appId, title: 'Application Update',
+    const notifId = `notif_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const { error: notifErr } = await supabase.from('notifications').insert({
+      id: notifId, user_id: appId, title: 'Application Update',
       message: `Your technician application has been reviewed. Reason: ${reason}`,
-      type: 'warning', read: false,
+      type: 'warning', read: false, created_at: new Date().toISOString(),
     });
+    if (notifErr) console.error('Notification insert failed (reject):', notifErr.message, notifErr.details);
 
     if (app?.email) {
       fireAndForgetEmail({

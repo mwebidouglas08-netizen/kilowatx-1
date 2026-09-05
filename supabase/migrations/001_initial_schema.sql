@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS service_requests (
 
 -- 4. notifications
 CREATE TABLE IF NOT EXISTS notifications (
-  id TEXT PRIMARY KEY DEFAULT ('notif_' || now()::bigint || '_' || substr(md5(random()::text),1,8)),
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
   user_id TEXT NOT NULL,
   title TEXT NOT NULL,
   message TEXT NOT NULL,

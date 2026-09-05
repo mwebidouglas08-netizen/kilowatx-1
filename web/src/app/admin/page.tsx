@@ -14,7 +14,8 @@ import { Toast } from '@/components/ui/Toast';
 
 type Tab = 'overview' | 'applications' | 'technicians' | 'users' | 'solar' | 'jobs' | 'settings';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://kilowatx-1.onrender.com';
+const _rawAdminBase = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim().replace(/\/$/, '');
+const API_BASE = !_rawAdminBase || _rawAdminBase.includes('kilowattx-backend') ? 'https://kilowatx-1.onrender.com' : _rawAdminBase;
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -66,13 +67,13 @@ export default function AdminDashboard() {
 
   // actions
   const handleApprove = async (appId: string) => {
-    try { await careStore.adminApprove(appId); setToast({ isVisible: true, message: 'Technician approved & email sent', type: 'success' }); }
-    catch { setToast({ isVisible: true, message: 'Error approving', type: 'error' }); }
+    try { await careStore.adminApprove(appId); setToast({ isVisible: true, message: 'Technician approved — in-app notification sent & email queued (check Render logs if SMTP set)', type: 'success' }); }
+    catch (e: any) { setToast({ isVisible: true, message: `Error approving: ${e?.message || ''}`, type: 'error' }); }
   };
   const handleReject = async () => {
     if (!rejectModal || !rejectReason.trim()) return;
-    try { await careStore.adminReject(rejectModal, rejectReason); setToast({ isVisible: true, message: 'Application rejected', type: 'info' }); setRejectModal(null); setRejectReason(''); }
-    catch { setToast({ isVisible: true, message: 'Error rejecting', type: 'error' }); }
+    try { await careStore.adminReject(rejectModal, rejectReason); setToast({ isVisible: true, message: 'Application rejected — in-app notification sent & email queued', type: 'info' }); setRejectModal(null); setRejectReason(''); }
+    catch (e: any) { setToast({ isVisible: true, message: `Error rejecting: ${e?.message || ''}`, type: 'error' }); }
   };
   const handleDeleteTech = async (id: string, name: string) => {
     if (!confirm(`Remove technician ${name}? This will delete their profile.`)) return;
@@ -95,30 +96,40 @@ export default function AdminDashboard() {
 
   const handleContact = async () => {
     if (!contactModal) return;
+    if (!contactMessage.trim()) { setToast({ isVisible: true, message: 'Message cannot be empty', type: 'error' }); return; }
+    if (contactModal.email.includes('placeholder.local')) {
+      // No real email for service-request users — store in-app notification if possible
+      setToast({ isVisible: true, message: `No email for ${contactModal.name}. In-app notification would be sent if email existed.`, type: 'info' });
+      setContactModal(null); setContactSubject(''); setContactMessage('');
+      return;
+    }
     try {
-      const base = API_BASE;
-      const res = await fetch(`${base}/api/v1/care/email/notify`, {
+      const res = await fetch(`${API_BASE}/api/v1/care/email/notify`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to_email: contactModal.email, name: contactModal.name, type: 'admin_contact', subject: contactSubject || 'Message from KilowattX Admin', message: contactMessage }),
       });
-      if (res.ok) setToast({ isVisible: true, message: `Email sent to ${contactModal.name}`, type: 'success' });
-      else {
-        const j = await res.json().catch(() => ({}));
-        setToast({ isVisible: true, message: j.detail || 'Email queued (check Render logs)', type: 'info' });
-      }
-    } catch { setToast({ isVisible: true, message: 'Contact saved — email will be sent when backend SMTP is configured', type: 'info' }); }
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j.email_sent) setToast({ isVisible: true, message: `Email sent to ${contactModal.name}`, type: 'success' });
+      else if (j.reason) setToast({ isVisible: true, message: j.reason, type: 'info' });
+      else if (res.ok) setToast({ isVisible: true, message: `Message queued for ${contactModal.name} (check Render logs)`, type: 'info' });
+      else setToast({ isVisible: true, message: j.detail || 'Failed to send email', type: 'error' });
+    } catch (e: any) { setToast({ isVisible: true, message: `Network error: ${e?.message || 'Failed to fetch'}`, type: 'error' }); }
     setContactModal(null); setContactSubject(''); setContactMessage('');
   };
 
   const handleBroadcast = async () => {
     if (!broadcastMsg.trim()) return;
-    let sent = 0;
+    let sent = 0; let failed = 0;
     const allEmails = [...technicians.map(t => ({ email: t.email, name: t.name })), ...pendingApps.map(a => ({ email: a.email, name: a.name }))];
     const uniq = Array.from(new Map(allEmails.map(e => [e.email, e])).values()).slice(0, 30);
     for (const u of uniq) {
-      try { await fetch(`${API_BASE}/api/v1/care/email/notify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to_email: u.email, name: u.name, type: 'admin_contact', subject: 'Announcement from KilowattX', message: broadcastMsg }) }); sent++; } catch {}
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/care/email/notify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to_email: u.email, name: u.name, type: 'admin_contact', subject: 'Announcement from KilowattX', message: broadcastMsg }) });
+        const j = await res.json().catch(() => ({}));
+        if (j.email_sent) sent++; else failed++;
+      } catch { failed++; }
     }
-    setToast({ isVisible: true, message: `Broadcast queued to ${sent} recipients`, type: 'success' }); setBroadcastMsg('');
+    setToast({ isVisible: true, message: failed ? `Broadcast: ${sent} sent, ${failed} failed (check SMTP on Render)` : `Broadcast sent to ${sent} recipients`, type: failed ? 'info' : 'success' }); setBroadcastMsg('');
   };
 
   // solar company handlers
