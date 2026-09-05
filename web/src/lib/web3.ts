@@ -12,7 +12,7 @@ const connectors = [
 ];
 
 if (projectId) {
-  connectors.push(walletConnect({ projectId, showQrModal: true }));
+  connectors.push(walletConnect({ projectId, showQrModal: true }) as any);
 }
 
 export const config = createConfig({
