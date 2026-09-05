@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Sun, Shield, Globe, Package, Wrench, ChevronRight, Star, CheckCircle2, Home } from 'lucide-react';
+import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Sun, Shield, Globe, Package, Wrench, ChevronRight, Star, CheckCircle2, Home as HomeIcon } from 'lucide-react';
 
 export default function Home() {
   return (
@@ -176,7 +176,7 @@ export default function Home() {
           <div className="relative rounded-3xl overflow-hidden bg-slate-900 text-white p-8 flex flex-col justify-between min-h-[380px]">
             <Image src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1200" alt="Household dashboard" fill className="object-cover opacity-20" />
             <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-3 py-1 rounded-full text-xs font-bold mb-4"><Home className="h-3 w-3" /> FOR HOUSEHOLDS</div>
+              <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-3 py-1 rounded-full text-xs font-bold mb-4"><HomeIcon className="h-3 w-3" /> FOR HOUSEHOLDS</div>
               <h3 className="text-3xl font-extrabold mb-3">Your Personal Home</h3>
               <p className="text-slate-300 leading-relaxed">Create an account, track live energy use, bills, carbon savings, meter health, and get email updates on every milestone.</p>
               <ul className="mt-4 space-y-2 text-sm text-slate-200">

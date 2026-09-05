@@ -81,20 +81,23 @@ export function Navbar() {
               <span className="text-xl font-bold text-gray-900">KilowattX</span>
             </Link>
             <div className="hidden lg:ml-8 lg:flex lg:items-center lg:gap-1">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    (link as any).highlight
-                      ? 'bg-yellow-500 text-slate-900 hover:bg-yellow-400 font-bold shadow-sm'
-                      : 'text-gray-600 hover:text-blue-600 hover:bg-gray-50'
-                  }`}
-                >
-                  {(link as any).icon && <(link as any).icon className="h-3.5 w-3.5" />}
-                  {link.label}
-                </Link>
-              ))}
+              {navLinks.map((link) => {
+                const Icon = (link as any).icon;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      (link as any).highlight
+                        ? 'bg-yellow-500 text-slate-900 hover:bg-yellow-400 font-bold shadow-sm'
+                        : 'text-gray-600 hover:text-blue-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    {Icon && <Icon className="h-3.5 w-3.5" />}
+                    {link.label}
+                  </Link>
+                );
+              })}
               <Link href="/nfts" className="text-gray-500 inline-flex items-center px-2.5 py-2 text-sm font-medium hover:text-blue-600">NFTs</Link>
               <Link href="/dao" className="text-gray-500 inline-flex items-center px-2.5 py-2 text-sm font-medium hover:text-blue-600">DAO</Link>
             </div>
