@@ -24,7 +24,7 @@ function save(partners: SolarPartner[]) {
 }
 
 const listeners = new Set<() => void>();
-function subscribe(cb: () => void) { listeners.add(cb); return () => listeners.delete(cb); }
+function subscribe(cb: () => void): () => void { listeners.add(cb); return () => { listeners.delete(cb); }; }
 
 let cache: SolarPartner[] | null = null;
 function getCache(): SolarPartner[] {
