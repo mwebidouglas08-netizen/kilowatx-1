@@ -6,13 +6,13 @@ import { injected, coinbaseWallet, walletConnect } from 'wagmi/connectors';
 
 const projectId = process.env.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID;
 
-const connectors = [
+const connectors: any[] = [
   injected(),
   coinbaseWallet({ appName: 'KilowattX', preference: 'smartWalletOnly' }),
 ];
 
 if (projectId) {
-  connectors.push(walletConnect({ projectId, showQrModal: true }) as any);
+  connectors.push(walletConnect({ projectId, showQrModal: true }));
 }
 
 export const config = createConfig({
