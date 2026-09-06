@@ -1,16 +1,17 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import Image from 'next/image';
-import { Sun, MapPin, CheckCircle, Mail, Phone, Globe, Users, TrendingUp, Share2, Star, ArrowRight } from 'lucide-react';
+import { Sun, MapPin, CheckCircle, Mail, Phone, Globe, Users, TrendingUp, Share2, Star, ArrowRight, Wallet, PieChart } from 'lucide-react';
 import { collaborativeProjects } from '@/lib/solarPartners';
 import { useSolarCompanies } from '@/lib/solarCompanyStore';
+import { investmentStore } from '@/lib/investmentStore';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 
 export default function SolarHubPage() {
   const solarPartners = useSolarCompanies();
-  const [activeTab, setActiveTab] = useState<'directory' | 'projects' | 'referrals'>('directory');
+  const [activeTab, setActiveTab] = useState<'directory' | 'projects' | 'referrals' | 'portfolio'>('directory');
   const [selectedPartner, setSelectedPartner] = useState<any>(null);
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [showContactModal, setShowContactModal] = useState(false);
@@ -18,6 +19,12 @@ export default function SolarHubPage() {
   const [sharesToBuy, setSharesToBuy] = useState(1);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
   const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
+  const [portfolio, setPortfolio] = useState(investmentStore.getPortfolioSummary());
+
+  useEffect(() => {
+    const unsub = investmentStore.subscribe(() => setPortfolio(investmentStore.getPortfolioSummary()));
+    return unsub;
+  }, []);
 
   const handleImageError = (partnerId: string) => {
     setImageErrors(prev => ({ ...prev, [partnerId]: true }));
@@ -41,8 +48,20 @@ export default function SolarHubPage() {
   };
 
   const handleInvest = () => {
+    if (!selectedProject || sharesToBuy <= 0) return;
+    const investment = investmentStore.invest(
+      selectedProject.id,
+      selectedProject.title,
+      selectedProject.company,
+      sharesToBuy,
+      selectedProject.sharePrice,
+      selectedProject.yield
+    );
+    if (investment) {
+      setToast({ isVisible: true, message: `Successfully invested $${investment.totalAmount.toLocaleString()} in ${selectedProject.title}! ${sharesToBuy} shares at ${selectedProject.yield} APY.`, type: 'success' });
+      setPortfolio(investmentStore.getPortfolioSummary());
+    }
     setShowInvestModal(false);
-    setToast({ isVisible: true, message: `Successfully purchased ${sharesToBuy} shares in ${selectedProject?.title}!`, type: 'success' });
   };
 
   const handleReferral = () => {
@@ -86,6 +105,7 @@ export default function SolarHubPage() {
             { id: 'directory', label: 'Partner Directory', icon: Users },
             { id: 'projects', label: 'Co-Invest in Projects', icon: TrendingUp },
             { id: 'referrals', label: 'Lead Sharing Network', icon: Share2 },
+            { id: 'portfolio', label: 'My Portfolio', icon: PieChart },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -230,6 +250,81 @@ export default function SolarHubPage() {
                 </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {activeTab === 'portfolio' && (
+          <div className="max-w-4xl mx-auto pb-16 animate-fade-in-up">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="bg-green-100 p-2 rounded-xl"><Wallet className="h-5 w-5 text-green-600" /></div>
+                  <p className="text-xs text-gray-500 uppercase font-semibold">Total Invested</p>
+                </div>
+                <p className="text-3xl font-extrabold text-gray-900">${portfolio.totalInvested.toLocaleString()}</p>
+              </div>
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="bg-blue-100 p-2 rounded-xl"><TrendingUp className="h-5 w-5 text-blue-600" /></div>
+                  <p className="text-xs text-gray-500 uppercase font-semibold">Total Shares</p>
+                </div>
+                <p className="text-3xl font-extrabold text-gray-900">{portfolio.totalShares}</p>
+              </div>
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="bg-purple-100 p-2 rounded-xl"><PieChart className="h-5 w-5 text-purple-600" /></div>
+                  <p className="text-xs text-gray-500 uppercase font-semibold">Active Investments</p>
+                </div>
+                <p className="text-3xl font-extrabold text-gray-900">{portfolio.activeInvestments}</p>
+              </div>
+            </div>
+
+            {portfolio.investments.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+                <TrendingUp className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">No investments yet</h3>
+                <p className="text-gray-500 mb-4">Browse co-investing projects and start building your clean energy portfolio.</p>
+                <button type="button" onClick={() => setActiveTab('projects')} className="bg-blue-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-700 transition">Browse Projects</button>
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="p-6 border-b border-gray-100">
+                  <h3 className="font-bold text-gray-900">Investment History</h3>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-gray-50 text-xs text-gray-500">
+                      <tr>
+                        <th className="text-left p-3 font-semibold">Project</th>
+                        <th className="text-left p-3 font-semibold">Company</th>
+                        <th className="text-left p-3 font-semibold">Shares</th>
+                        <th className="text-left p-3 font-semibold">Amount</th>
+                        <th className="text-left p-3 font-semibold">APY</th>
+                        <th className="text-left p-3 font-semibold">Date</th>
+                        <th className="text-left p-3 font-semibold">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {portfolio.investments.map((inv) => (
+                        <tr key={inv.id} className="hover:bg-gray-50">
+                          <td className="p-3 font-medium text-gray-900">{inv.projectTitle}</td>
+                          <td className="p-3 text-gray-600">{inv.companyName}</td>
+                          <td className="p-3 font-semibold">{inv.shares}</td>
+                          <td className="p-3 font-bold text-gray-900">${inv.totalAmount.toLocaleString()}</td>
+                          <td className="p-3 text-green-600 font-semibold">{inv.expectedYield}</td>
+                          <td className="p-3 text-gray-500 text-xs">{new Date(inv.investedAt).toLocaleDateString()}</td>
+                          <td className="p-3">
+                            <span className={`text-xs font-bold px-2 py-1 rounded-full ${inv.status === 'active' ? 'bg-green-100 text-green-800' : inv.status === 'matured' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'}`}>
+                              {inv.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

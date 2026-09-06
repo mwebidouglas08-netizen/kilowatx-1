@@ -422,6 +422,16 @@ export const careStore = {
     }
   },
 
+  async getAllNotifications(): Promise<Notification[]> {
+    try {
+      const { data, error } = await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(200);
+      if (error) return [];
+      return data || [];
+    } catch {
+      return [];
+    }
+  },
+
   async markNotificationRead(id: string): Promise<void> {
     await supabase.from('notifications').update({ read: true }).eq('id', id);
   },

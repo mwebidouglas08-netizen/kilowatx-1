@@ -13,7 +13,7 @@ import type { SolarPartner } from '@/lib/solarPartners';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 
-type Tab = 'overview' | 'applications' | 'technicians' | 'users' | 'solar' | 'jobs' | 'settings';
+type Tab = 'overview' | 'applications' | 'technicians' | 'users' | 'solar' | 'jobs' | 'notifications' | 'settings';
 
 const _rawAdminBase = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim().replace(/\/$/, '');
 const API_BASE = !_rawAdminBase || _rawAdminBase.includes('kilowattx-backend') ? 'https://kilowatx-1.onrender.com' : _rawAdminBase;
@@ -27,6 +27,8 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState<Tab>('overview');
   const [households, setHouseholds] = useState<any[]>([]);
   useEffect(() => { householdStore.getAll().then(setHouseholds); }, [tab]);
+  const [allNotifications, setAllNotifications] = useState<any[]>([]);
+  useEffect(() => { if (tab === 'notifications') careStore.getAllNotifications().then(setAllNotifications); }, [tab]);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
   const [search, setSearch] = useState('');
 
@@ -165,6 +167,7 @@ export default function AdminDashboard() {
     { id: 'users', label: 'Users', icon: Users, count: uniqueUsers.length },
     { id: 'solar', label: 'Solar Companies', icon: Sun, count: solarCompanies.length },
     { id: 'jobs', label: 'Service Jobs', icon: Briefcase, count: requests.length },
+    { id: 'notifications', label: 'Notifications', icon: Bell, count: allNotifications.filter((n: any) => !n.read).length },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
@@ -512,6 +515,40 @@ export default function AdminDashboard() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'notifications' && (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="p-6 border-b border-gray-100 flex flex-wrap justify-between gap-3">
+              <h2 className="font-bold flex items-center gap-2"><Bell className="h-4 w-4" /> All Notifications ({allNotifications.length})</h2>
+              <div className="flex gap-2 text-xs">
+                <span className="bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full font-bold">{allNotifications.filter((n: any) => !n.read).length} Unread</span>
+                <button onClick={() => careStore.getAllNotifications().then(setAllNotifications)} className="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center gap-1"><RefreshCw className="h-3 w-3" /> Refresh</button>
+              </div>
+            </div>
+            {allNotifications.length === 0 ? (
+              <div className="p-12 text-center text-gray-500 text-sm">No notifications yet. Notifications appear when users create accounts, request services, or receive updates.</div>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {allNotifications.map((n: any) => (
+                  <div key={n.id} className={`p-4 hover:bg-gray-50 transition flex items-start gap-3 ${!n.read ? 'bg-blue-50/50' : ''}`}>
+                    <div className={`mt-0.5 p-1.5 rounded-full shrink-0 ${n.type === 'success' ? 'bg-green-100 text-green-600' : n.type === 'error' ? 'bg-red-100 text-red-600' : n.type === 'warning' ? 'bg-yellow-100 text-yellow-600' : 'bg-blue-100 text-blue-600'}`}>
+                      {n.type === 'success' ? <CheckCircle className="h-3.5 w-3.5" /> : n.type === 'error' ? <XCircle className="h-3.5 w-3.5" /> : n.type === 'warning' ? <AlertTriangle className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-semibold text-gray-900">{n.title}</p>
+                        {!n.read && <span className="w-2 h-2 bg-blue-500 rounded-full shrink-0" />}
+                        <span className="text-xs text-gray-400">{new Date(n.created_at).toLocaleString()}</span>
+                      </div>
+                      <p className="text-sm text-gray-600 mt-0.5">{n.message}</p>
+                      <p className="text-xs text-gray-400 mt-1 font-mono">user_id: {n.user_id}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
