@@ -15,10 +15,38 @@ export interface HouseholdProfile {
 }
 
 const CURRENT_HOUSEHOLD_KEY = 'kilowattx_household_id';
+const LOCAL_HOUSEHOLDS_KEY = 'kilowattx_household_profiles_local';
 const API_BASE = (() => {
   const raw = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim().replace(/\/$/, '');
   return !raw || raw.includes('kilowattx-backend') ? 'https://kilowatx-1.onrender.com' : raw;
 })();
+
+function isMissingTableError(err: any): boolean {
+  const msg = (err?.message || '') + (err?.details || '') + (err?.hint || '');
+  return err?.code === '42P01' || msg.includes('Could not find the table') || msg.includes('schema cache') || msg.toLowerCase().includes('household_profiles');
+}
+
+function loadLocal(): HouseholdProfile[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(LOCAL_HOUSEHOLDS_KEY);
+    if (raw) { const p = JSON.parse(raw); if (Array.isArray(p)) return p; }
+  } catch {}
+  return [];
+}
+function saveLocal(list: HouseholdProfile[]) {
+  if (typeof window === 'undefined') return;
+  try { localStorage.setItem(LOCAL_HOUSEHOLDS_KEY, JSON.stringify(list)); } catch {}
+}
+function upsertLocal(profile: HouseholdProfile) {
+  const list = loadLocal();
+  const idx = list.findIndex((p) => p.id === profile.id);
+  if (idx >= 0) list[idx] = profile; else list.unshift(profile);
+  saveLocal(list);
+}
+function removeLocal(id: string) {
+  saveLocal(loadLocal().filter((p) => p.id !== id));
+}
 
 function fireHouseholdEmail(body: Record<string, any>) {
   try {
@@ -54,26 +82,42 @@ export const householdStore = {
   async getProfile(id: string): Promise<HouseholdProfile | null> {
     try {
       const { data, error } = await supabase.from('household_profiles').select('*').eq('id', id).single();
-      if (error) return null;
-      return data as HouseholdProfile;
-    } catch { return null; }
+      if (!error && data) return data as HouseholdProfile;
+      if (error && !isMissingTableError(error)) return null;
+    } catch {}
+    // fallback to local storage when table missing
+    return loadLocal().find((p) => p.id === id) || null;
   },
 
   async getAll(): Promise<HouseholdProfile[]> {
     try {
       const { data, error } = await supabase.from('household_profiles').select('*').order('created_at', { ascending: false });
-      if (error) return [];
-      return (data as HouseholdProfile[]) || [];
-    } catch { return []; }
+      if (!error && data) {
+        // keep local in sync when supabase works
+        if (data.length > 0) saveLocal(data as HouseholdProfile[]);
+        return (data as HouseholdProfile[]) || [];
+      }
+      if (error && !isMissingTableError(error)) return [];
+    } catch {}
+    return loadLocal();
   },
 
   async createProfile(p: Omit<HouseholdProfile, 'id' | 'created_at' | 'updated_at'>): Promise<string> {
     const id = `hh_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    const row = { id, ...p, created_at: new Date().toISOString() };
+    const row: HouseholdProfile = { id, ...p, created_at: new Date().toISOString() } as HouseholdProfile;
     const { error } = await supabase.from('household_profiles').insert(row as any);
-    if (error) throw error;
+    if (error) {
+      if (isMissingTableError(error)) {
+        console.warn('household_profiles table missing — using local fallback. Run 003_household_profiles.sql in Supabase.');
+        upsertLocal(row);
+      } else {
+        throw error;
+      }
+    } else {
+      upsertLocal(row);
+    }
     this.setCurrentId(id);
-    // welcome email + in-app notification (fire-and-forget)
+    // welcome email + in-app notification (fire-and-forget, never blocks)
     const notifId = `notif_${Date.now()}_${Math.random().toString(36).slice(2,4)}`;
     void (supabase.from('notifications').insert({
       id: notifId, user_id: id, title: 'Welcome to KilowattX!',
@@ -86,7 +130,17 @@ export const householdStore = {
 
   async updateProfile(id: string, patch: Partial<HouseholdProfile>): Promise<void> {
     const { error } = await supabase.from('household_profiles').update({ ...patch, updated_at: new Date().toISOString() } as any).eq('id', id);
-    if (error) throw error;
+    if (error) {
+      if (isMissingTableError(error)) {
+        const cur = loadLocal().find((p) => p.id === id);
+        if (cur) upsertLocal({ ...cur, ...patch, updated_at: new Date().toISOString() } as HouseholdProfile);
+      } else {
+        throw error;
+      }
+    } else {
+      const cur = loadLocal().find((p) => p.id === id);
+      if (cur) upsertLocal({ ...cur, ...patch, updated_at: new Date().toISOString() } as HouseholdProfile);
+    }
     // notify + email on update (fire-and-forget)
     const profile = await this.getProfile(id);
     if (profile) {
@@ -102,7 +156,8 @@ export const householdStore = {
 
   async deleteProfile(id: string): Promise<void> {
     const { error } = await supabase.from('household_profiles').delete().eq('id', id);
-    if (error) throw error;
+    if (error && !isMissingTableError(error)) throw error;
+    removeLocal(id);
     if (this.getCurrentId() === id) this.logout();
   },
 };
