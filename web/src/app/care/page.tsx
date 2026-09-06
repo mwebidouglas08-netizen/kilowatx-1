@@ -1,11 +1,6 @@
 'use client';
-import type { Metadata } from 'next';
 import { useState } from 'react';
 
-export const metadata: Metadata = {
-  title: 'KilowattX Care — Escrow-Backed Solar Maintenance & Repair',
-  description: 'Connect with verified solar technicians, transparent pricing, escrow-backed payments, and guaranteed workmanship for all maintenance and repair jobs.',
-};
 import { Wrench, Camera, CheckCircle, Clock, AlertTriangle, DollarSign, User, ArrowRight } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';

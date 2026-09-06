@@ -1,11 +1,6 @@
 'use client';
-import type { Metadata } from 'next';
 import { useState } from 'react';
 
-export const metadata: Metadata = {
-  title: 'B2B Bulk Buy — Wholesale Solar Equipment',
-  description: 'Pool your purchasing power with other installers to unlock wholesale pricing on solar equipment and boost your margins.',
-};
 import { Package, Users, TrendingDown, CheckCircle, Clock, DollarSign, Plus, Truck } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';

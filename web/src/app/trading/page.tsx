@@ -1,11 +1,6 @@
 'use client';
-import type { Metadata } from 'next';
 import { Users, Zap, ArrowRightLeft } from 'lucide-react';
 
-export const metadata: Metadata = {
-  title: 'P2P Energy Trading',
-  description: 'Trade energy peer-to-peer via smart contracts. Buy and sell surplus solar energy directly with other prosumers on the KilowattX marketplace.',
-};
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
 import { ENERGY_TOKEN_ADDRESS, energyTokenAbi } from "@/lib/contracts";

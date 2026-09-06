@@ -1,11 +1,6 @@
 'use client';
-import type { Metadata } from 'next';
 import { useState, useRef } from 'react';
 
-export const metadata: Metadata = {
-  title: 'Become a Technician — KYC Registration',
-  description: 'Join the KilowattX Care network. Complete KYC verification and get approved in 24-48 hours to start accepting solar maintenance jobs.',
-};
 import { useRouter } from 'next/navigation';
 import { User, FileText, AlertTriangle, Upload } from 'lucide-react';
 import { careStore } from '@/lib/careStore';

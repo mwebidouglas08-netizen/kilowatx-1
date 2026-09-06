@@ -1,11 +1,6 @@
 'use client';
-import type { Metadata } from 'next';
 import { Vote, Users, TrendingUp } from 'lucide-react';
 
-export const metadata: Metadata = {
-  title: 'Community Energy DAOs — Decentralized Governance',
-  description: 'Collectively own solar infrastructure, govern micro-grids, and participate in decentralized energy decision-making through DAO governance.',
-};
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
 import { DAO_CONTRACT_ADDRESS, daoAbi } from "@/lib/contracts";
