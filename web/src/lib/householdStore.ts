@@ -75,11 +75,11 @@ export const householdStore = {
     this.setCurrentId(id);
     // welcome email + in-app notification (fire-and-forget)
     const notifId = `notif_${Date.now()}_${Math.random().toString(36).slice(2,4)}`;
-    void supabase.from('notifications').insert({
+    void (supabase.from('notifications').insert({
       id: notifId, user_id: id, title: 'Welcome to KilowattX!',
       message: `Welcome ${p.name}! Your personal dashboard is ready. Track energy, bills & carbon savings.`,
       type: 'success', read: false, created_at: new Date().toISOString(),
-    } as any).then(() => {}).catch(() => {});
+    } as any) as unknown as Promise<void>).catch(() => {});
     fireHouseholdEmail({ to_email: p.email, name: p.name, type: 'household_welcome' });
     return id;
   },
@@ -91,11 +91,11 @@ export const householdStore = {
     const profile = await this.getProfile(id);
     if (profile) {
       const notifId = `notif_${Date.now()}_${Math.random().toString(36).slice(2,4)}`;
-      void supabase.from('notifications').insert({
+      void (supabase.from('notifications').insert({
         id: notifId, user_id: id, title: 'Profile Updated',
         message: `Your household profile was updated successfully.`,
         type: 'info', read: false, created_at: new Date().toISOString(),
-      } as any).then(() => {}).catch(() => {});
+      } as any) as unknown as Promise<void>).catch(() => {});
       fireHouseholdEmail({ to_email: profile.email, name: profile.name, type: 'household_update' });
     }
   },
