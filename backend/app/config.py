@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     CARBON_REGISTRY_API_URL: str = os.getenv("CARBON_REGISTRY_API_URL", "")
     CARBON_REGISTRY_API_KEY: str = os.getenv("CARBON_REGISTRY_API_KEY", "")
 
+    EMAIL_PROVIDER: str = os.getenv("EMAIL_PROVIDER", "sendgrid")
+    SENDGRID_API_KEY: str = os.getenv("SENDGRID_API_KEY", "")
     SMTP_HOST: str = os.getenv("SMTP_HOST", "")
     SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
     SMTP_USER: str = os.getenv("SMTP_USER", "")
