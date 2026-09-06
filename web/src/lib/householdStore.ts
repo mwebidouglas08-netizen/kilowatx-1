@@ -73,9 +73,9 @@ export const householdStore = {
     const { error } = await supabase.from('household_profiles').insert(row as any);
     if (error) throw error;
     this.setCurrentId(id);
-    // welcome email + in-app notification
+    // welcome email + in-app notification (fire-and-forget)
     const notifId = `notif_${Date.now()}_${Math.random().toString(36).slice(2,4)}`;
-    await supabase.from('notifications').insert({
+    void supabase.from('notifications').insert({
       id: notifId, user_id: id, title: 'Welcome to KilowattX!',
       message: `Welcome ${p.name}! Your personal dashboard is ready. Track energy, bills & carbon savings.`,
       type: 'success', read: false, created_at: new Date().toISOString(),
@@ -87,15 +87,15 @@ export const householdStore = {
   async updateProfile(id: string, patch: Partial<HouseholdProfile>): Promise<void> {
     const { error } = await supabase.from('household_profiles').update({ ...patch, updated_at: new Date().toISOString() } as any).eq('id', id);
     if (error) throw error;
-    // notify + email on update
+    // notify + email on update (fire-and-forget)
     const profile = await this.getProfile(id);
     if (profile) {
       const notifId = `notif_${Date.now()}_${Math.random().toString(36).slice(2,4)}`;
-      await supabase.from('notifications').insert({
+      void supabase.from('notifications').insert({
         id: notifId, user_id: id, title: 'Profile Updated',
         message: `Your household profile was updated successfully.`,
         type: 'info', read: false, created_at: new Date().toISOString(),
-      } as any).catch(() => {});
+      } as any).then(() => {}).catch(() => {});
       fireHouseholdEmail({ to_email: profile.email, name: profile.name, type: 'household_update' });
     }
   },
