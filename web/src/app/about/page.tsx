@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 };
 
 const team = [
-  { name: 'Raphael John', role: 'Founder — Electrical Engineer & Hardware Engineer', initials: 'RJ', color: 'from-amber-500 to-orange-500' },
-  { name: 'Douglas Mwebi', role: 'Co-Founder — Blockchain Engineer & Software Engineer', initials: 'DM', color: 'from-blue-500 to-emerald-500' },
+  { name: 'Douglas Mwebi', role: 'Founder — Blockchain Engineer & Software Engineer', initials: 'DM', color: 'from-blue-500 to-emerald-500' },
+  { name: 'Raphael John', role: 'Co-Founder — Electrical Engineer & Hardware Engineer', initials: 'RJ', color: 'from-amber-500 to-orange-500' },
 ];
 
 const values = [
