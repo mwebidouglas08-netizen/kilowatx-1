@@ -9,10 +9,8 @@ export const metadata: Metadata = {
 };
 
 const team = [
-  { name: 'James Mwangi', role: 'CEO & Co-Founder', initials: 'JM', color: 'from-blue-500 to-emerald-500' },
-  { name: 'Amina Osei', role: 'CTO & Co-Founder', initials: 'AO', color: 'from-purple-500 to-pink-500' },
-  { name: 'David Nkomo', role: 'Head of Partnerships', initials: 'DN', color: 'from-amber-500 to-orange-500' },
-  { name: 'Fatima Hassan', role: 'Head of Carbon Programs', initials: 'FH', color: 'from-emerald-500 to-teal-500' },
+  { name: 'Raphael John', role: 'Founder — Electrical Engineer & Hardware Engineer', initials: 'RJ', color: 'from-amber-500 to-orange-500' },
+  { name: 'Douglas Mwebi', role: 'Co-Founder — Blockchain Engineer & Software Engineer', initials: 'DM', color: 'from-blue-500 to-emerald-500' },
 ];
 
 const values = [
@@ -84,7 +82,7 @@ export default function AboutPage() {
           <span className="inline-block bg-purple-50 text-purple-700 text-xs font-bold px-3 py-1 rounded-full mb-4 uppercase tracking-wider">Our Team</span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900">Meet the People Behind KilowattX</h2>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl mx-auto">
           {team.map((t) => (
             <div key={t.name} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm text-center hover:shadow-md transition">
               <div className={`w-20 h-20 rounded-full bg-gradient-to-br ${t.color} flex items-center justify-center text-2xl font-bold text-white mx-auto mb-4`}>{t.initials}</div>

@@ -5,6 +5,7 @@ import { Navbar } from "@/components/Navbar";
 import { Providers } from "@/components/Providers";
 import { WhatsAppWidget } from "@/components/WhatsAppWidget";
 import { CookieBanner } from "@/components/CookieBanner";
+import { ChatBotWidget } from "@/components/ChatBot";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Navbar />
           <main>{children}</main>
           <WhatsAppWidget />
+          <ChatBotWidget />
           <CookieBanner />
         </Providers>
       </body>
