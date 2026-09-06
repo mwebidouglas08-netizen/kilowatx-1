@@ -62,7 +62,8 @@ export default function DashboardPage() {
     e.preventDefault(); setSignupLoading(true);
     try {
       await householdStore.createProfile({ name: signupForm.name, email: signupForm.email, phone: signupForm.phone, address: signupForm.address, meter_number: signupForm.meter_number || `MTR-${Date.now().toString().slice(-6)}`, household_size: Number(signupForm.household_size) });
-      setToast({ isVisible: true, message: `Welcome ${signupForm.name}! Your personal dashboard is ready. Check your email for welcome details.`, type: 'success' });
+      setToast({ isVisible: true, message: `Welcome ${signupForm.name}! Your personal dashboard is ready. Redirecting...`, type: 'success' });
+      setTimeout(() => window.location.reload(), 1200);
     } catch (e: any) { setToast({ isVisible: true, message: e.message || 'Failed to create account', type: 'error' }); }
     finally { setSignupLoading(false); }
   };
