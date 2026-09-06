@@ -12,12 +12,19 @@ class EmailService:
 
     def _get_settings(self):
         # Read env vars at call time so Render env changes take effect without re-import
+        smtp_user = os.getenv("SMTP_USER", "")
+        from_email_raw = os.getenv("EMAIL_FROM", "")
+        # Gmail SMTP requires From to match authenticated user; auto-correct default noreply
+        if not from_email_raw or from_email_raw == "noreply@kilowattx.com":
+            from_email = smtp_user if smtp_user and "@" in smtp_user else "noreply@kilowattx.com"
+        else:
+            from_email = from_email_raw
         return {
             "smtp_host": os.getenv("SMTP_HOST", ""),
             "smtp_port": int(os.getenv("SMTP_PORT", "587") or "587"),
-            "smtp_user": os.getenv("SMTP_USER", ""),
+            "smtp_user": smtp_user,
             "smtp_pass": os.getenv("SMTP_PASS", ""),
-            "from_email": os.getenv("EMAIL_FROM", "noreply@kilowattx.com"),
+            "from_email": from_email,
             "from_name": os.getenv("EMAIL_FROM_NAME", "KilowattX"),
             "frontend_url": os.getenv("FRONTEND_URL", "https://kilowattx-user-frontend-rouge.vercel.app"),
         }
