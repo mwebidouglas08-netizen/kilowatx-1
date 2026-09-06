@@ -132,8 +132,8 @@ async def send_email_notification(notification: EmailNotification):
     try:
         import os
         # Early check: give clear reason if SMTP not configured
-        if not os.getenv("SMTP_HOST") or not os.getenv("SMTP_USER"):
-            return {"success": True, "email_sent": False, "reason": "SMTP not configured on server. Set SMTP_HOST, SMTP_USER, SMTP_PASS, EMAIL_FROM on Render."}
+        if not os.getenv("SMTP_HOST") or not os.getenv("SMTP_USER") or not os.getenv("SMTP_PASS"):
+            return {"success": True, "email_sent": False, "reason": f"SMTP not configured (host={'set' if os.getenv('SMTP_HOST') else 'empty'}, user={'set' if os.getenv('SMTP_USER') else 'empty'}, pass={'set' if os.getenv('SMTP_PASS') else 'empty'}). Set SMTP_HOST, SMTP_USER, SMTP_PASS, EMAIL_FROM on Render. For Gmail, generate 16-char App Password (no spaces)."}
 
         if notification.type == "application_received":
             success = email_service.send_application_received(
@@ -174,7 +174,8 @@ async def send_email_notification(notification: EmailNotification):
             raise HTTPException(status_code=400, detail=f"Unknown notification type: {notification.type}")
 
         if not success:
-            return {"success": True, "email_sent": False, "reason": "SMTP send failed. Check Render logs for [EMAIL FAILED] and verify SMTP_HOST/PORT/USER/PASS. For Gmail use App Password, port 587."}
+            detail = getattr(email_service, 'last_error', '') or 'Unknown SMTP error'
+            return {"success": True, "email_sent": False, "reason": f"SMTP send failed: {detail}. Check Render logs for [EMAIL FAILED]. For Gmail use 16-char App Password (no spaces), port 587, and ensure 2FA enabled."}
         return {"success": True, "email_sent": True}
     except HTTPException:
         raise

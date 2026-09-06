@@ -9,21 +9,24 @@ logger = logging.getLogger(__name__)
 
 class EmailService:
     """Email notification service for KilowattX. Uses SMTP or falls back to logging."""
+    last_error: str = ""
 
     def _get_settings(self):
         # Read env vars at call time so Render env changes take effect without re-import
-        smtp_user = os.getenv("SMTP_USER", "")
-        from_email_raw = os.getenv("EMAIL_FROM", "")
+        smtp_user = os.getenv("SMTP_USER", "").strip()
+        from_email_raw = os.getenv("EMAIL_FROM", "").strip()
         # Gmail SMTP requires From to match authenticated user; auto-correct default noreply
         if not from_email_raw or from_email_raw == "noreply@kilowattx.com":
             from_email = smtp_user if smtp_user and "@" in smtp_user else "noreply@kilowattx.com"
         else:
             from_email = from_email_raw
+        # App Passwords often pasted with spaces — Gmail expects 16 chars without spaces
+        smtp_pass = os.getenv("SMTP_PASS", "").replace(" ", "").strip()
         return {
-            "smtp_host": os.getenv("SMTP_HOST", ""),
+            "smtp_host": os.getenv("SMTP_HOST", "").strip(),
             "smtp_port": int(os.getenv("SMTP_PORT", "587") or "587"),
             "smtp_user": smtp_user,
-            "smtp_pass": os.getenv("SMTP_PASS", ""),
+            "smtp_pass": smtp_pass,
             "from_email": from_email,
             "from_name": os.getenv("EMAIL_FROM_NAME", "KilowattX"),
             "frontend_url": os.getenv("FRONTEND_URL", "https://kilowattx-user-frontend-rouge.vercel.app"),
@@ -38,10 +41,12 @@ class EmailService:
         from_email = cfg["from_email"]
         from_name = cfg["from_name"]
 
+        self.last_error = ""
         try:
-            if not smtp_host or not smtp_user:
+            if not smtp_host or not smtp_user or not smtp_pass:
+                self.last_error = f"SMTP not configured (host={'set' if smtp_host else 'empty'}, user={'set' if smtp_user else 'empty'}, pass={'set' if smtp_pass else 'empty'})"
                 logger.warning(f"Email not configured. Would send to {to_email}: {subject} | SMTP_HOST={smtp_host} SMTP_USER={'set' if smtp_user else 'empty'}")
-                print(f"[EMAIL NOT CONFIGURED] To: {to_email} | Subject: {subject}")
+                print(f"[EMAIL NOT CONFIGURED] To: {to_email} | Subject: {subject} | {self.last_error}")
                 return False
 
             msg = MIMEMultipart('alternative')
@@ -72,11 +77,12 @@ class EmailService:
                     server.send_message(msg)
 
             logger.info(f"Email sent to {to_email}: {subject}")
-            print(f"[EMAIL SENT] To: {to_email} | Subject: {subject}")
+            print(f"[EMAIL SENT] To: {to_email} | Subject: {subject} | From: {from_email}")
             return True
         except Exception as e:
+            self.last_error = str(e)
             logger.error(f"Failed to send email to {to_email}: {e}", exc_info=True)
-            print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | Error: {str(e)}")
+            print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | From: {from_email} | Error: {str(e)}")
             return False
 
     def send_application_received(self, to_email: str, name: str) -> bool:
