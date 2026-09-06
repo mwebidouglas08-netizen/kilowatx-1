@@ -24,10 +24,9 @@ export default function AdminDashboard() {
   const { requests } = useRealtimeRequests();
   const technicians = useRealtimeTechnicians();
   const solarCompanies = useSolarCompanies();
+  const [tab, setTab] = useState<Tab>('overview');
   const [households, setHouseholds] = useState<any[]>([]);
   useEffect(() => { householdStore.getAll().then(setHouseholds); }, [tab]);
-
-  const [tab, setTab] = useState<Tab>('overview');
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
   const [search, setSearch] = useState('');
 
