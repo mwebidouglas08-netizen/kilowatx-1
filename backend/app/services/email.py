@@ -61,7 +61,6 @@ class EmailService:
     def _send_email(self, to_email: str, subject: str, html_body: str) -> bool:
         cfg = self._get_settings()
         smtp_host = cfg["smtp_host"]
-        smtp_port = cfg["smtp_port"]
         smtp_user = cfg["smtp_user"]
         smtp_pass = cfg["smtp_pass"]
         from_email = cfg["from_email"]
@@ -85,27 +84,46 @@ class EmailService:
         msg.attach(MIMEText(html_body, "plain"))
         msg.attach(MIMEText(html_body, "html"))
 
-        try:
-            if smtp_port == 465:
-                with IPv4SMTP_SSL(smtp_host, smtp_port, timeout=20) as server:
-                    server.login(smtp_user, smtp_pass)
-                    server.send_message(msg)
-            else:
-                with IPv4SMTP(smtp_host, smtp_port, timeout=20) as server:
-                    server.ehlo()
-                    server.starttls()
-                    server.ehlo()
-                    server.login(smtp_user, smtp_pass)
-                    server.send_message(msg)
+        # Try multiple ports: 465 (SSL) first, then configured port, then 587, then 25
+        configured_port = cfg["smtp_port"]
+        ports_to_try = []
+        if configured_port == 465:
+            ports_to_try = [465, 587, 25]
+        elif configured_port == 587:
+            ports_to_try = [465, 587, 25]
+        elif configured_port == 25:
+            ports_to_try = [465, 587, 25]
+        else:
+            ports_to_try = [configured_port, 465, 587, 25]
 
-            logger.info(f"[SMTP] Email sent to {to_email}: {subject}")
-            print(f"[EMAIL SENT] To: {to_email} | Subject: {subject} | From: {from_email}")
-            return True
-        except Exception as e:
-            self.last_error = str(e)
-            logger.error(f"[SMTP] Failed to send to {to_email}: {e}", exc_info=True)
-            print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | From: {from_email} | Error: {e}")
-            return False
+        errors = []
+        for port in ports_to_try:
+            try:
+                if port == 465:
+                    with IPv4SMTP_SSL(smtp_host, port, timeout=15) as server:
+                        server.login(smtp_user, smtp_pass)
+                        server.send_message(msg)
+                else:
+                    with IPv4SMTP(smtp_host, port, timeout=15) as server:
+                        server.ehlo()
+                        server.starttls()
+                        server.ehlo()
+                        server.login(smtp_user, smtp_pass)
+                        server.send_message(msg)
+
+                logger.info(f"[SMTP] Email sent to {to_email}: {subject} (port {port})")
+                print(f"[EMAIL SENT] To: {to_email} | Subject: {subject} | From: {from_email} | Port: {port}")
+                return True
+            except Exception as e:
+                errors.append(f"port {port}: {e}")
+                logger.warning(f"[SMTP] Port {port} failed for {to_email}: {e}")
+                print(f"[SMTP PORT {port} FAILED] To: {to_email} | {e}")
+                continue
+
+        self.last_error = "; ".join(errors)
+        logger.error(f"[SMTP] All ports failed for {to_email}: {self.last_error}")
+        print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | All ports failed: {self.last_error}")
+        return False
 
     # ---------------------------------------------------------------------------
     # Public helpers
