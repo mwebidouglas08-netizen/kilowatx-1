@@ -114,40 +114,27 @@ async def approve_and_release(request_id: int, db: AsyncSession = Depends(get_db
 
 @router.get("/email/status")
 async def email_status():
-    """Diagnostic: check if SMTP is configured (no secrets exposed)."""
+    """Diagnostic: check if Resend API key is configured (no secrets exposed)."""
     import os
-    smtp_user = os.getenv("SMTP_USER", "").strip()
-    smtp_pass = os.getenv("SMTP_PASS", "").replace(" ", "").strip()
+    api_key = os.getenv("RESEND_API_KEY", "").strip()
     return {
-        "smtp_host": os.getenv("SMTP_HOST", "")[:30],
-        "smtp_host_set": bool(os.getenv("SMTP_HOST", "")),
-        "smtp_port": os.getenv("SMTP_PORT", "587"),
-        "smtp_user_set": bool(smtp_user),
-        "smtp_user": (smtp_user[:3] + "***") if smtp_user else "",
-        "smtp_pass_set": bool(smtp_pass),
-        "email_from": os.getenv("EMAIL_FROM", "noreply@kilowattx.com"),
+        "provider": "resend",
+        "resend_configured": bool(api_key),
+        "email_from": os.getenv("EMAIL_FROM", "onboarding@resend.dev"),
         "frontend_url": os.getenv("FRONTEND_URL", ""),
     }
 
 @router.post("/email/notify")
 async def send_email_notification(notification: EmailNotification):
-    """Send email notification for various events via SMTP."""
+    """Send email notification for various events via Resend REST API."""
     try:
         import os
-        smtp_host = os.getenv("SMTP_HOST", "").strip()
-        smtp_user = os.getenv("SMTP_USER", "").strip()
-        smtp_pass = os.getenv("SMTP_PASS", "").strip()
-
-        if not smtp_host or not smtp_user or not smtp_pass:
+        api_key = os.getenv("RESEND_API_KEY", "").strip()
+        if not api_key:
             return {
                 "success": True,
                 "email_sent": False,
-                "reason": (
-                    f"SMTP not configured (host={'set' if smtp_host else 'empty'}, "
-                    f"user={'set' if smtp_user else 'empty'}, "
-                    f"pass={'set' if smtp_pass else 'empty'}). "
-                    f"Set SMTP_HOST, SMTP_USER, SMTP_PASS, EMAIL_FROM on Render."
-                ),
+                "reason": "RESEND_API_KEY not set on Render. Get free key at https://resend.com/api-keys and add to Render env.",
             }
 
         if notification.type == "application_received":
@@ -189,11 +176,11 @@ async def send_email_notification(notification: EmailNotification):
             raise HTTPException(status_code=400, detail=f"Unknown notification type: {notification.type}")
 
         if not success:
-            detail = getattr(email_service, 'last_error', '') or 'Unknown SMTP error'
+            detail = getattr(email_service, 'last_error', '') or 'Unknown error'
             return {
                 "success": True,
                 "email_sent": False,
-                "reason": f"SMTP send failed: {detail}. Check Render logs for [EMAIL FAILED].",
+                "reason": f"Email send failed: {detail}",
             }
         return {"success": True, "email_sent": True}
     except HTTPException:

@@ -1,58 +1,25 @@
 import os
-import socket
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+import json
+import urllib.request
+import urllib.error
 import logging
 
 logger = logging.getLogger(__name__)
 
-
-def _resolve_ipv4(host: str) -> str:
-    """Resolve hostname to an IPv4 address only. Prevents [Errno 101] on Render."""
-    try:
-        infos = socket.getaddrinfo(host, None, socket.AF_INET, socket.SOCK_STREAM)
-        if infos:
-            return infos[0][4][0]
-    except socket.gaierror:
-        pass
-    return host
-
-
-class IPv4SMTP_SSL(smtplib.SMTP_SSL):
-    """SMTP_SSL that connects using IPv4 only."""
-    def connect(self, host="localhost", port=0, source_address=None):
-        host = _resolve_ipv4(host)
-        return super().connect(host, port, source_address)
-
-
-class IPv4SMTP(smtplib.SMTP):
-    """SMTP that connects using IPv4 only."""
-    def connect(self, host="localhost", port=0, source_address=None):
-        host = _resolve_ipv4(host)
-        return super().connect(host, port, source_address)
+RESEND_API_URL = "https://api.resend.com/emails"
 
 
 class EmailService:
-    """Email notification service for KilowattX via SMTP (IPv4 forced for Render)."""
+    """Email notification service for KilowattX via Resend REST API (HTTPS/443)."""
 
     last_error: str = ""
-    last_provider: str = "smtp"
 
     def _get_settings(self):
-        smtp_user = os.getenv("SMTP_USER", "").strip()
-        from_email_raw = os.getenv("EMAIL_FROM", "").strip()
-        if not from_email_raw or from_email_raw == "noreply@kilowattx.com":
-            from_email = smtp_user if smtp_user and "@" in smtp_user else "noreply@kilowattx.com"
-        else:
-            from_email = from_email_raw
-        smtp_pass = os.getenv("SMTP_PASS", "").replace(" ", "").strip()
-        smtp_port = int(os.getenv("SMTP_PORT", "587") or "587")
+        from_email = os.getenv("EMAIL_FROM", "").strip()
+        if not from_email or from_email == "noreply@kilowattx.com":
+            from_email = "onboarding@resend.dev"
         return {
-            "smtp_host": os.getenv("SMTP_HOST", "").strip(),
-            "smtp_port": smtp_port,
-            "smtp_user": smtp_user,
-            "smtp_pass": smtp_pass,
+            "api_key": os.getenv("RESEND_API_KEY", "").strip(),
             "from_email": from_email,
             "from_name": os.getenv("EMAIL_FROM_NAME", "KilowattX"),
             "frontend_url": os.getenv("FRONTEND_URL", "https://kilowattx-user-frontend-rouge.vercel.app"),
@@ -60,70 +27,60 @@ class EmailService:
 
     def _send_email(self, to_email: str, subject: str, html_body: str) -> bool:
         cfg = self._get_settings()
-        smtp_host = cfg["smtp_host"]
-        smtp_user = cfg["smtp_user"]
-        smtp_pass = cfg["smtp_pass"]
+        api_key = cfg["api_key"]
         from_email = cfg["from_email"]
         from_name = cfg["from_name"]
 
         self.last_error = ""
-        if not smtp_host or not smtp_user or not smtp_pass:
-            self.last_error = (
-                f"SMTP not configured (host={'set' if smtp_host else 'empty'}, "
-                f"user={'set' if smtp_user else 'empty'}, "
-                f"pass={'set' if smtp_pass else 'empty'})"
-            )
+
+        if not api_key:
+            self.last_error = "RESEND_API_KEY not set on Render. Get free key at https://resend.com/api-keys"
             logger.warning(f"Email not configured. Would send to {to_email}: {subject}")
             print(f"[EMAIL NOT CONFIGURED] To: {to_email} | Subject: {subject} | {self.last_error}")
             return False
 
-        msg = MIMEMultipart("alternative")
-        msg["From"] = f"{from_name} <{from_email}>"
-        msg["To"] = to_email
-        msg["Subject"] = subject
-        msg.attach(MIMEText(html_body, "plain"))
-        msg.attach(MIMEText(html_body, "html"))
+        sender = f"{from_name} <{from_email}>"
+        payload = json.dumps({
+            "from": sender,
+            "to": [to_email],
+            "subject": subject,
+            "html": html_body,
+        }).encode("utf-8")
 
-        # Try multiple ports: 465 (SSL) first, then configured port, then 587, then 25
-        configured_port = cfg["smtp_port"]
-        ports_to_try = []
-        if configured_port == 465:
-            ports_to_try = [465, 587, 25]
-        elif configured_port == 587:
-            ports_to_try = [465, 587, 25]
-        elif configured_port == 25:
-            ports_to_try = [465, 587, 25]
-        else:
-            ports_to_try = [configured_port, 465, 587, 25]
+        req = urllib.request.Request(
+            RESEND_API_URL,
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
 
-        errors = []
-        for port in ports_to_try:
-            try:
-                if port == 465:
-                    with IPv4SMTP_SSL(smtp_host, port, timeout=15) as server:
-                        server.login(smtp_user, smtp_pass)
-                        server.send_message(msg)
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                status = resp.status
+                body = resp.read().decode("utf-8", errors="replace")
+                if status in (200, 201, 202):
+                    logger.info(f"[RESEND] Email sent to {to_email}: {subject}")
+                    print(f"[EMAIL SENT] To: {to_email} | Subject: {subject} | From: {sender} | Status: {status}")
+                    return True
                 else:
-                    with IPv4SMTP(smtp_host, port, timeout=15) as server:
-                        server.ehlo()
-                        server.starttls()
-                        server.ehlo()
-                        server.login(smtp_user, smtp_pass)
-                        server.send_message(msg)
-
-                logger.info(f"[SMTP] Email sent to {to_email}: {subject} (port {port})")
-                print(f"[EMAIL SENT] To: {to_email} | Subject: {subject} | From: {from_email} | Port: {port}")
-                return True
-            except Exception as e:
-                errors.append(f"port {port}: {e}")
-                logger.warning(f"[SMTP] Port {port} failed for {to_email}: {e}")
-                print(f"[SMTP PORT {port} FAILED] To: {to_email} | {e}")
-                continue
-
-        self.last_error = "; ".join(errors)
-        logger.error(f"[SMTP] All ports failed for {to_email}: {self.last_error}")
-        print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | All ports failed: {self.last_error}")
-        return False
+                    self.last_error = f"Resend returned {status}: {body[:300]}"
+                    logger.error(f"[RESEND] Status {status} for {to_email}: {body[:300]}")
+                    print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | Status: {status} | {body[:300]}")
+                    return False
+        except urllib.error.HTTPError as e:
+            error_body = e.read().decode("utf-8", errors="replace")[:500]
+            self.last_error = f"Resend HTTP {e.code}: {error_body}"
+            logger.error(f"[RESEND] HTTP {e.code} for {to_email}: {error_body}", exc_info=True)
+            print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | HTTP {e.code} | {error_body}")
+            return False
+        except Exception as e:
+            self.last_error = str(e)
+            logger.error(f"[RESEND] Failed for {to_email}: {e}", exc_info=True)
+            print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | Error: {e}")
+            return False
 
     # ---------------------------------------------------------------------------
     # Public helpers
