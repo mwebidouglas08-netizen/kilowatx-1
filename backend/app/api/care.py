@@ -114,50 +114,39 @@ async def approve_and_release(request_id: int, db: AsyncSession = Depends(get_db
 
 @router.get("/email/status")
 async def email_status():
-    """Diagnostic: check email provider config (no secrets exposed)."""
+    """Diagnostic: check if SMTP is configured (no secrets exposed)."""
     import os
-    provider = os.getenv("EMAIL_PROVIDER", "sendgrid").strip().lower()
-    sg_key = os.getenv("SENDGRID_API_KEY", "").strip()
-    smtp_host = os.getenv("SMTP_HOST", "").strip()
     smtp_user = os.getenv("SMTP_USER", "").strip()
     smtp_pass = os.getenv("SMTP_PASS", "").replace(" ", "").strip()
-    from_email = os.getenv("EMAIL_FROM", "noreply@kilowattx.com").strip()
     return {
-        "provider": provider,
-        "sendgrid_configured": bool(sg_key),
-        "smtp_host_set": bool(smtp_host),
-        "smtp_host": smtp_host[:30],
+        "smtp_host": os.getenv("SMTP_HOST", "")[:30],
+        "smtp_host_set": bool(os.getenv("SMTP_HOST", "")),
         "smtp_port": os.getenv("SMTP_PORT", "587"),
         "smtp_user_set": bool(smtp_user),
         "smtp_user": (smtp_user[:3] + "***") if smtp_user else "",
-        "email_from": from_email,
+        "smtp_pass_set": bool(smtp_pass),
+        "email_from": os.getenv("EMAIL_FROM", "noreply@kilowattx.com"),
         "frontend_url": os.getenv("FRONTEND_URL", ""),
     }
 
 @router.post("/email/notify")
 async def send_email_notification(notification: EmailNotification):
-    """Send email notification for various events via SendGrid (preferred) or SMTP."""
+    """Send email notification for various events via SMTP."""
     try:
         import os
-        provider = os.getenv("EMAIL_PROVIDER", "sendgrid").strip().lower()
-        sg_key = os.getenv("SENDGRID_API_KEY", "").strip()
         smtp_host = os.getenv("SMTP_HOST", "").strip()
         smtp_user = os.getenv("SMTP_USER", "").strip()
         smtp_pass = os.getenv("SMTP_PASS", "").strip()
 
-        has_sendgrid = provider == "sendgrid" and bool(sg_key)
-        has_smtp = bool(smtp_host) and bool(smtp_user) and bool(smtp_pass)
-
-        if not has_sendgrid and not has_smtp:
+        if not smtp_host or not smtp_user or not smtp_pass:
             return {
                 "success": True,
                 "email_sent": False,
                 "reason": (
-                    f"No email provider configured. provider={provider}, "
-                    f"SENDGRID_API_KEY={'set' if sg_key else 'empty'}, "
-                    f"SMTP_HOST={'set' if smtp_host else 'empty'}. "
-                    f"Set EMAIL_PROVIDER=sendgrid + SENDGRID_API_KEY on Render (recommended), "
-                    f"or SMTP_HOST/USER/PASS for SMTP fallback."
+                    f"SMTP not configured (host={'set' if smtp_host else 'empty'}, "
+                    f"user={'set' if smtp_user else 'empty'}, "
+                    f"pass={'set' if smtp_pass else 'empty'}). "
+                    f"Set SMTP_HOST, SMTP_USER, SMTP_PASS, EMAIL_FROM on Render."
                 ),
             }
 
@@ -200,15 +189,13 @@ async def send_email_notification(notification: EmailNotification):
             raise HTTPException(status_code=400, detail=f"Unknown notification type: {notification.type}")
 
         if not success:
-            detail = getattr(email_service, 'last_error', '') or 'Unknown email error'
-            provider_used = getattr(email_service, 'last_provider', 'unknown')
+            detail = getattr(email_service, 'last_error', '') or 'Unknown SMTP error'
             return {
                 "success": True,
                 "email_sent": False,
-                "reason": f"Email send failed via {provider_used}: {detail}",
+                "reason": f"SMTP send failed: {detail}. Check Render logs for [EMAIL FAILED].",
             }
-        provider_used = getattr(email_service, 'last_provider', 'unknown')
-        return {"success": True, "email_sent": True, "provider": provider_used}
+        return {"success": True, "email_sent": True}
     except HTTPException:
         raise
     except Exception as e:
