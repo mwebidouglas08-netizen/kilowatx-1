@@ -1,5 +1,11 @@
 'use client';
+import type { Metadata } from 'next';
 import { useState, useEffect } from 'react';
+
+export const metadata: Metadata = {
+  title: 'Technician Job Board',
+  description: 'Access solar maintenance jobs, submit quotes, track earnings, and grow your solar technician business on KilowattX Care.',
+};
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Wrench, DollarSign, Star, Briefcase, CheckCircle, Upload, Camera, ArrowRight, AlertTriangle, XCircle, UserPlus, LogOut, Bell, X, Lock } from 'lucide-react';

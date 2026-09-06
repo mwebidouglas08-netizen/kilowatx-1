@@ -1,5 +1,11 @@
 'use client';
+import type { Metadata } from 'next';
 import { Coins, TrendingUp } from 'lucide-react';
+
+export const metadata: Metadata = {
+  title: 'Fractional Solar NFTs — Tokenized Solar Ownership',
+  description: 'Own a share of solar farms through tokenized NFTs. Invest fractions and earn passive income from clean energy production.',
+};
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
 import { NFT_CONTRACT_ADDRESS, nftAbi } from "@/lib/contracts";

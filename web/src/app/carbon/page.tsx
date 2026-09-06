@@ -1,5 +1,11 @@
 'use client';
+import type { Metadata } from 'next';
 import { useState } from 'react';
+
+export const metadata: Metadata = {
+  title: 'Carbon Vault — Tradeable Carbon Credits',
+  description: 'Aggregate clean energy contributions into verified, tradeable carbon credits. Turn solar production into climate finance for Africa.',
+};
 import { Leaf, TrendingUp, DollarSign, Users, Factory, CheckCircle, Clock, Package, Zap, TreePine, Plus, Globe2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';

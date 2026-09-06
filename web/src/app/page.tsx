@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Sun, Shield, Globe, Package, Wrench, ChevronRight, Star, CheckCircle2, Home as HomeIcon } from 'lucide-react';
+import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Sun, Shield, Globe, Package, Wrench, ChevronRight, Star, CheckCircle2, Home as HomeIcon, Phone, Mail, MapPin } from 'lucide-react';
 
 export default function Home() {
   return (
@@ -337,14 +337,19 @@ export default function Home() {
       </section>
 
       {/* ============ FOOTER ============ */}
-      <footer className="bg-slate-900 text-slate-300 py-12 w-full">
-        <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8">
+      <footer className="bg-slate-900 text-slate-300 py-16 w-full">
+        <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
           <div className="col-span-2">
             <div className="flex items-center gap-2 mb-4">
               <div className="bg-blue-600 p-1.5 rounded-lg"><Zap className="h-5 w-5 text-white" /></div>
               <span className="text-xl font-bold text-white">KilowattX</span>
             </div>
-            <p className="text-sm leading-relaxed max-w-md">Decentralizing energy access across Africa through blockchain, IoT, and community collaboration.</p>
+            <p className="text-sm leading-relaxed max-w-md mb-4">Decentralizing energy access across Africa through blockchain, IoT, and community collaboration.</p>
+            <div className="space-y-2 text-sm">
+              <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-blue-400" /> +254 796 820 013</p>
+              <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-blue-400" /> info@kilowattx.com</p>
+              <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-blue-400" /> Nairobi, Kenya</p>
+            </div>
           </div>
           <div>
             <h4 className="font-bold text-white mb-3 text-sm uppercase tracking-wider">Platform</h4>
@@ -353,21 +358,33 @@ export default function Home() {
               <li><Link href="/solar" className="hover:text-white transition">Solar Hub</Link></li>
               <li><Link href="/care" className="hover:text-white transition">KilowattX Care</Link></li>
               <li><Link href="/carbon" className="hover:text-white transition">Carbon Vault</Link></li>
+              <li><Link href="/bulkbuy" className="hover:text-white transition">Bulk Buy</Link></li>
+              <li><Link href="/nfts" className="hover:text-white transition">Solar NFTs</Link></li>
+              <li><Link href="/dao" className="hover:text-white transition">Energy DAO</Link></li>
+              <li><Link href="/utility" className="hover:text-white transition">Utility</Link></li>
             </ul>
           </div>
           <div>
             <h4 className="font-bold text-white mb-3 text-sm uppercase tracking-wider">Company</h4>
             <ul className="space-y-2 text-sm">
-              <li><Link href="/dao" className="hover:text-white transition">Energy DAO</Link></li>
-              <li><Link href="/nfts" className="hover:text-white transition">Solar NFTs</Link></li>
-              <li><Link href="/bulkbuy" className="hover:text-white transition">Bulk Buy</Link></li>
-              <li><Link href="/utility" className="hover:text-white transition">Utility</Link></li>
+              <li><Link href="/about" className="hover:text-white transition">About Us</Link></li>
+              <li><Link href="/contact" className="hover:text-white transition">Contact</Link></li>
+              <li><Link href="/faq" className="hover:text-white transition">FAQ</Link></li>
+              <li><Link href="/care/technician/signup" className="hover:text-white transition">Become a Technician</Link></li>
+              <li><Link href="/privacy" className="hover:text-white transition">Privacy Policy</Link></li>
+              <li><Link href="/terms" className="hover:text-white transition">Terms & Conditions</Link></li>
             </ul>
           </div>
         </div>
-        <div className="max-w-7xl mx-auto px-4 mt-10 pt-6 border-t border-slate-800 text-xs text-slate-500 flex flex-col sm:flex-row justify-between gap-2">
-          <p>© 2026 KilowattX. Decentralizing energy, one block at a time.</p>
-          <p>Built for Africa 🌍</p>
+        <div className="max-w-7xl mx-auto px-4 pt-6 border-t border-slate-800">
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div className="flex items-center gap-4 text-xs text-slate-500">
+              <span className="flex items-center gap-1"><Shield className="h-3 w-3" /> Blockchain Verified</span>
+              <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> 91+ Partners</span>
+              <span className="flex items-center gap-1"><Leaf className="h-3 w-3" /> Carbon Positive</span>
+            </div>
+            <p className="text-xs text-slate-500">&copy; 2026 KilowattX. Decentralizing energy, one block at a time.</p>
+          </div>
         </div>
       </footer>
     </div>

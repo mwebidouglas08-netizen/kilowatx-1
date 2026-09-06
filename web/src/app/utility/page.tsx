@@ -1,5 +1,11 @@
 'use client';
+import type { Metadata } from 'next';
 import { Building2, Zap, CreditCard } from 'lucide-react';
+
+export const metadata: Metadata = {
+  title: 'Utility Integration — Buy Electricity with Stablecoins',
+  description: 'Purchase electricity from Kenya Power using stablecoins. Link your prepaid meter and pay with USDC via M-Pesa integration.',
+};
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
 import { API_BASE_URL, API_V1 } from "@/lib/contracts";

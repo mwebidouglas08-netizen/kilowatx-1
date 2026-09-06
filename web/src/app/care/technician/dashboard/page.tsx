@@ -1,5 +1,11 @@
 'use client';
+import type { Metadata } from 'next';
 import { useState, useEffect } from 'react';
+
+export const metadata: Metadata = {
+  title: 'Technician Dashboard',
+  description: 'Manage your technician applications, track verification status, view notifications, and access your solar maintenance job board.',
+};
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Wrench, DollarSign, Star, Briefcase, CheckCircle, AlertTriangle, Clock, Bell, X, LogOut, Shield, FileText, Lock } from 'lucide-react';

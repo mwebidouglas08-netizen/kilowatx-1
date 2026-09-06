@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+Sitemap: https://kilowattx-user-frontend-rouge.vercel.app/sitemap.xml

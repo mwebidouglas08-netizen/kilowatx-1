@@ -1,5 +1,11 @@
 'use client';
+import type { Metadata } from 'next';
 import { useState } from 'react';
+
+export const metadata: Metadata = {
+  title: 'Solar Collaboration Hub',
+  description: 'Connect with 91+ verified solar partners across East Africa. Co-invest in high-yield projects, share leads, and grow the solar ecosystem together.',
+};
 import Image from 'next/image';
 import { Sun, MapPin, CheckCircle, Mail, Phone, Globe, Users, TrendingUp, Share2, Star, ArrowRight } from 'lucide-react';
 import { collaborativeProjects } from '@/lib/solarPartners';
