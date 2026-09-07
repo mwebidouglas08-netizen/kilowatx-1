@@ -114,29 +114,24 @@ async def approve_and_release(request_id: int, db: AsyncSession = Depends(get_db
 
 @router.get("/email/status")
 async def email_status():
-    """Diagnostic: check if Resend API key is configured (no secrets exposed)."""
+    """Diagnostic: check email transport configuration (no secrets exposed)."""
     import os
+    smtp_host = os.getenv("SMTP_HOST", "").strip()
+    smtp_user = os.getenv("SMTP_USER", "").strip()
     api_key = os.getenv("RESEND_API_KEY", "").strip()
     return {
-        "provider": "resend",
+        "smtp_configured": bool(smtp_host and smtp_user),
+        "smtp_host": smtp_host[:10] + "..." if len(smtp_host) > 10 else smtp_host,
         "resend_configured": bool(api_key),
-        "email_from": os.getenv("EMAIL_FROM", "onboarding@resend.dev"),
+        "email_from": os.getenv("EMAIL_FROM", "noreply@kilowattx.com"),
         "frontend_url": os.getenv("FRONTEND_URL", ""),
+        "transport_priority": "SMTP (primary) → Resend API (fallback)",
     }
 
 @router.post("/email/notify")
 async def send_email_notification(notification: EmailNotification):
-    """Send email notification for various events via Resend REST API."""
+    """Send email notification via SMTP (primary) or Resend API (fallback)."""
     try:
-        import os
-        api_key = os.getenv("RESEND_API_KEY", "").strip()
-        if not api_key:
-            return {
-                "success": True,
-                "email_sent": False,
-                "reason": "RESEND_API_KEY not set on Render. Get free key at https://resend.com/api-keys and add to Render env.",
-            }
-
         if notification.type == "application_received":
             success = email_service.send_application_received(
                 notification.to_email, notification.name

@@ -1,42 +1,120 @@
 import os
 import json
+import smtplib
+import ssl
+import socket
 import urllib.request
 import urllib.error
 import logging
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 
 logger = logging.getLogger(__name__)
 
 RESEND_API_URL = "https://api.resend.com/emails"
 
 
+def _force_ipv4_connection(host: str, port: int, timeout: int = 15):
+    """Create a plain TCP connection forced to IPv4, avoiding 'address family not supported' on Render."""
+    infos = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)
+    if not infos:
+        raise OSError(f"Could not resolve {host} via IPv4")
+    addr = infos[0][4]
+    raw = socket.create_connection(addr, timeout=timeout)
+    return raw
+
+
 class EmailService:
-    """Email notification service for KilowattX via Resend REST API (HTTPS/443)."""
+    """Email notification service for KilowattX.
+
+    Transport priority:
+      1. SMTP (smtplib) — primary, uses SMTP_HOST/PORT/USER/PASS env vars
+      2. Resend REST API — fallback, uses RESEND_API_KEY env var
+    """
 
     last_error: str = ""
 
-    def _get_settings(self):
+    def _get_smtp_config(self):
+        return {
+            "host": os.getenv("SMTP_HOST", "").strip(),
+            "port": int(os.getenv("SMTP_PORT", "587")),
+            "user": os.getenv("SMTP_USER", "").strip(),
+            "password": os.getenv("SMTP_PASS", "").strip(),
+            "from_email": os.getenv("EMAIL_FROM", "noreply@kilowattx.com").strip(),
+            "from_name": os.getenv("EMAIL_FROM_NAME", "KilowattX").strip(),
+        }
+
+    def _get_resend_config(self):
         from_email = os.getenv("EMAIL_FROM", "").strip()
         if not from_email or from_email == "noreply@kilowattx.com":
             from_email = "onboarding@resend.dev"
         return {
             "api_key": os.getenv("RESEND_API_KEY", "").strip(),
             "from_email": from_email,
-            "from_name": os.getenv("EMAIL_FROM_NAME", "KilowattX"),
+            "from_name": os.getenv("EMAIL_FROM_NAME", "KilowattX").strip(),
             "frontend_url": os.getenv("FRONTEND_URL", "https://kilowattx-user-frontend-rouge.vercel.app"),
         }
 
-    def _send_email(self, to_email: str, subject: str, html_body: str) -> bool:
-        cfg = self._get_settings()
+    def _send_via_smtp(self, to_email: str, subject: str, html_body: str) -> bool:
+        """Send email via SMTP (smtplib). Returns True on success."""
+        cfg = self._get_smtp_config()
+        host = cfg["host"]
+        port = cfg["port"]
+        user = cfg["user"]
+        password = cfg["password"]
+        from_email = cfg["from_email"]
+        from_name = cfg["from_name"]
+
+        if not host:
+            return False
+
+        msg = MIMEMultipart("alternative")
+        msg["From"] = f"{from_name} <{from_email}>"
+        msg["To"] = to_email
+        msg["Subject"] = subject
+        msg.attach(MIMEText(html_body, "html"))
+
+        server = None
+        try:
+            if port == 465:
+                # SMTP_SSL: direct SSL connection (e.g. Gmail smtp.gmail.com:465)
+                raw = _force_ipv4_connection(host, port, timeout=15)
+                ctx = ssl.create_default_context()
+                server = smtplib.SMTP_SSL(host, port, context=ctx, timeout=15)
+                server.sock = ctx.wrap_socket(raw, server_hostname=host)
+            else:
+                # STARTTLS: plain TCP then upgrade (e.g. port 587)
+                raw = _force_ipv4_connection(host, port, timeout=15)
+                server = smtplib.SMTP(host, port, timeout=15)
+                server.sock = raw
+                server.ehlo()
+                server.starttls(context=ssl.create_default_context())
+                server.ehlo()
+
+            if user and password:
+                server.login(user, password)
+            server.sendmail(from_email, [to_email], msg.as_string())
+            server.quit()
+            logger.info(f"[SMTP] Email sent to {to_email}: {subject}")
+            print(f"[SMTP SENT] To: {to_email} | Subject: {subject} | From: {from_email}")
+            return True
+        except Exception as e:
+            self.last_error = f"SMTP error: {e}"
+            logger.warning(f"[SMTP] Failed for {to_email}: {e}")
+            print(f"[SMTP FAILED] To: {to_email} | Subject: {subject} | Error: {e}")
+            if server:
+                try: server.quit()
+                except: pass
+            return False
+
+    def _send_via_resend(self, to_email: str, subject: str, html_body: str) -> bool:
+        """Send email via Resend REST API (HTTPS/443). Returns True on success."""
+        cfg = self._get_resend_config()
         api_key = cfg["api_key"]
         from_email = cfg["from_email"]
         from_name = cfg["from_name"]
 
-        self.last_error = ""
-
         if not api_key:
-            self.last_error = "RESEND_API_KEY not set on Render. Get free key at https://resend.com/api-keys"
-            logger.warning(f"Email not configured. Would send to {to_email}: {subject}")
-            print(f"[EMAIL NOT CONFIGURED] To: {to_email} | Subject: {subject} | {self.last_error}")
             return False
 
         sender = f"{from_name} <{from_email}>"
@@ -60,34 +138,50 @@ class EmailService:
         try:
             with urllib.request.urlopen(req, timeout=20) as resp:
                 status = resp.status
-                body = resp.read().decode("utf-8", errors="replace")
                 if status in (200, 201, 202):
                     logger.info(f"[RESEND] Email sent to {to_email}: {subject}")
-                    print(f"[EMAIL SENT] To: {to_email} | Subject: {subject} | From: {sender} | Status: {status}")
+                    print(f"[RESEND SENT] To: {to_email} | Subject: {subject} | Status: {status}")
                     return True
                 else:
-                    self.last_error = f"Resend returned {status}: {body[:300]}"
-                    logger.error(f"[RESEND] Status {status} for {to_email}: {body[:300]}")
-                    print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | Status: {status} | {body[:300]}")
+                    body = resp.read().decode("utf-8", errors="replace")[:300]
+                    self.last_error = f"Resend returned {status}: {body}"
+                    logger.error(f"[RESEND] Status {status} for {to_email}: {body}")
                     return False
         except urllib.error.HTTPError as e:
             error_body = e.read().decode("utf-8", errors="replace")[:500]
             self.last_error = f"Resend HTTP {e.code}: {error_body}"
-            logger.error(f"[RESEND] HTTP {e.code} for {to_email}: {error_body}", exc_info=True)
-            print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | HTTP {e.code} | {error_body}")
+            logger.error(f"[RESEND] HTTP {e.code} for {to_email}: {error_body}")
             return False
         except Exception as e:
-            self.last_error = str(e)
-            logger.error(f"[RESEND] Failed for {to_email}: {e}", exc_info=True)
-            print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | Error: {e}")
+            self.last_error = f"Resend error: {e}"
+            logger.error(f"[RESEND] Failed for {to_email}: {e}")
             return False
+
+    def _send_email(self, to_email: str, subject: str, html_body: str) -> bool:
+        """Send email using SMTP first, then Resend fallback."""
+        self.last_error = ""
+
+        # 1) Try SMTP
+        if self._send_via_smtp(to_email, subject, html_body):
+            return True
+
+        # 2) Try Resend API
+        if self._send_via_resend(to_email, subject, html_body):
+            return True
+
+        # 3) Both failed
+        if not self.last_error:
+            self.last_error = "No email transport configured. Set SMTP_HOST/SMTP_USER/SMTP_PASS or RESEND_API_KEY on Render."
+        logger.warning(f"[EMAIL] All transports failed for {to_email}: {self.last_error}")
+        print(f"[EMAIL FAILED] To: {to_email} | Subject: {subject} | {self.last_error}")
+        return False
 
     # ---------------------------------------------------------------------------
     # Public helpers
     # ---------------------------------------------------------------------------
 
     def send_application_received(self, to_email: str, name: str) -> bool:
-        cfg = self._get_settings()
+        cfg = self._get_resend_config()
         url = cfg["frontend_url"]
         html = self._wrap_email(
             heading="Application Received",
@@ -101,12 +195,12 @@ class EmailService:
             extra="<p style='color:#475569;line-height:1.6'>Our admin team will review your KYC documents and certifications. You will receive an email once your application is approved.</p>",
             cta_label="View Dashboard",
             cta_url=f"{url}/care/technician/dashboard",
-            cta_color="#2563eb",
+            cta_color="#d97706",
         )
         return self._send_email(to_email, "KilowattX — Application Received", html)
 
     def send_application_approved(self, to_email: str, name: str) -> bool:
-        cfg = self._get_settings()
+        cfg = self._get_resend_config()
         url = cfg["frontend_url"]
         html = self._wrap_email(
             heading="Application Approved!",
@@ -131,7 +225,7 @@ class EmailService:
         return self._send_email(to_email, "KilowattX — Application Approved!", html)
 
     def send_application_rejected(self, to_email: str, name: str, reason: str) -> bool:
-        cfg = self._get_settings()
+        cfg = self._get_resend_config()
         url = cfg["frontend_url"]
         html = self._wrap_email(
             heading="Application Not Approved",
@@ -152,7 +246,7 @@ class EmailService:
         return self._send_email(to_email, "KilowattX — Application Update", html)
 
     def send_job_assigned(self, to_email: str, tech_name: str, job_type: str, customer_name: str) -> bool:
-        cfg = self._get_settings()
+        cfg = self._get_resend_config()
         url = cfg["frontend_url"]
         html = self._wrap_email(
             heading="New Job Assignment",
@@ -170,7 +264,7 @@ class EmailService:
         return self._send_email(to_email, "KilowattX — New Job Assignment", html)
 
     def send_job_completed(self, to_email: str, customer_name: str, job_type: str, tech_name: str, amount: float) -> bool:
-        cfg = self._get_settings()
+        cfg = self._get_resend_config()
         url = cfg["frontend_url"]
         html = self._wrap_email(
             heading="Job Completed",
@@ -189,7 +283,7 @@ class EmailService:
         return self._send_email(to_email, "KilowattX — Job Completed — Action Required", html)
 
     def send_household_welcome(self, to_email: str, name: str) -> bool:
-        cfg = self._get_settings()
+        cfg = self._get_resend_config()
         url = cfg["frontend_url"]
         html = self._wrap_email(
             heading=f"Welcome, {name}!",
@@ -215,7 +309,7 @@ class EmailService:
         return self._send_email(to_email, "Welcome to KilowattX — Your Personal Home is Ready!", html)
 
     def send_household_update(self, to_email: str, name: str) -> bool:
-        cfg = self._get_settings()
+        cfg = self._get_resend_config()
         url = cfg["frontend_url"]
         html = self._wrap_email(
             heading="Profile Updated",

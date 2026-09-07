@@ -86,7 +86,7 @@ export function Navbar() {
               <div className="bg-blue-600 p-1.5 rounded-lg"><Zap className="h-5 w-5 text-white" /></div>
               <span className="text-xl font-bold text-gray-900">KilowattX</span>
             </Link>
-            <div className="hidden lg:ml-8 lg:flex lg:items-center lg:gap-1">
+            <div className="hidden md:ml-8 md:flex md:items-center md:gap-1">
               {navLinks.map((link) => {
                 const Icon = (link as any).icon;
                 return (

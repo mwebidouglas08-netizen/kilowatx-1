@@ -96,55 +96,55 @@ export default function Home() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[
             { 
-              icon: BarChart3, color: 'blue', title: 'Personal Energy Dashboard', 
+              icon: BarChart3, bgClass: 'bg-blue-600', title: 'Personal Energy Dashboard', 
               desc: 'Real-time, blockchain-verified consumption history, live usage tracking, and a tamper-proof audit trail.', 
               link: '/dashboard',
               img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1200'
             },
             { 
-              icon: Sun, color: 'yellow', title: 'Solar Collaboration Hub', 
+              icon: Sun, bgClass: 'bg-yellow-500', title: 'Solar Collaboration Hub', 
               desc: 'Connect with 91+ verified installers, co-invest in high-yield projects, and share leads to grow together.', 
               link: '/solar',
               img: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=1200'
             },
             { 
-              icon: Wrench, color: 'indigo', title: 'KilowattX Care', 
+              icon: Wrench, bgClass: 'bg-indigo-600', title: 'KilowattX Care', 
               desc: 'Escrow-backed maintenance & repair. Verified technicians, transparent pricing, guaranteed workmanship.', 
               link: '/care',
               img: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&q=80&w=1200'
             },
             { 
-              icon: Package, color: 'purple', title: 'B2B Bulk Buy', 
+              icon: Package, bgClass: 'bg-purple-600', title: 'B2B Bulk Buy', 
               desc: 'Pool purchasing power with other installers to unlock wholesale pricing on panels, inverters, and batteries.', 
               link: '/bulkbuy',
               img: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&q=80&w=1200'
             },
             { 
-              icon: Leaf, color: 'green', title: 'Carbon Vault', 
+              icon: Leaf, bgClass: 'bg-green-600', title: 'Carbon Vault', 
               desc: 'Aggregate micro-contributions into tradeable carbon credits. Sell to corporates, earn Energy Cash.', 
               link: '/carbon',
               img: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&q=80&w=1200'
             },
             { 
-              icon: Coins, color: 'amber', title: 'Fractional Solar NFTs', 
+              icon: Coins, bgClass: 'bg-amber-500', title: 'Fractional Solar NFTs', 
               desc: 'Tokenized solar infrastructure. Own a share of a solar farm and earn passive income from energy generated.', 
               link: '/nfts',
               img: 'https://images.unsplash.com/photo-1548347446-176a190af475?auto=format&fit=crop&q=80&w=1200'
             },
             { 
-              icon: Vote, color: 'rose', title: 'Community Energy DAOs', 
+              icon: Vote, bgClass: 'bg-rose-600', title: 'Community Energy DAOs', 
               desc: 'Pool resources, collectively own infrastructure, and govern local micro-grids via decentralized voting.', 
               link: '/dao',
               img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80&w=1200'
             },
             { 
-              icon: Building2, color: 'red', title: 'Utility Integration', 
+              icon: Building2, bgClass: 'bg-red-600', title: 'Utility Integration', 
               desc: 'Purchase electricity from providers like Kenya Power using stablecoins. Seamless, instant, transparent.', 
               link: '/utility',
               img: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&q=80&w=1200'
             },
             { 
-              icon: Shield, color: 'emerald', title: 'Smart Metering & IoT', 
+              icon: Shield, bgClass: 'bg-emerald-600', title: 'Smart Metering & IoT', 
               desc: 'Tamper-proof IoT meters record data on-chain. Generate verifiable carbon credits automatically.', 
               link: '/dashboard',
               img: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=1200'
@@ -154,7 +154,7 @@ export default function Home() {
               <div className="relative h-48 overflow-hidden">
                 <Image src={item.img} alt={item.title} fill className="object-cover img-zoom" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
-                <div className={`absolute top-4 left-4 bg-${item.color}-600 text-white p-2.5 rounded-xl shadow-lg`}>
+                <div className={`absolute top-4 left-4 ${item.bgClass} text-white p-2.5 rounded-xl shadow-lg`}>
                   <item.icon className="h-5 w-5" />
                 </div>
               </div>
