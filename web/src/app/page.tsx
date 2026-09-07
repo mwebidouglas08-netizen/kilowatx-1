@@ -51,12 +51,11 @@ export default function Home() {
           </div>
           <p className="text-slate-300 text-xs mt-3 animate-fade-in-up-delay-3">Households: create your personal home • Technicians: onboard via KYC & start earning</p>
 
-          <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto animate-fade-in-up-delay-3">
+          <div className="mt-16 grid grid-cols-2 md:grid-cols-3 gap-4 max-w-3xl mx-auto animate-fade-in-up-delay-3">
             {[
               { value: '91+', label: 'Solar Partners' },
               { value: '150MW', label: 'Capacity Tracked' },
               { value: '45K', label: 'Tons CO₂ Avoided' },
-              { value: '$2.1M', label: 'Value Facilitated' },
             ].map((stat) => (
               <div key={stat.label} className="glass-dark rounded-xl p-4 text-center">
                 <p className="text-3xl sm:text-4xl font-extrabold gradient-text">{stat.value}</p>
@@ -336,6 +335,20 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ============ INVESTOR CTA ============ */}
+      <section className="bg-gradient-to-br from-emerald-600 to-teal-700 text-white py-16 w-full">
+        <div className="max-w-4xl mx-auto px-4 text-center">
+          <p className="text-emerald-200 text-sm font-semibold uppercase tracking-widest mb-4">For Investors</p>
+          <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">Back Africa's Clean Energy Transition</h2>
+          <p className="text-emerald-100 text-lg max-w-2xl mx-auto mb-8">
+            600M+ Africans lack reliable power. KilowattX combines IoT, blockchain, and verified solar partnerships to solve this at scale.
+          </p>
+          <Link href="/invest" className="inline-flex items-center gap-2 bg-white text-emerald-700 px-8 py-4 rounded-xl font-bold hover:bg-emerald-50 transition shadow-2xl">
+            View Investment Opportunities <ArrowRight className="h-5 w-5" />
+          </Link>
+        </div>
+      </section>
+
       {/* ============ FOOTER ============ */}
       <footer className="bg-slate-900 text-slate-300 py-16 w-full">
         <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
@@ -362,6 +375,7 @@ export default function Home() {
               <li><Link href="/nfts" className="hover:text-white transition">Solar NFTs</Link></li>
               <li><Link href="/dao" className="hover:text-white transition">Energy DAO</Link></li>
               <li><Link href="/utility" className="hover:text-white transition">Utility</Link></li>
+              <li><Link href="/invest" className="hover:text-white transition font-semibold text-emerald-400">Invest in KilowattX</Link></li>
             </ul>
           </div>
           <div>

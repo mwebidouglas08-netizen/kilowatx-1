@@ -23,9 +23,9 @@ export default function DashboardPage() {
   const { profile, loading: profileLoading, id: householdId } = useHouseholdProfile();
   const { notifications } = useTechnicianNotifications(householdId);
 
-  const [simulatedBalance, setSimulatedBalance] = useState(14.5);
-  const [liveUsageKw, setLiveUsageKw] = useState(1.2);
-  const [carbonSavedKg] = useState(45.2);
+  const [simulatedBalance, setSimulatedBalance] = useState(0);
+  const [liveUsageKw, setLiveUsageKw] = useState(0);
+  const [carbonSavedKg] = useState(0);
   const [autoTopUpEnabled, setAutoTopUpEnabled] = useState(true);
   const [isLowBalance, setIsLowBalance] = useState(false);
   const [showTopUpModal, setShowTopUpModal] = useState(false);
@@ -145,10 +145,14 @@ export default function DashboardPage() {
             <button onClick={handleLogout} className="text-xs bg-white border px-3 py-1.5 rounded-lg hover:bg-gray-50 flex items-center gap-1"><LogOut className="h-3 w-3" /> Switch Account</button>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-medium"><span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" /> IoT Meter Connected</div>
-          <Link href="/care" className="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-800 flex items-center gap-1"><Wrench className="h-3.5 w-3.5" /> Request Repair</Link>
-        </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {isConnected ? (
+              <div className="flex items-center gap-2 bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-medium"><span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" /> IoT Meter Connected</div>
+            ) : (
+              <div className="flex items-center gap-2 bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-xs font-medium"><span className="w-2 h-2 bg-yellow-500 rounded-full" /> Meter Not Connected</div>
+            )}
+            <Link href="/care" className="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-800 flex items-center gap-1"><Wrench className="h-3.5 w-3.5" /> Request Repair</Link>
+          </div>
       </header>
 
       {/* Household overview */}
@@ -206,19 +210,35 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
           <h2 className="font-semibold mb-4 flex items-center gap-2"><Home className="h-4 w-4" /> Appliance Breakdown (Today)</h2>
-          <div className="space-y-3">
-            {applianceData.map((a) => (
-              <div key={a.label} className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border">
-                <div className="flex items-center gap-2"><a.icon className="h-4 w-4 text-gray-600" /> <span className="text-sm font-medium">{a.label}</span></div>
-                <span className="text-sm font-bold">{a.kwh} kWh</span>
-              </div>
-            ))}
-            <p className="text-xs text-gray-500">Estimates from smart meter disaggregation. Helps households cut waste.</p>
-          </div>
+          {isConnected ? (
+            <div className="space-y-3">
+              {applianceData.map((a) => (
+                <div key={a.label} className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border">
+                  <div className="flex items-center gap-2"><a.icon className="h-4 w-4 text-gray-600" /> <span className="text-sm font-medium">{a.label}</span></div>
+                  <span className="text-sm font-bold">{a.kwh} kWh</span>
+                </div>
+              ))}
+              <p className="text-xs text-gray-500">Estimates from smart meter disaggregation. Helps households cut waste.</p>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-8 text-gray-400">
+              <Lightbulb className="h-10 w-10 mb-2" />
+              <p className="text-sm font-medium">No meter connected</p>
+              <p className="text-xs mt-1">Connect your IoT meter to see appliance-level usage.</p>
+            </div>
+          )}
         </div>
         <div className="lg:col-span-2 bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
           <h2 className="font-semibold mb-4">Spending & Consumption Trends</h2>
-          <SpendingTrendsChart />
+          {isConnected ? (
+            <SpendingTrendsChart />
+          ) : (
+            <div className="flex flex-col items-center justify-center py-16 text-gray-400">
+              <TrendingUp className="h-10 w-10 mb-2" />
+              <p className="text-sm font-medium">No spending data yet</p>
+              <p className="text-xs mt-1">Connect your meter to start tracking consumption.</p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -226,17 +246,11 @@ export default function DashboardPage() {
         <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
           <h2 className="font-semibold mb-4 flex items-center gap-2"><Calendar className="h-4 w-4" /> Bill History</h2>
           <div className="space-y-2 text-sm">
-            {[
-              { m: 'August 2026', kwh: 128, cost: '$24.50', status: 'Paid' },
-              { m: 'July 2026', kwh: 142, cost: '$27.10', status: 'Paid' },
-              { m: 'June 2026', kwh: 118, cost: '$22.30', status: 'Paid' },
-            ].map((b) => (
-              <div key={b.m} className="flex justify-between p-3 rounded-xl border hover:bg-gray-50">
-                <div><p className="font-medium">{b.m}</p><p className="text-xs text-gray-500">{b.kwh} kWh</p></div>
-                <div className="text-right"><p className="font-bold">{b.cost}</p><span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">{b.status}</span></div>
-              </div>
-            ))}
-            <button className="w-full mt-2 text-xs text-blue-600 hover:underline flex items-center justify-center gap-1"><FileText className="h-3 w-3" /> Download Statements</button>
+            <div className="flex flex-col items-center justify-center py-6 text-gray-400">
+              <FileText className="h-8 w-8 mb-2" />
+              <p className="text-sm font-medium">No bills yet</p>
+              <p className="text-xs mt-1">Bills appear after your first billing cycle.</p>
+            </div>
           </div>
         </div>
         <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
@@ -244,6 +258,7 @@ export default function DashboardPage() {
           <div className="flex flex-col items-center justify-center h-64 bg-gradient-to-br from-emerald-50 to-green-100 rounded-lg p-4">
             <Leaf className="h-12 w-12 sm:h-16 sm:w-16 text-green-600 mb-4" />
             <p className="text-3xl sm:text-4xl font-bold text-gray-900">{carbonSavedKg} kg</p>
+            <p className="text-xs text-gray-500 mt-1">Connect your meter to start earning carbon credits.</p>
             <button onClick={() => setToast({ isVisible: true, message: 'Redirecting to global Carbon Registry...', type: 'info' })} className="mt-4 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 w-full sm:w-auto flex items-center justify-center gap-2">
               <Shield className="h-4 w-4" /> View Registry
             </button>

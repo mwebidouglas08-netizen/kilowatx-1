@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { Zap, Menu, X, Wallet, ChevronDown, Wrench, Home, User, Phone, Info, HelpCircle, FileText, Shield } from 'lucide-react';
+import { Zap, Menu, X, Wallet, ChevronDown, Wrench, Home, User, Phone, Info, HelpCircle, FileText, Shield, TrendingUp } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAccount, useDisconnect, useConnect } from 'wagmi';
 
@@ -69,6 +69,7 @@ export function Navbar() {
     { href: '/bulkbuy', label: 'Bulk Buy' },
     { href: '/carbon', label: 'Carbon Vault' },
     { href: '/utility', label: 'Utility' },
+    { href: '/invest', label: 'Invest' },
   ];
 
   const secondaryLinks = [
@@ -141,6 +142,7 @@ export function Navbar() {
             <Link href="/nfts" onClick={() => setIsOpen(false)} className="text-gray-500 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50">Solar NFTs</Link>
             <Link href="/dao" onClick={() => setIsOpen(false)} className="text-gray-500 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50">Energy DAO</Link>
             <Link href="/utility" onClick={() => setIsOpen(false)} className="text-gray-500 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50">Utility</Link>
+            <Link href="/invest" onClick={() => setIsOpen(false)} className="flex items-center gap-2 text-emerald-600 block px-3 py-2 rounded-md text-base font-bold hover:bg-emerald-50"><TrendingUp className="h-4 w-4" /> Invest</Link>
             <div className="border-t my-2" />
             <Link href="/about" onClick={() => setIsOpen(false)} className="flex items-center gap-2 text-gray-600 block px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-50"><Info className="h-4 w-4" /> About</Link>
             <Link href="/faq" onClick={() => setIsOpen(false)} className="flex items-center gap-2 text-gray-600 block px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-50"><HelpCircle className="h-4 w-4" /> FAQ</Link>
