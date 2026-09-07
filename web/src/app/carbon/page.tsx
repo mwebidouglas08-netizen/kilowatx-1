@@ -17,7 +17,13 @@ const STAGE_CONFIG: Record<VerificationStage, { label: string; icon: any; color:
 
 export default function CarbonVaultPage() {
   const store = useCarbonVaultStore();
-  const stats = carbonVaultStore.getTotalStats();
+  const [stats, setStats] = useState(carbonVaultStore.getTotalStats());
+  
+  useEffect(() => {
+    carbonVaultStore.init();
+    const unsub = carbonVaultStore.subscribe(() => setStats(carbonVaultStore.getTotalStats()));
+    return unsub;
+  }, []);
   
   const [activeTab, setActiveTab] = useState<'overview' | 'pools' | 'marketplace'>('overview');
   const [addModal, setAddModal] = useState(false);
@@ -29,19 +35,20 @@ export default function CarbonVaultPage() {
   const [buyerIndustry, setBuyerIndustry] = useState('Technology');
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
-  const handleAddContribution = () => {
+  const handleAddContribution = async () => {
     if (!contribName || contribKwh <= 0) return;
-    carbonVaultStore.addContribution(contribName, 'smart_meter', contribKwh);
+    await carbonVaultStore.addContribution(contribName, 'smart_meter', contribKwh);
     const co2 = (contribKwh * KWH_TO_CO2_FACTOR).toFixed(2);
     setToast({ isVisible: true, message: `✅ Added ${contribKwh} kWh to the vault! (~${co2} tons CO₂ avoided)`, type: 'success' });
     setAddModal(false);
     setContribName('');
     setContribKwh(1000);
+    setStats(carbonVaultStore.getTotalStats());
   };
 
-  const handleBuyCredits = () => {
+  const handleBuyCredits = async () => {
     if (!buyModal || !buyerName || buyTons <= 0) return;
-    carbonVaultStore.simulateSale(buyModal.id, buyerName, buyerIndustry, buyTons);
+    await carbonVaultStore.simulateSale(buyModal.id, buyerName, buyerIndustry, buyTons);
     const total = (buyTons * buyModal.pricePerTon).toFixed(2);
     setToast({ 
       isVisible: true, 
@@ -51,11 +58,13 @@ export default function CarbonVaultPage() {
     setBuyModal(null);
     setBuyerName('');
     setBuyTons(10);
+    setStats(carbonVaultStore.getTotalStats());
   };
 
-  const handleAdvanceStage = (poolId: string) => {
-    carbonVaultStore.advancePoolStage(poolId);
+  const handleAdvanceStage = async (poolId: string) => {
+    await carbonVaultStore.advancePoolStage(poolId);
     setToast({ isVisible: true, message: '🔄 Pool advanced to next verification stage.', type: 'info' });
+    setStats(carbonVaultStore.getTotalStats());
   };
 
   return (

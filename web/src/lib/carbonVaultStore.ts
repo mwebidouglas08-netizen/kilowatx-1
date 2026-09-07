@@ -1,7 +1,7 @@
-// web/src/lib/carbonVaultStore.ts
 'use client';
 
 import { useState, useEffect } from 'react';
+import { supabase } from './supabase';
 
 export type VerificationStage = 'collecting' | 'aggregating' | 'auditing' | 'issued' | 'sold';
 
@@ -12,7 +12,7 @@ export interface EnergyContribution {
   sourceType: 'smart_meter' | 'solar_nft' | 'utility_offset';
   kWh: number;
   co2Tons: number;
-  revenueShare: number; // 75% of sale price
+  revenueShare: number;
   createdAt: number;
 }
 
@@ -37,187 +37,178 @@ export interface CorporateBuyer {
   purchaseDate: number;
 }
 
-const STORAGE_KEY = 'kilowattx_carbon_vault_data';
-
-// Conversion factor: 1 MWh solar displaces ~0.8 tons CO2 (Kenya grid + diesel baseline)
-const KWH_TO_CO2_FACTOR = 0.0008;
+export const KWH_TO_CO2_FACTOR = 0.0008;
 const PLATFORM_FEE_RATE = 0.25;
 const USER_SHARE_RATE = 0.75;
 
-interface CarbonVaultData {
-  contributions: EnergyContribution[];
-  pools: CarbonPool[];
-  totalRevenueGenerated: number;
-  totalDistributedToUsers: number;
-}
-
-const SEED_DATA: CarbonVaultData = {
-  contributions: [
-    { id: 'c1', userId: 'u1', userName: 'James M. (Nairobi)', sourceType: 'smart_meter', kWh: 1250, co2Tons: 1.0, revenueShare: 11.25, createdAt: Date.now() - 30 * 24 * 60 * 60 * 1000 },
-    { id: 'c2', userId: 'u2', userName: 'Grace W. (Mombasa)', sourceType: 'solar_nft', kWh: 3400, co2Tons: 2.72, revenueShare: 30.60, createdAt: Date.now() - 28 * 24 * 60 * 60 * 1000 },
-    { id: 'c3', userId: 'u3', userName: 'David O. (Kisumu)', sourceType: 'smart_meter', kWh: 890, co2Tons: 0.71, revenueShare: 8.00, createdAt: Date.now() - 25 * 24 * 60 * 60 * 1000 },
-    { id: 'c4', userId: 'u4', userName: 'Sunspot Energy (B2B)', sourceType: 'utility_offset', kWh: 15000, co2Tons: 12.0, revenueShare: 135.00, createdAt: Date.now() - 20 * 24 * 60 * 60 * 1000 },
-    { id: 'c5', userId: 'u5', userName: 'Amina H. (Garissa)', sourceType: 'smart_meter', kWh: 2100, co2Tons: 1.68, revenueShare: 18.90, createdAt: Date.now() - 15 * 24 * 60 * 60 * 1000 },
-  ],
-  pools: [
-    {
-      id: 'pool_c1',
-      name: 'Q3 2024 East Africa Solar Pool',
-      totalKwh: 22640,
-      totalCo2Tons: 18.11,
-      pricePerTon: 15,
-      stage: 'sold',
-      createdAt: Date.now() - 60 * 24 * 60 * 60 * 1000,
-      expectedIssuance: Date.now() - 30 * 24 * 60 * 60 * 1000,
-      buyers: [
-        { id: 'b1', name: 'Safaricom PLC', industry: 'Telecom', tonsPurchased: 10, totalPrice: 150, purchaseDate: Date.now() - 25 * 24 * 60 * 60 * 1000 },
-        { id: 'b2', name: 'East African Breweries', industry: 'Beverages', tonsPurchased: 8.11, totalPrice: 121.65, purchaseDate: Date.now() - 20 * 24 * 60 * 60 * 1000 },
-      ],
-    },
-    {
-      id: 'pool_c2',
-      name: 'Q4 2024 Off-Grid Micro-Grid Pool',
-      totalKwh: 45200,
-      totalCo2Tons: 36.16,
-      pricePerTon: 16,
-      stage: 'auditing',
-      createdAt: Date.now() - 20 * 24 * 60 * 60 * 1000,
-      expectedIssuance: Date.now() + 40 * 24 * 60 * 60 * 1000,
-      buyers: [],
-    },
-    {
-      id: 'pool_c3',
-      name: 'Q1 2025 Residential Solar Pool',
-      totalKwh: 18900,
-      totalCo2Tons: 15.12,
-      pricePerTon: 15.5,
-      stage: 'aggregating',
-      createdAt: Date.now() - 5 * 24 * 60 * 60 * 1000,
-      expectedIssuance: Date.now() + 75 * 24 * 60 * 60 * 1000,
-      buyers: [],
-    },
-  ],
-  totalRevenueGenerated: 271.65,
-  totalDistributedToUsers: 203.74,
-};
-
-function getInitialData(): CarbonVaultData {
-  if (typeof window === 'undefined') {
-    return SEED_DATA;
-  }
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored) {
-    try { return JSON.parse(stored); } catch { /* ignore */ }
-  }
-  return SEED_DATA;
-}
-
-let data: CarbonVaultData = getInitialData();
 const listeners = new Set<() => void>();
+let cachedState: { contributions: EnergyContribution[]; pools: CarbonPool[]; stats: { totalKwh: number; totalCo2: number; treesEquivalent: number; revenue: number; distributed: number } } | null = null;
 
-function save() {
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }
-  listeners.forEach((l) => l());
+function notify() { listeners.forEach((l) => l()); }
+
+function mapContribution(row: any): EnergyContribution {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    userName: row.user_name,
+    sourceType: row.source_type,
+    kWh: Number(row.kwh),
+    co2Tons: Number(row.co2_tons),
+    revenueShare: Number(row.revenue_share),
+    createdAt: new Date(row.created_at).getTime(),
+  };
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
+function mapPool(row: any, buyers: CorporateBuyer[]): CarbonPool {
+  return {
+    id: row.id,
+    name: row.name,
+    totalKwh: Number(row.total_kwh),
+    totalCo2Tons: Number(row.total_co2_tons),
+    pricePerTon: Number(row.price_per_ton),
+    stage: row.stage,
+    createdAt: new Date(row.created_at).getTime(),
+    expectedIssuance: row.expected_issuance ? new Date(row.expected_issuance).getTime() : Date.now() + 90 * 86400000,
+    buyers,
+  };
+}
+
+async function fetchAll() {
+  const [contributionsRes, poolsRes, buyersRes] = await Promise.all([
+    supabase.from('carbon_contributions').select('*').order('created_at', { ascending: false }),
+    supabase.from('carbon_pools').select('*').order('created_at', { ascending: false }),
+    supabase.from('carbon_buyers').select('*'),
+  ]);
+
+  const contributions = (contributionsRes.data || []).map(mapContribution);
+  const allBuyers = (buyersRes.data || []).map((b: any) => ({
+    id: b.id,
+    name: b.name,
+    industry: b.industry,
+    tonsPurchased: Number(b.tons_purchased),
+    totalPrice: Number(b.total_price),
+    purchaseDate: new Date(b.purchase_date).getTime(),
+  }));
+
+  const pools = (poolsRes.data || []).map((row: any) => {
+    const poolBuyers = allBuyers.filter((b) => false); // will be linked below
+    return mapPool(row, []);
+  });
+
+  // Link buyers to pools
+  const buyersData = buyersRes.data || [];
+  pools.forEach((pool) => {
+    pool.buyers = buyersData
+      .filter((b: any) => b.pool_id === pool.id)
+      .map((b: any) => ({
+        id: b.id,
+        name: b.name,
+        industry: b.industry,
+        tonsPurchased: Number(b.tons_purchased),
+        totalPrice: Number(b.total_price),
+        purchaseDate: new Date(b.purchase_date).getTime(),
+      }));
+  });
+
+  const totalKwh = contributions.reduce((s, c) => s + c.kWh, 0);
+  const totalCo2 = contributions.reduce((s, c) => s + c.co2Tons, 0);
+  const treesEquivalent = Math.floor(totalCo2 * 45);
+  const revenue = allBuyers.reduce((s, b) => s + b.totalPrice, 0);
+  const distributed = revenue * USER_SHARE_RATE;
+
+  cachedState = { contributions, pools, stats: { totalKwh, totalCo2, treesEquivalent, revenue, distributed } };
+  return cachedState;
 }
 
 export const carbonVaultStore = {
-  getState: () => data,
-  subscribe,
+  getState: () => cachedState || { contributions: [], pools: [], stats: { totalKwh: 0, totalCo2: 0, treesEquivalent: 0, revenue: 0, distributed: 0 } },
+  subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
 
-  addContribution: (userName: string, sourceType: EnergyContribution['sourceType'], kWh: number) => {
-    const co2Tons = kWh * KWH_TO_CO2_FACTOR;
-    const newContribution: EnergyContribution = {
-      id: `c_${Date.now()}`,
-      userId: `u_${Date.now()}`,
-      userName,
-      sourceType,
-      kWh,
-      co2Tons,
-      revenueShare: 0, // Calculated on sale
-      createdAt: Date.now(),
-    };
-    data.contributions = [newContribution, ...data.contributions];
-
-    // Add to the currently aggregating pool
-    const aggregatingPool = data.pools.find((p) => p.stage === 'aggregating' || p.stage === 'collecting');
-    if (aggregatingPool) {
-      aggregatingPool.totalKwh += kWh;
-      aggregatingPool.totalCo2Tons += co2Tons;
-    }
-    save();
-    return newContribution.id;
+  init: async () => {
+    await fetchAll();
+    notify();
   },
 
-  simulateSale: (poolId: string, buyerName: string, industry: string, tons: number) => {
-    const pool = data.pools.find((p) => p.id === poolId);
+  addContribution: async (userName: string, sourceType: EnergyContribution['sourceType'], kWh: number) => {
+    const co2Tons = kWh * KWH_TO_CO2_FACTOR;
+    const id = `c_${Date.now()}`;
+    const { error } = await supabase.from('carbon_contributions').insert({
+      id,
+      user_id: `u_${Date.now()}`,
+      user_name: userName,
+      source_type: sourceType,
+      kwh: kWh,
+      co2_tons: co2Tons,
+      revenue_share: 0,
+    });
+    if (error) throw error;
+
+    // Add to aggregating pool
+    if (cachedState) {
+      const pool = cachedState.pools.find((p) => p.stage === 'aggregating' || p.stage === 'collecting');
+      if (pool) {
+        await supabase.from('carbon_pools').update({
+          total_kwh: pool.totalKwh + kWh,
+          total_co2_tons: pool.totalCo2Tons + co2Tons,
+        }).eq('id', pool.id);
+      }
+    }
+
+    await fetchAll();
+    notify();
+    return id;
+  },
+
+  simulateSale: async (poolId: string, buyerName: string, industry: string, tons: number) => {
+    if (!cachedState) return;
+    const pool = cachedState.pools.find((p) => p.id === poolId);
     if (!pool || pool.stage !== 'issued') return;
 
     const totalPrice = tons * pool.pricePerTon;
-    const platformFee = totalPrice * PLATFORM_FEE_RATE;
-    const userDistribution = totalPrice * USER_SHARE_RATE;
+    const id = `b_${Date.now()}`;
 
-    const newBuyer: CorporateBuyer = {
-      id: `b_${Date.now()}`,
+    await supabase.from('carbon_buyers').insert({
+      id,
+      pool_id: poolId,
       name: buyerName,
       industry,
-      tonsPurchased: tons,
-      totalPrice,
-      purchaseDate: Date.now(),
-    };
-
-    pool.buyers.push(newBuyer);
-    pool.stage = 'sold';
-    data.totalRevenueGenerated += totalPrice;
-    data.totalDistributedToUsers += userDistribution;
-
-    // Distribute revenue to contributors proportionally
-    const poolContributions = data.contributions.filter((c) => 
-      c.createdAt >= pool.createdAt && c.createdAt <= pool.expectedIssuance
-    );
-    const totalCo2InPool = poolContributions.reduce((sum, c) => sum + c.co2Tons, 0);
-    
-    poolContributions.forEach((c) => {
-      const share = (c.co2Tons / totalCo2InPool) * userDistribution;
-      c.revenueShare += share;
+      tons_purchased: tons,
+      total_price: totalPrice,
     });
 
-    save();
+    await supabase.from('carbon_pools').update({ stage: 'sold' }).eq('id', poolId);
+
+    await fetchAll();
+    notify();
   },
 
-  advancePoolStage: (poolId: string) => {
-    const pool = data.pools.find((p) => p.id === poolId);
+  advancePoolStage: async (poolId: string) => {
+    if (!cachedState) return;
+    const pool = cachedState.pools.find((p) => p.id === poolId);
     if (!pool) return;
-    
     const stages: VerificationStage[] = ['collecting', 'aggregating', 'auditing', 'issued', 'sold'];
-    const currentIndex = stages.indexOf(pool.stage);
-    if (currentIndex < stages.length - 1) {
-      pool.stage = stages[currentIndex + 1];
-      save();
+    const idx = stages.indexOf(pool.stage);
+    if (idx < stages.length - 1) {
+      await supabase.from('carbon_pools').update({ stage: stages[idx + 1] }).eq('id', poolId);
+      await fetchAll();
+      notify();
     }
   },
 
   getTotalStats: () => {
-    const totalKwh = data.contributions.reduce((sum, c) => sum + c.kWh, 0);
-    const totalCo2 = data.contributions.reduce((sum, c) => sum + c.co2Tons, 0);
-    const treesEquivalent = Math.floor(totalCo2 * 45); // 1 ton CO2 ≈ 45 trees over lifetime
-    return { totalKwh, totalCo2, treesEquivalent, revenue: data.totalRevenueGenerated, distributed: data.totalDistributedToUsers };
+    if (cachedState) return cachedState.stats;
+    return { totalKwh: 0, totalCo2: 0, treesEquivalent: 0, revenue: 0, distributed: 0 };
   },
 };
 
 export function useCarbonVaultStore() {
   const [state, setState] = useState(() => carbonVaultStore.getState());
   useEffect(() => {
-    const unsubscribe = carbonVaultStore.subscribe(() => setState(carbonVaultStore.getState()));
-    return () => { unsubscribe(); };
+    carbonVaultStore.init();
+    const unsub = carbonVaultStore.subscribe(() => setState(carbonVaultStore.getState()));
+    return unsub;
   }, []);
   return state;
 }
 
-export { KWH_TO_CO2_FACTOR, PLATFORM_FEE_RATE, USER_SHARE_RATE };
+export { PLATFORM_FEE_RATE, USER_SHARE_RATE };

@@ -1,7 +1,7 @@
-// web/src/lib/bulkBuyStore.ts
 'use client';
 
 import { useState, useEffect } from 'react';
+import { supabase } from './supabase';
 
 export type PoolStatus = 'open' | 'locked' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 
@@ -10,7 +10,7 @@ export interface ProcurementPool {
   itemName: string;
   description: string;
   retailPricePerUnit: number;
-  wholesalePricePerUnit: number; // Unlocked price
+  wholesalePricePerUnit: number;
   minThreshold: number;
   targetGoal: number;
   currentPledged: number;
@@ -31,164 +31,145 @@ export interface Pledge {
   createdAt: number;
 }
 
-const STORAGE_KEY = 'kilowattx_bulkbuy_data';
-
-interface BulkBuyData {
-  pools: ProcurementPool[];
-  pledges: Pledge[];
-  currentInstallerId: string;
-  currentInstallerName: string;
-}
-
-const SEED_POOLS: ProcurementPool[] = [
-  {
-    id: 'pool_1',
-    itemName: 'Jinko Solar 450W Mono PERC Panels',
-    description: 'High-efficiency monocrystalline panels, 25-year warranty. Ideal for residential and commercial installs.',
-    retailPricePerUnit: 150,
-    wholesalePricePerUnit: 115,
-    minThreshold: 50,
-    targetGoal: 100,
-    currentPledged: 35,
-    status: 'open',
-    createdBy: 'KilowattX Admin',
-    createdAt: Date.now(),
-    deadline: Date.now() + 14 * 24 * 60 * 60 * 1000, // 14 days
-  },
-  {
-    id: 'pool_2',
-    itemName: 'Growatt 5kW Hybrid Inverter',
-    description: 'Single-phase hybrid inverter with built-in MPPT charge controller. Compatible with 48V battery banks.',
-    retailPricePerUnit: 800,
-    wholesalePricePerUnit: 620,
-    minThreshold: 10,
-    targetGoal: 25,
-    currentPledged: 10,
-    status: 'locked', // Threshold met, awaiting payment
-    createdBy: 'Davis & Shirtliff',
-    createdAt: Date.now() - 5 * 24 * 60 * 60 * 1000,
-    deadline: Date.now() + 5 * 24 * 60 * 60 * 1000,
-  },
-  {
-    id: 'pool_3',
-    itemName: 'Pylontech US3000C 48V 74Ah Battery',
-    description: 'Lithium iron phosphate (LiFePO4) battery module. Scalable up to 16 units in parallel.',
-    retailPricePerUnit: 1200,
-    wholesalePricePerUnit: 950,
-    minThreshold: 20,
-    targetGoal: 50,
-    currentPledged: 8,
-    status: 'open',
-    createdBy: 'KilowattX Admin',
-    createdAt: Date.now(),
-    deadline: Date.now() + 21 * 24 * 60 * 60 * 1000,
-  },
-];
-
-function getInitialData(): BulkBuyData {
-  if (typeof window === 'undefined') {
-    return { pools: SEED_POOLS, pledges: [], currentInstallerId: 'inst_1', currentInstallerName: 'Sunspot Energy (Demo)' };
-  }
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored) {
-    try { return JSON.parse(stored); } catch { /* ignore */ }
-  }
-  return { pools: SEED_POOLS, pledges: [], currentInstallerId: 'inst_1', currentInstallerName: 'Sunspot Energy (Demo)' };
-}
-
-let data: BulkBuyData = getInitialData();
 const listeners = new Set<() => void>();
+let cachedData: { pools: ProcurementPool[]; pledges: Pledge[]; currentInstallerId: string; currentInstallerName: string } | null = null;
 
-function save() {
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }
-  listeners.forEach((l) => l());
+function notify() { listeners.forEach((l) => l()); }
+
+function mapPool(row: any): ProcurementPool {
+  return {
+    id: row.id,
+    itemName: row.item_name,
+    description: row.description,
+    retailPricePerUnit: Number(row.retail_price_per_unit),
+    wholesalePricePerUnit: Number(row.wholesale_price_per_unit),
+    minThreshold: row.min_threshold,
+    targetGoal: row.target_goal,
+    currentPledged: row.current_pledged,
+    status: row.status,
+    createdBy: row.created_by,
+    createdAt: new Date(row.created_at).getTime(),
+    deadline: row.deadline ? new Date(row.deadline).getTime() : Date.now() + 14 * 86400000,
+  };
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
+function mapPledge(row: any): Pledge {
+  return {
+    id: row.id,
+    poolId: row.pool_id,
+    installerId: row.installer_id,
+    installerName: row.installer_name,
+    quantity: row.quantity,
+    totalCost: Number(row.total_cost),
+    isPaid: row.is_paid,
+    createdAt: new Date(row.created_at).getTime(),
+  };
+}
+
+async function fetchAll() {
+  const [poolsRes, pledgesRes] = await Promise.all([
+    supabase.from('bulkbuy_pools').select('*').order('created_at', { ascending: false }),
+    supabase.from('bulkbuy_pledges').select('*').order('created_at', { ascending: false }),
+  ]);
+
+  const pools = (poolsRes.data || []).map(mapPool);
+  const pledges = (pledgesRes.data || []).map(mapPledge);
+
+  cachedData = {
+    pools,
+    pledges,
+    currentInstallerId: cachedData?.currentInstallerId || 'inst_current',
+    currentInstallerName: cachedData?.currentInstallerName || 'My Company',
+  };
+  return cachedData;
 }
 
 export const bulkBuyStore = {
-  getState: () => data,
-  subscribe,
+  getState: () => cachedData || { pools: [], pledges: [], currentInstallerId: 'inst_current', currentInstallerName: 'My Company' },
+  subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
 
-  createPool: (pool: Omit<ProcurementPool, 'id' | 'currentPledged' | 'status' | 'createdAt'>) => {
-    const newPool: ProcurementPool = {
-      ...pool,
-      id: `pool_${Date.now()}`,
-      currentPledged: 0,
-      status: 'open',
-      createdAt: Date.now(),
-    };
-    data.pools = [newPool, ...data.pools];
-    save();
-    return newPool.id;
+  init: async () => {
+    await fetchAll();
+    notify();
   },
 
-  pledgeUnits: (poolId: string, quantity: number) => {
-    const pool = data.pools.find((p) => p.id === poolId);
+  pledgeUnits: async (poolId: string, quantity: number) => {
+    if (!cachedData) return;
+    const pool = cachedData.pools.find((p) => p.id === poolId);
     if (!pool) return;
 
-    // Add pledge
-    const newPledge: Pledge = {
-      id: `pledge_${Date.now()}`,
-      poolId,
-      installerId: data.currentInstallerId,
-      installerName: data.currentInstallerName,
-      quantity,
-      totalCost: quantity * pool.wholesalePricePerUnit,
-      isPaid: false,
-      createdAt: Date.now(),
-    };
-    data.pledges = [...data.pledges, newPledge];
+    const id = `pledge_${Date.now()}`;
+    const totalCost = quantity * pool.wholesalePricePerUnit;
 
-    // Update pool
-    pool.currentPledged += quantity;
-    if (pool.currentPledged >= pool.minThreshold && pool.status === 'open') {
-      pool.status = 'locked';
-    }
-    save();
-    return newPledge.id;
+    await supabase.from('bulkbuy_pledges').insert({
+      id,
+      pool_id: poolId,
+      installer_id: cachedData.currentInstallerId,
+      installer_name: cachedData.currentInstallerName,
+      quantity,
+      total_cost: totalCost,
+      is_paid: false,
+    });
+
+    const newPledged = pool.currentPledged + quantity;
+    const newStatus = newPledged >= pool.minThreshold && pool.status === 'open' ? 'locked' : pool.status;
+
+    await supabase.from('bulkbuy_pools').update({
+      current_pledged: newPledged,
+      status: newStatus,
+    }).eq('id', poolId);
+
+    await fetchAll();
+    notify();
+    return id;
   },
 
-  confirmPayment: (pledgeId: string) => {
-    data.pledges = data.pledges.map((p) => 
-      p.id === pledgeId ? { ...p, isPaid: true } : p
-    );
-    
-    // Check if all pledges in a locked pool are paid to move to processing
-    const pledge = data.pledges.find((p) => p.id === pledgeId);
-    if (pledge) {
-      const pool = data.pools.find((p) => p.id === pledge.poolId);
-      if (pool && pool.status === 'locked') {
-        const poolPledges = data.pledges.filter((p) => p.poolId === pool.id);
-        const allPaid = poolPledges.every((p) => p.isPaid);
-        if (allPaid) {
-          pool.status = 'processing';
+  confirmPayment: async (pledgeId: string) => {
+    await supabase.from('bulkbuy_pledges').update({ is_paid: true }).eq('id', pledgeId);
+
+    if (cachedData) {
+      const pledge = cachedData.pledges.find((p) => p.id === pledgeId);
+      if (pledge) {
+        const pool = cachedData.pools.find((p) => p.id === pledge.poolId);
+        if (pool && pool.status === 'locked') {
+          const poolPledges = cachedData.pledges.filter((p) => p.poolId === pool.id);
+          const allPaid = poolPledges.every((p) => p.isPaid || p.id === pledgeId);
+          if (allPaid) {
+            await supabase.from('bulkbuy_pools').update({ status: 'processing' }).eq('id', pool.id);
+          }
         }
       }
     }
-    save();
+
+    await fetchAll();
+    notify();
   },
 
   switchInstaller: (installerId: string, installerName: string) => {
-    data.currentInstallerId = installerId;
-    data.currentInstallerName = installerName;
-    save();
+    if (cachedData) {
+      cachedData.currentInstallerId = installerId;
+      cachedData.currentInstallerName = installerName;
+    }
+    notify();
   },
 
-  getMyPledges: () => data.pledges.filter((p) => p.installerId === data.currentInstallerId),
-  getCurrentInstaller: () => ({ id: data.currentInstallerId, name: data.currentInstallerName }),
+  getMyPledges: () => {
+    if (!cachedData) return [];
+    return cachedData.pledges.filter((p) => p.installerId === cachedData!.currentInstallerId);
+  },
+
+  getCurrentInstaller: () => {
+    if (!cachedData) return { id: 'inst_current', name: 'My Company' };
+    return { id: cachedData.currentInstallerId, name: cachedData.currentInstallerName };
+  },
 };
 
 export function useBulkBuyStore() {
   const [state, setState] = useState(() => bulkBuyStore.getState());
   useEffect(() => {
-    const unsubscribe = bulkBuyStore.subscribe(() => setState(bulkBuyStore.getState()));
-    return () => { unsubscribe(); };
+    bulkBuyStore.init();
+    const unsub = bulkBuyStore.subscribe(() => setState(bulkBuyStore.getState()));
+    return unsub;
   }, []);
   return state;
 }

@@ -9,8 +9,8 @@ export default function Home() {
       <section className="relative w-full min-h-[100vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <Image 
-            src="https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=85&w=2400" 
-            alt="Vast solar farm at golden hour" 
+            src="https://images.pexels.com/photos/4148472/pexels-photo-4148472.jpeg?auto=compress&cs=tinysrgb&w=2400" 
+            alt="Aerial view of solar panel farm in lush green field" 
             fill
             className="object-cover animate-ken-burns"
             priority

@@ -19,10 +19,13 @@ export default function SolarHubPage() {
   const [sharesToBuy, setSharesToBuy] = useState(1);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
   const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
-  const [portfolio, setPortfolio] = useState(investmentStore.getPortfolioSummary());
+  const [portfolio, setPortfolio] = useState({ totalInvested: 0, totalShares: 0, activeInvestments: 0, investments: [] as any[] });
 
   useEffect(() => {
-    const unsub = investmentStore.subscribe(() => setPortfolio(investmentStore.getPortfolioSummary()));
+    investmentStore.getPortfolioSummary().then(setPortfolio);
+    const unsub = investmentStore.subscribe(() => {
+      investmentStore.getPortfolioSummary().then(setPortfolio);
+    });
     return unsub;
   }, []);
 
@@ -47,9 +50,9 @@ export default function SolarHubPage() {
     setToast({ isVisible: true, message: `Message sent to ${selectedPartner?.name}! They will respond shortly.`, type: 'success' });
   };
 
-  const handleInvest = () => {
+  const handleInvest = async () => {
     if (!selectedProject || sharesToBuy <= 0) return;
-    const investment = investmentStore.invest(
+    const investment = await investmentStore.invest(
       selectedProject.id,
       selectedProject.title,
       selectedProject.company,
@@ -59,7 +62,8 @@ export default function SolarHubPage() {
     );
     if (investment) {
       setToast({ isVisible: true, message: `Successfully invested $${investment.totalAmount.toLocaleString()} in ${selectedProject.title}! ${sharesToBuy} shares at ${selectedProject.yield} APY.`, type: 'success' });
-      setPortfolio(investmentStore.getPortfolioSummary());
+      const p = await investmentStore.getPortfolioSummary();
+      setPortfolio(p);
     }
     setShowInvestModal(false);
   };
@@ -88,7 +92,7 @@ export default function SolarHubPage() {
         
         <div className="relative z-10 h-full max-w-7xl mx-auto px-4 sm:px-8 flex flex-col justify-end pb-12">
           <div className="inline-flex items-center gap-2 glass-dark px-4 py-1.5 rounded-full text-xs font-medium text-white mb-4 w-fit">
-            <Star className="h-3 w-3 text-yellow-400 fill-yellow-400" /> 91+ Verified Partners Across East Africa
+            <Star className="h-3 w-3 text-yellow-400 fill-yellow-400" /> 102+ Verified Partners Across East Africa
           </div>
           <h1 className="text-4xl sm:text-6xl font-extrabold text-white mb-3 leading-tight">
             Solar <span className="gradient-text">Collaboration</span> Hub

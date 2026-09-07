@@ -17,9 +17,9 @@ export default function BulkBuyPage() {
   const [pledgeQty, setPledgeQty] = useState(1);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
-  const handlePledge = () => {
+  const handlePledge = async () => {
     if (!pledgeModal) return;
-    bulkBuyStore.pledgeUnits(pledgeModal.id, pledgeQty);
+    await bulkBuyStore.pledgeUnits(pledgeModal.id, pledgeQty);
     setToast({ 
       isVisible: true, 
       message: `✅ Successfully pledged ${pledgeQty} units! You will be notified when the pool locks.`, 
@@ -29,8 +29,8 @@ export default function BulkBuyPage() {
     setPledgeQty(1);
   };
 
-  const handlePay = (pledgeId: string) => {
-    bulkBuyStore.confirmPayment(pledgeId);
+  const handlePay = async (pledgeId: string) => {
+    await bulkBuyStore.confirmPayment(pledgeId);
     setToast({ isVisible: true, message: '💰 Payment confirmed via Escrow! Your order is now processing.', type: 'success' });
   };
 
@@ -68,9 +68,12 @@ export default function BulkBuyPage() {
           }}
           className="bg-white border border-gray-200 rounded-xl px-4 py-2 text-sm font-medium"
         >
-          <option value="inst_1">Sunspot Energy (Demo)</option>
-          <option value="inst_2">Plexus Energy (Demo)</option>
-          <option value="inst_3">Green Energy Africa (Demo)</option>
+          <option value="inst_current">My Company</option>
+          <option value="inst_1">Sunspot Energy</option>
+          <option value="inst_2">Plexus Energy</option>
+          <option value="inst_3">Green Energy Africa</option>
+          <option value="inst_4">Davis & Shirtliff</option>
+          <option value="inst_5">PowerGen Renewable Energy</option>
         </select>
       </div>
 
