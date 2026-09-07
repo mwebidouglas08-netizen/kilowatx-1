@@ -1,6 +1,16 @@
+'use client';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Sun, Shield, Globe, Package, Wrench, ChevronRight, Star, CheckCircle2, Home as HomeIcon, Phone, Mail, MapPin } from 'lucide-react';
+import { Typewriter } from '@/components/Typewriter';
+
+const HERO_PHRASES = [
+  'Decentralizing Energy Access Across Africa',
+  'Powering 600 Million Homes',
+  'Clean Energy, Verified On-Chain',
+  'Solar Made Verifiable & Tradeable',
+  'Blockchain-Powered Smart Metering',
+];
 
 export default function Home() {
   return (
@@ -9,18 +19,18 @@ export default function Home() {
       <section className="relative w-full min-h-[100vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <Image 
-            src="https://images.pexels.com/photos/4148472/pexels-photo-4148472.jpeg?auto=compress&cs=tinysrgb&w=2400" 
-            alt="Aerial view of solar panel farm in lush green field" 
+            src="https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=85&w=2400" 
+            alt="Solar panels stretching across a golden African landscape at sunset" 
             fill
             className="object-cover animate-ken-burns"
             priority
           />
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-blue-900/70 to-indigo-900/80"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(59,130,246,0.3),_transparent_50%)]"></div>
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/85 via-blue-900/65 to-indigo-900/75"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(59,130,246,0.25),_transparent_50%)]"></div>
         </div>
 
-        <div className="absolute top-20 left-10 w-72 h-72 bg-blue-500/20 rounded-full blur-3xl animate-float-slow"></div>
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl animate-float-slow" style={{ animationDelay: '3s' }}></div>
+        <div className="absolute top-20 left-10 w-72 h-72 bg-blue-500/15 rounded-full blur-3xl animate-float-slow"></div>
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl animate-float-slow" style={{ animationDelay: '3s' }}></div>
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 text-center text-white pt-20 pb-16">
           <div className="inline-flex items-center gap-2 glass-dark px-5 py-2 rounded-full text-sm font-medium mb-8 animate-fade-in-up">
@@ -28,10 +38,15 @@ export default function Home() {
             <span>Powering 102+ Verified Solar Partners Across East Africa</span>
           </div>
           
-          <h1 className="text-5xl sm:text-6xl lg:text-8xl font-extrabold mb-6 leading-[1.05] tracking-tight animate-fade-in-up-delay-1">
-            Decentralizing <br />
-            <span className="gradient-text">Energy Access</span> <br />
-            <span className="text-white/90">Across Africa</span>
+          <h1 className="text-4xl sm:text-5xl lg:text-7xl font-extrabold mb-6 leading-[1.1] tracking-tight animate-fade-in-up-delay-1">
+            <span className="gradient-text block min-h-[1.2em]">
+              <Typewriter
+                phrases={HERO_PHRASES}
+                typingSpeed={70}
+                deletingSpeed={35}
+                pauseDuration={2200}
+              />
+            </span>
           </h1>
           
           <p className="text-lg sm:text-xl text-slate-200 max-w-3xl mx-auto mb-10 leading-relaxed animate-fade-in-up-delay-2">
