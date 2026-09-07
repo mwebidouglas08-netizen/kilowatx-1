@@ -72,7 +72,7 @@ export default function CarbonVaultPage() {
       {/* Hero */}
       <div className="relative h-[60vh] min-h-[450px] w-full overflow-hidden">
         <img 
-          src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&q=85&w=2400" 
+          src="https://images.pexels.com/photos/9799706/pexels-photo-9799706.jpeg?auto=compress&cs=tinysrgb&w=800" 
           alt="Lush forest canopy" 
           className="w-full h-full object-cover animate-ken-burns"
         />
@@ -203,7 +203,7 @@ export default function CarbonVaultPage() {
             {/* Revenue Breakdown */}
             <div className="relative rounded-2xl overflow-hidden">
               <img 
-                src="https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?auto=format&fit=crop&q=80&w=800" 
+                src="https://images.pexels.com/photos/15751130/pexels-photo-15751130.jpeg?auto=compress&cs=tinysrgb&w=800" 
                 alt="Earth from space" 
                 className="absolute inset-0 w-full h-full object-cover"
               />
@@ -242,9 +242,9 @@ export default function CarbonVaultPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-16">
             {store.pools.map((pool, idx) => {
               const poolImages = [
-                'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=1200',
-                'https://images.unsplash.com/photo-1548347446-176a190af475?auto=format&fit=crop&q=80&w=1200',
-                'https://images.unsplash.com/photo-1591439657848-9f4b57493e37?auto=format&fit=crop&q=80&w=1200',
+                'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800',
+                'https://images.pexels.com/photos/4148472/pexels-photo-4148472.jpeg?auto=compress&cs=tinysrgb&w=800',
+                'https://images.pexels.com/photos/9799762/pexels-photo-9799762.jpeg?auto=compress&cs=tinysrgb&w=800',
               ];
               return (
                 <div key={pool.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden card-premium">
@@ -311,7 +311,7 @@ export default function CarbonVaultPage() {
           <div className="pb-16">
             <div className="relative rounded-2xl overflow-hidden mb-6">
               <img 
-                src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&q=85&w=2000" 
+                src="https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=800" 
                 alt="Corporate meeting" 
                 className="w-full h-48 object-cover"
               />

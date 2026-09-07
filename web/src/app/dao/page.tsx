@@ -44,7 +44,7 @@ export default function DAOPage() {
   return (
     <div className="max-w-7xl mx-auto">
       <div className="relative h-48 sm:h-64 w-full overflow-hidden rounded-b-3xl">
-        <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80&w=2072" alt="DAO" className="w-full h-full object-cover" />
+        <img src="https://images.pexels.com/photos/15751120/pexels-photo-15751120.jpeg?auto=compress&cs=tinysrgb&w=800" alt="DAO" className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent"></div>
         <div className="absolute bottom-6 left-6 text-white animate-fade-in-up">
           <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><Vote className="text-purple-400" /> Community Energy DAO</h1>

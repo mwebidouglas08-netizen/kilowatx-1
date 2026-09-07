@@ -54,7 +54,7 @@ export default function NFTsPage() {
         {solarFarms.map((farm) => (
           <div key={farm.id} className="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-2xl hover:shadow-yellow-500/10 transition-all duration-500 hover:-translate-y-2">
             <div className="h-48 relative overflow-hidden">
-              <img src={`https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=800`} alt={farm.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+              <img src={`https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800`} alt={farm.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
               <div className="absolute bottom-4 left-4 text-white"><p className="text-xs font-medium bg-white/20 backdrop-blur-md px-2 py-1 rounded-full w-fit">{farm.capacity}</p></div>
             </div>

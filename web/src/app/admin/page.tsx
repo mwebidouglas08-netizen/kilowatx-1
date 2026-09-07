@@ -152,7 +152,7 @@ export default function AdminDashboard() {
       solarCompanyStore.update((solarModal as any).id, { ...solarForm, imageUrl: solarImagePreview || solarForm.imageUrl } as SolarPartner);
       setToast({ isVisible: true, message: 'Solar company updated', type: 'success' });
     } else {
-      solarCompanyStore.add({ name: solarForm.name!, segment: solarForm.segment || 'Installer', location: solarForm.location || 'Kenya', website: solarForm.website || '', phone: solarForm.phone || '', email: solarForm.email || '', notes: solarForm.notes || '', verified: !!solarForm.verified, rating: solarForm.rating || 4.5, projectsCompleted: solarForm.projectsCompleted || 0, imageUrl: solarImagePreview || solarForm.imageUrl || 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=800' } as SolarPartner);
+      solarCompanyStore.add({ name: solarForm.name!, segment: solarForm.segment || 'Installer', location: solarForm.location || 'Kenya', website: solarForm.website || '', phone: solarForm.phone || '', email: solarForm.email || '', notes: solarForm.notes || '', verified: !!solarForm.verified, rating: solarForm.rating || 4.5, projectsCompleted: solarForm.projectsCompleted || 0, imageUrl: solarImagePreview || solarForm.imageUrl || 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800' } as SolarPartner);
       setToast({ isVisible: true, message: 'Solar company onboarded', type: 'success' });
     }
     setSolarModal(null); setSolarForm({}); setSolarImagePreview('');
@@ -460,7 +460,7 @@ export default function AdminDashboard() {
               {filteredSolar.map((c) => (
                 <div key={c.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden group">
                   <div className="h-36 bg-gray-100 relative overflow-hidden">
-                    <img src={c.imageUrl} alt={c.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" onError={(e) => ((e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=800')} />
+                    <img src={c.imageUrl} alt={c.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" onError={(e) => ((e.target as HTMLImageElement).src = 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800')} />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                     <div className="absolute top-2 right-2 flex gap-1">
                       <span className={`text-xs font-bold px-2 py-1 rounded-full ${c.verified ? 'bg-green-500 text-white' : 'bg-gray-700 text-white'}`}>{c.verified ? 'Verified' : 'Unverified'}</span>

@@ -106,6 +106,66 @@ export default function InvestPage() {
         </div>
       </section>
 
+      {/* Real Investment Opportunities */}
+      <section className="max-w-6xl mx-auto px-4 py-16 sm:py-20">
+        <h2 className="text-3xl sm:text-4xl font-extrabold text-center text-gray-900 mb-4">Real Investment Opportunities</h2>
+        <p className="text-gray-600 text-center mb-12 max-w-3xl mx-auto">Active renewable energy projects in Kenya backed by major development finance institutions and international investors.</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[
+            { name: 'OrPower 22 Geothermal Plant', location: 'Olkaria, Kenya', capacity: '35 MW', value: '$16.5M', funder: 'African Development Bank', status: 'Funded', desc: 'AfDB-approved geothermal power plant. Long-term PPA with KPLC. 25-year revenue certainty.', color: 'bg-red-50 border-red-200' },
+            { name: 'Kipeto Wind & Solar Farm', location: 'Kajiado County', capacity: '100 MW', value: '$200M+', funder: 'IFC / Actis', status: 'Operational', desc: 'One of East Africa\'s largest wind farms. 60 turbine GE units. Expanding to solar hybrid.', color: 'bg-blue-50 border-blue-200' },
+            { name: 'Garissa Solar Power Station', location: 'Garissa, Kenya', capacity: '40 MW', value: '$68M', funder: 'World Bank / IFC', status: 'Operational', desc: '65,000 solar panels powering 350,000+ homes. Among the largest in East Africa.', color: 'bg-yellow-50 border-yellow-200' },
+            { name: 'Lake Turkana Wind Power', location: 'Marsabit County', capacity: '310 MW', value: '$680M', funder: 'Proparco / FMO / EIB', status: 'Operational', desc: 'Africa\'s largest wind farm. 365 Vestas turbines. 17% of Kenya\'s installed capacity.', color: 'bg-green-50 border-green-200' },
+            { name: 'Kenya-Tanzania Interconnector', location: 'Border Region', capacity: '400 kV / 96 km', value: '$600M', funder: 'AfDB / Government', status: 'Tendering 2026', desc: 'High-voltage transmission line connecting both grids. EPC tenders opening Q3 2026.', color: 'bg-purple-50 border-purple-200' },
+            { name: '500+ Solar Mini-Grids', location: 'Rural Kenya', capacity: '50–200 kW each', value: '$25–100M', funder: 'World Bank / PUE Strategy', status: 'Pipeline', desc: 'National Productive Use Energy Strategy targets 10M households. SME-friendly procurement.', color: 'bg-indigo-50 border-indigo-200' },
+          ].map((project) => (
+            <div key={project.name} className={`rounded-2xl p-6 border ${project.color} hover:shadow-lg transition-all`}>
+              <div className="flex items-center justify-between mb-3">
+                <span className={`text-xs font-bold px-3 py-1 rounded-full ${project.status === 'Operational' ? 'bg-green-100 text-green-700' : project.status === 'Funded' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>{project.status}</span>
+              </div>
+              <h3 className="font-bold text-gray-900 text-lg mb-1">{project.name}</h3>
+              <p className="text-sm text-gray-500 mb-3">{project.location}</p>
+              <div className="grid grid-cols-2 gap-2 mb-4">
+                <div className="bg-white/60 rounded-lg p-2 text-center">
+                  <p className="text-xs text-gray-500">Capacity</p>
+                  <p className="font-bold text-gray-900 text-sm">{project.capacity}</p>
+                </div>
+                <div className="bg-white/60 rounded-lg p-2 text-center">
+                  <p className="text-xs text-gray-500">Value</p>
+                  <p className="font-bold text-gray-900 text-sm">{project.value}</p>
+                </div>
+              </div>
+              <p className="text-sm text-gray-600 mb-3 leading-relaxed">{project.desc}</p>
+              <p className="text-xs text-gray-400">Funded by: {project.funder}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Investment Process */}
+      <section className="bg-white py-16 sm:py-20">
+        <div className="max-w-6xl mx-auto px-4">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-center text-gray-900 mb-12">How Investment Works</h2>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            {[
+              { step: '01', title: 'Submit Inquiry', desc: 'Fill out the form below with your investment interest and preferred tier.', icon: Mail },
+              { step: '02', title: 'Due Diligence Call', desc: 'Schedule a 30-min call with founders. Review live platform data, financials, and roadmap.', icon: Phone },
+              { step: '03', title: 'Term Sheet', desc: 'Receive a term sheet with equity %, governance rights, and vesting schedule.', icon: Building2 },
+              { step: '04', title: 'Close & Onboard', desc: 'Wire funds via M-Pesa, bank transfer, or crypto. Get dashboard access within 48 hours.', icon: CheckCircle2 },
+            ].map((item) => (
+              <div key={item.step} className="relative bg-gray-50 rounded-2xl p-6 border border-gray-100 text-center">
+                <div className="bg-blue-100 w-10 h-10 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <item.icon className="h-5 w-5 text-blue-600" />
+                </div>
+                <p className="text-xs font-bold text-blue-600 mb-1">Step {item.step}</p>
+                <h3 className="font-bold text-gray-900">{item.title}</h3>
+                <p className="text-sm text-gray-600 mt-2">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Why Invest */}
       <section className="max-w-6xl mx-auto px-4 py-16 sm:py-20">
         <h2 className="text-3xl sm:text-4xl font-extrabold text-center text-gray-900 mb-12">Why KilowattX</h2>
@@ -113,7 +173,7 @@ export default function InvestPage() {
           {[
             { icon: Building2, title: 'Massive Market', desc: '600M+ Africans lack reliable power. Off-grid solar is the fastest-growing energy segment on the continent.' },
             { icon: Shield, title: 'Blockchain Trust', desc: 'Every kWh is verifiable on-chain. No greenwashing — transparent carbon credits and tamper-proof audit trails.' },
-            { icon: Sun, title: 'Proven Traction', desc: '91+ verified solar partners, 150MW tracked, live M-Pesa payments, and a working technician marketplace.' },
+            { icon: Sun, title: 'Proven Traction', desc: '102+ verified solar partners, 150MW tracked, live M-Pesa payments, and a working technician marketplace.' },
           ].map((item) => (
             <div key={item.title} className="bg-gray-50 rounded-2xl p-6 sm:p-8 border border-gray-100">
               <div className="bg-blue-100 w-12 h-12 rounded-xl flex items-center justify-center mb-4">

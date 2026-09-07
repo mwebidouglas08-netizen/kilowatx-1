@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     description: "Blockchain-powered energy platform combining IoT smart metering, solar collaboration, carbon credits, and P2P energy trading.",
     images: [
       {
-        url: "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=1200",
+        url: "https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800",
         width: 1200,
         height: 630,
         alt: "KilowattX - Decentralizing Energy Access Across Africa",
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "KilowattX — Decentralizing Energy Access Across Africa",
     description: "Blockchain-powered energy platform combining IoT, DeFi, and community solar collaboration.",
-    images: ["https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=1200"],
+    images: ["https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800"],
   },
   icons: {
     icon: { url: `data:image/svg+xml,${encodeURIComponent(faviconSvg)}`, type: "image/svg+xml" },

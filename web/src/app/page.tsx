@@ -19,8 +19,8 @@ export default function Home() {
       <section className="relative w-full min-h-[100vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <Image 
-            src="https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=85&w=2400" 
-            alt="Solar panels stretching across a golden African landscape at sunset" 
+            src="https://images.pexels.com/photos/15751120/pexels-photo-15751120.jpeg?auto=compress&cs=tinysrgb&w=800" 
+            alt="Engineer installing solar panels on rooftop in Africa" 
             fill
             className="object-cover animate-ken-burns"
             priority
@@ -113,55 +113,55 @@ export default function Home() {
               icon: BarChart3, bgClass: 'bg-blue-600', title: 'Personal Energy Dashboard', 
               desc: 'Real-time, blockchain-verified consumption history, live usage tracking, and a tamper-proof audit trail.', 
               link: '/dashboard',
-              img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1200'
+              img: 'https://images.pexels.com/photos/1599819/pexels-photo-1599819.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
             { 
               icon: Sun, bgClass: 'bg-yellow-500', title: 'Solar Collaboration Hub', 
               desc: 'Connect with 91+ verified installers, co-invest in high-yield projects, and share leads to grow together.', 
               link: '/solar',
-              img: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=1200'
+              img: 'https://images.pexels.com/photos/9893727/pexels-photo-9893727.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
             { 
               icon: Wrench, bgClass: 'bg-indigo-600', title: 'KilowattX Care', 
               desc: 'Escrow-backed maintenance & repair. Verified technicians, transparent pricing, guaranteed workmanship.', 
               link: '/care',
-              img: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&q=80&w=1200'
+              img: 'https://images.pexels.com/photos/9799706/pexels-photo-9799706.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
             { 
               icon: Package, bgClass: 'bg-purple-600', title: 'B2B Bulk Buy', 
               desc: 'Pool purchasing power with other installers to unlock wholesale pricing on panels, inverters, and batteries.', 
               link: '/bulkbuy',
-              img: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&q=80&w=1200'
+              img: 'https://images.pexels.com/photos/6572421/pexels-photo-6572421.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
             { 
               icon: Leaf, bgClass: 'bg-green-600', title: 'Carbon Vault', 
               desc: 'Aggregate micro-contributions into tradeable carbon credits. Sell to corporates, earn Energy Cash.', 
               link: '/carbon',
-              img: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&q=80&w=1200'
+              img: 'https://images.pexels.com/photos/9799706/pexels-photo-9799706.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
             { 
               icon: Coins, bgClass: 'bg-amber-500', title: 'Fractional Solar NFTs', 
               desc: 'Tokenized solar infrastructure. Own a share of a solar farm and earn passive income from energy generated.', 
               link: '/nfts',
-              img: 'https://images.unsplash.com/photo-1548347446-176a190af475?auto=format&fit=crop&q=80&w=1200'
+              img: 'https://images.pexels.com/photos/4148472/pexels-photo-4148472.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
             { 
               icon: Vote, bgClass: 'bg-rose-600', title: 'Community Energy DAOs', 
               desc: 'Pool resources, collectively own infrastructure, and govern local micro-grids via decentralized voting.', 
               link: '/dao',
-              img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80&w=1200'
+              img: 'https://images.pexels.com/photos/15751120/pexels-photo-15751120.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
             { 
               icon: Building2, bgClass: 'bg-red-600', title: 'Utility Integration', 
               desc: 'Purchase electricity from providers like Kenya Power using stablecoins. Seamless, instant, transparent.', 
               link: '/utility',
-              img: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&q=80&w=1200'
+              img: 'https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
             { 
               icon: Shield, bgClass: 'bg-emerald-600', title: 'Smart Metering & IoT', 
               desc: 'Tamper-proof IoT meters record data on-chain. Generate verifiable carbon credits automatically.', 
               link: '/dashboard',
-              img: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=1200'
+              img: 'https://images.pexels.com/photos/15751124/pexels-photo-15751124.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
           ].map((item, idx) => (
             <Link key={idx} href={item.link} className="group relative bg-white rounded-2xl overflow-hidden border border-gray-100 card-premium">
@@ -188,7 +188,7 @@ export default function Home() {
       <section className="max-w-7xl mx-auto px-4 w-full pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="relative rounded-3xl overflow-hidden bg-slate-900 text-white p-8 flex flex-col justify-between min-h-[380px]">
-            <Image src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1200" alt="Household dashboard" fill className="object-cover opacity-20" />
+            <Image src="https://images.pexels.com/photos/1599819/pexels-photo-1599819.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Household dashboard" fill className="object-cover opacity-20" />
             <div className="relative z-10">
               <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-3 py-1 rounded-full text-xs font-bold mb-4"><HomeIcon className="h-3 w-3" /> FOR HOUSEHOLDS</div>
               <h3 className="text-3xl font-extrabold mb-3">Your Personal Home</h3>
@@ -206,7 +206,7 @@ export default function Home() {
           </div>
 
           <div className="relative rounded-3xl overflow-hidden bg-yellow-500 text-slate-900 p-8 flex flex-col justify-between min-h-[380px]">
-            <Image src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&q=80&w=1200" alt="Technician at work" fill className="object-cover opacity-10" />
+            <Image src="https://images.pexels.com/photos/9799706/pexels-photo-9799706.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Technician at work" fill className="object-cover opacity-10" />
             <div className="relative z-10">
               <div className="inline-flex items-center gap-2 bg-slate-900 text-white px-3 py-1 rounded-full text-xs font-bold mb-4"><Wrench className="h-3 w-3" /> FOR TECHNICIANS</div>
               <h3 className="text-3xl font-extrabold mb-3">Technician Portal</h3>
@@ -228,7 +228,7 @@ export default function Home() {
       {/* ============ IMPACT STORY ============ */}
       <section className="relative w-full py-24 overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <Image src="https://images.unsplash.com/photo-1591439657848-9f4b57493e37?auto=format&fit=crop&q=85&w=2400" alt="African community with solar" fill className="object-cover" />
+          <Image src="https://images.pexels.com/photos/9799762/pexels-photo-9799762.jpeg?auto=compress&cs=tinysrgb&w=800" alt="African community with solar" fill className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/95 to-slate-900/70"></div>
         </div>
         
@@ -264,18 +264,18 @@ export default function Home() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-4">
               <div className="rounded-2xl overflow-hidden shadow-2xl aspect-[3/4] relative">
-                <Image src="https://images.unsplash.com/photo-1508514204854-9456dd55f3f3?auto=format&fit=crop&q=80&w=800" alt="Solar technician installing panels" fill className="object-cover" />
+                <Image src="https://images.pexels.com/photos/15751120/pexels-photo-15751120.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Solar technician installing panels" fill className="object-cover" />
               </div>
               <div className="rounded-2xl overflow-hidden shadow-2xl aspect-square relative">
-                <Image src="https://images.unsplash.com/photo-1548617904-01763041674e?auto=format&fit=crop&q=80&w=800" alt="Solar field at sunset" fill className="object-cover" />
+                <Image src="https://images.pexels.com/photos/9893729/pexels-photo-9893729.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Solar field at sunset" fill className="object-cover" />
               </div>
             </div>
             <div className="space-y-4 pt-8">
               <div className="rounded-2xl overflow-hidden shadow-2xl aspect-square relative">
-                <Image src="https://images.unsplash.com/photo-1573455703330-97168ac6e1e4?auto=format&fit=crop&q=80&w=800" alt="Aerial view of solar farm" fill className="object-cover" />
+                <Image src="https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Aerial view of solar farm" fill className="object-cover" />
               </div>
               <div className="rounded-2xl overflow-hidden shadow-2xl aspect-[3/4] relative">
-                <Image src="https://images.unsplash.com/photo-1581090700227-1e37b190418e?auto=format&fit=crop&q=80&w=800" alt="Wind and solar landscape" fill className="object-cover" />
+                <Image src="https://images.pexels.com/photos/9799712/pexels-photo-9799712.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Wind and solar landscape" fill className="object-cover" />
               </div>
             </div>
           </div>
@@ -292,10 +292,10 @@ export default function Home() {
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           {[
-            { step: '01', title: 'Install & Connect', desc: 'Partner with a verified solar installer from our hub of 91+ companies.', img: 'https://images.unsplash.com/photo-1508514204854-9456dd55f3f3?auto=format&fit=crop&q=80&w=600' },
-            { step: '02', title: 'Track & Verify', desc: 'IoT smart meters record every kWh on-chain, creating immutable proof.', img: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=600' },
-            { step: '03', title: 'Aggregate & Mint', desc: 'Your energy joins the Carbon Vault, minting tradeable carbon credits.', img: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&q=80&w=600' },
-            { step: '04', title: 'Earn & Grow', desc: 'Sell credits to corporates. Earn Energy Cash. Reinvest in more solar.', img: 'https://images.unsplash.com/photo-1559302504-64aae6ca6b6d?auto=format&fit=crop&q=80&w=600' },
+            { step: '01', title: 'Install & Connect', desc: 'Partner with a verified solar installer from our hub of 91+ companies.', img: 'https://images.pexels.com/photos/15751120/pexels-photo-15751120.jpeg?auto=compress&cs=tinysrgb&w=800' },
+            { step: '02', title: 'Track & Verify', desc: 'IoT smart meters record every kWh on-chain, creating immutable proof.', img: 'https://images.pexels.com/photos/9799712/pexels-photo-9799712.jpeg?auto=compress&cs=tinysrgb&w=800' },
+            { step: '03', title: 'Aggregate & Mint', desc: 'Your energy joins the Carbon Vault, minting tradeable carbon credits.', img: 'https://images.pexels.com/photos/9799706/pexels-photo-9799706.jpeg?auto=compress&cs=tinysrgb&w=800' },
+            { step: '04', title: 'Earn & Grow', desc: 'Sell credits to corporates. Earn Energy Cash. Reinvest in more solar.', img: 'https://images.pexels.com/photos/9893729/pexels-photo-9893729.jpeg?auto=compress&cs=tinysrgb&w=800' },
           ].map((item, idx) => (
             <div key={idx} className="relative group">
               <div className="relative h-64 rounded-2xl overflow-hidden mb-4">
@@ -318,7 +318,7 @@ export default function Home() {
       {/* ============ TESTIMONIAL / CTA ============ */}
       <section className="relative w-full py-24 overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <Image src="https://images.unsplash.com/photo-1466611653911-95081537e5b7?auto=format&fit=crop&q=85&w=2400" alt="Clean energy landscape" fill className="object-cover" />
+          <Image src="https://images.pexels.com/photos/15751131/pexels-photo-15751131.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Clean energy landscape" fill className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-br from-blue-900/95 via-indigo-900/90 to-slate-900/95"></div>
         </div>
 
