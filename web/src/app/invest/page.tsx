@@ -64,7 +64,7 @@ export default function InvestPage() {
         <p className="text-gray-600 text-center mb-12 max-w-2xl mx-auto">Real milestones from the KilowattX platform — built for scale.</p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
-            { icon: Users, value: '91+', label: 'Verified Solar Partners', color: 'text-blue-600' },
+            { icon: Users, value: '102+', label: 'Verified Solar Partners', color: 'text-blue-600' },
             { icon: Zap, value: '150MW', label: 'Energy Capacity Tracked', color: 'text-yellow-500' },
             { icon: Leaf, value: '45K+', label: 'Tons CO₂ Avoided', color: 'text-green-600' },
             { icon: Globe, value: '4', label: 'Countries Live', color: 'text-indigo-600' },
@@ -186,7 +186,7 @@ export default function InvestPage() {
       <section className="bg-gray-50 py-16 text-center">
         <div className="max-w-3xl mx-auto px-4">
           <h2 className="text-3xl font-extrabold text-gray-900 mb-4">Ready to Power Africa's Clean Energy Transition?</h2>
-          <p className="text-gray-600 mb-8">Join 91+ verified solar partners already on the platform.</p>
+          <p className="text-gray-600 mb-8">Join 102+ verified solar partners already on the platform.</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/" className="bg-slate-900 text-white px-8 py-4 rounded-xl font-bold hover:bg-slate-800">Back to Home</Link>
             <a href="mailto:invest@kilowattx.com" className="border border-gray-300 px-8 py-4 rounded-xl font-bold hover:bg-gray-100 flex items-center justify-center gap-2">

@@ -42,7 +42,7 @@ export default function AboutPage() {
             <div className="space-y-4 text-gray-600 leading-relaxed">
               <p>KilowattX was founded in 2024 with a bold vision: make clean energy accessible, verifiable, and profitable for every African household and business.</p>
               <p>We saw that 600 million Africans lack reliable power, while the $40B annual energy market remains opaque and centralized. Our platform bridges this gap by combining IoT devices, blockchain verification, and DeFi mechanics.</p>
-              <p>Today, 91+ verified solar partners across East Africa use KilowattX to track 150MW+ of energy capacity and avoid 45,000 tons of CO₂.</p>
+              <p>Today, 102+ verified solar partners across East Africa use KilowattX to track 150MW+ of energy capacity and avoid 45,000 tons of CO₂.</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">

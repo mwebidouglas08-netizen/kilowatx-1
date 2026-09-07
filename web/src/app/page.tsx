@@ -25,7 +25,7 @@ export default function Home() {
         <div className="relative z-10 max-w-6xl mx-auto px-4 text-center text-white pt-20 pb-16">
           <div className="inline-flex items-center gap-2 glass-dark px-5 py-2 rounded-full text-sm font-medium mb-8 animate-fade-in-up">
             <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
-            <span>Powering 91+ Verified Solar Partners Across East Africa</span>
+            <span>Powering 102+ Verified Solar Partners Across East Africa</span>
           </div>
           
           <h1 className="text-5xl sm:text-6xl lg:text-8xl font-extrabold mb-6 leading-[1.05] tracking-tight animate-fade-in-up-delay-1">
@@ -53,7 +53,7 @@ export default function Home() {
 
           <div className="mt-16 grid grid-cols-2 md:grid-cols-3 gap-4 max-w-3xl mx-auto animate-fade-in-up-delay-3">
             {[
-              { value: '91+', label: 'Solar Partners' },
+              { value: '102+', label: 'Solar Partners' },
               { value: '150MW', label: 'Capacity Tracked' },
               { value: '45K', label: 'Tons CO₂ Avoided' },
             ].map((stat) => (
@@ -394,7 +394,7 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
             <div className="flex items-center gap-4 text-xs text-slate-500">
               <span className="flex items-center gap-1"><Shield className="h-3 w-3" /> Blockchain Verified</span>
-              <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> 91+ Partners</span>
+              <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> 102+ Partners</span>
               <span className="flex items-center gap-1"><Leaf className="h-3 w-3" /> Carbon Positive</span>
             </div>
             <p className="text-xs text-slate-500">&copy; 2026 KilowattX. Decentralizing energy, one block at a time.</p>
