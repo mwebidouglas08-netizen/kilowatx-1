@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
@@ -6,10 +6,21 @@ import { Providers } from "@/components/Providers";
 import { WhatsAppWidget } from "@/components/WhatsAppWidget";
 import { CookieBanner } from "@/components/CookieBanner";
 import { ChatBotWidget } from "@/components/ChatBot";
+import { InstallBanner } from "@/components/InstallBanner";
+import { SWRegister } from "@/components/SWRegister";
 
 const inter = Inter({ subsets: ["latin"] });
 
 const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient><linearGradient id="bolt" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#10b981"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="2" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="100" height="100" rx="20" fill="url(#bg)"/><path filter="url(#glow)" fill="url(#bolt)" d="M60 15L25 55H48L38 85L75 40H52L65 15Z"/></svg>`;
+
+export const viewport: Viewport = {
+  themeColor: "#10b981",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  userScalable: true,
+  display: "standalone",
+};
 
 export const metadata: Metadata = {
   title: {
@@ -42,9 +53,10 @@ export const metadata: Metadata = {
     images: ["https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800"],
   },
   icons: {
-    icon: { url: `data:image/svg+xml,${encodeURIComponent(faviconSvg)}`, type: "image/svg+xml" },
-    apple: { url: `data:image/svg+xml,${encodeURIComponent(faviconSvg)}`, type: "image/svg+xml" },
+    icon: { url: `/icons/icon-192x192.svg`, type: "image/svg+xml" },
+    apple: { url: `/icons/icon-192x192.svg`, type: "image/svg+xml" },
   },
+  manifest: "/manifest.json",
   metadataBase: new URL("https://kilowattx-user-frontend-rouge.vercel.app"),
   robots: { index: true, follow: true },
 };
@@ -52,10 +64,19 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        <link rel="apple-touch-icon" href="/icons/icon-192x192.svg" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="KilowattX" />
+        <meta name="mobile-web-app-capable" content="yes" />
+      </head>
       <body className={inter.className}>
         <Providers>
+          <SWRegister />
           <Navbar />
           <main>{children}</main>
+          <InstallBanner />
           <WhatsAppWidget />
           <ChatBotWidget />
           <CookieBanner />

@@ -39,7 +39,7 @@ export default function Home() {
           </div>
           
           <h1 className="text-4xl sm:text-5xl lg:text-7xl font-extrabold mb-6 leading-[1.1] tracking-tight animate-fade-in-up-delay-1">
-            <span className="gradient-text block min-h-[1.2em]">
+            <span className="gradient-text block h-[1.2em] overflow-hidden">
               <Typewriter
                 phrases={HERO_PHRASES}
                 typingSpeed={70}
