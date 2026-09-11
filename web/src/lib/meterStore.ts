@@ -720,7 +720,7 @@ export const meterStore = {
     };
 
     void Promise.resolve(
-      supabase.from('system_events').insert(event as any) as unknown as Promise<any>
+      supabase.from('system_events').insert(event as any).select() as unknown as Promise<any>
     ).catch(() => {});
   },
 };

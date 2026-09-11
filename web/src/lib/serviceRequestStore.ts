@@ -206,7 +206,7 @@ export const serviceRequestStore = {
 
     for (const notif of notifPayloads) {
       void Promise.resolve(
-        supabase.from('notifications').insert(notif as any) as unknown as Promise<any>
+        supabase.from('notifications').insert(notif as any).select() as unknown as Promise<any>
       ).catch(() => {});
     }
 
@@ -278,7 +278,7 @@ export const serviceRequestStore = {
 
     for (const notif of notifPayloads) {
       void Promise.resolve(
-        supabase.from('notifications').insert(notif as any) as unknown as Promise<any>
+        supabase.from('notifications').insert(notif as any).select() as unknown as Promise<any>
       ).catch(() => {});
     }
 
@@ -306,7 +306,7 @@ export const serviceRequestStore = {
           supabase
             .from('quotations')
             .update({ status: 'rejected', responded_at: now, updated_at: now } as any)
-            .eq('id', q.id) as unknown as Promise<any>
+            .eq('id', q.id).select() as unknown as Promise<any>
         ).catch(() => {});
       }
     }
@@ -354,7 +354,7 @@ export const serviceRequestStore = {
 
     for (const notif of notifPayloads) {
       void Promise.resolve(
-        supabase.from('notifications').insert(notif as any) as unknown as Promise<any>
+        supabase.from('notifications').insert(notif as any).select() as unknown as Promise<any>
       ).catch(() => {});
     }
 
@@ -388,7 +388,7 @@ export const serviceRequestStore = {
         type: 'warning',
         read: false,
         created_at: now,
-      } as any) as unknown as Promise<any>
+      } as any).select() as unknown as Promise<any>
     ).catch(() => {});
 
     notify();
@@ -426,7 +426,7 @@ export const serviceRequestStore = {
         type: 'info',
         read: false,
         created_at: now,
-      } as any) as unknown as Promise<any>
+      } as any).select() as unknown as Promise<any>
     ).catch(() => {});
 
     notify();
@@ -477,7 +477,7 @@ export const serviceRequestStore = {
 
     for (const notif of notifPayloads) {
       void Promise.resolve(
-        supabase.from('notifications').insert(notif as any) as unknown as Promise<any>
+        supabase.from('notifications').insert(notif as any).select() as unknown as Promise<any>
       ).catch(() => {});
     }
 
@@ -528,7 +528,7 @@ export const serviceRequestStore = {
 
     for (const notif of notifPayloads) {
       void Promise.resolve(
-        supabase.from('notifications').insert(notif as any) as unknown as Promise<any>
+        supabase.from('notifications').insert(notif as any).select() as unknown as Promise<any>
       ).catch(() => {});
     }
 
@@ -562,7 +562,7 @@ export const serviceRequestStore = {
           type: 'warning',
           read: false,
           created_at: now,
-        } as any) as unknown as Promise<any>
+        } as any).select() as unknown as Promise<any>
       ).catch(() => {});
     }
 

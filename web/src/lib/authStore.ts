@@ -213,7 +213,7 @@ export const authStore = {
         type: 'success',
         read: false,
         created_at: now,
-      } as any) as unknown as Promise<any>
+      } as any).select() as unknown as Promise<any>
     ).catch(() => {});
 
     notify();
@@ -231,6 +231,7 @@ export const authStore = {
       .from('user_accounts')
       .update({ last_login: new Date().toISOString() } as any)
       .eq('id', user.id)
+      .select()
       .catch(() => {});
 
     const session = await this.createSession(user.id);
@@ -242,7 +243,7 @@ export const authStore = {
   async logout(): Promise<void> {
     const session = getSessionFromStorage();
     if (session) {
-      await supabase.from('user_sessions').delete().eq('id', session.id).catch(() => {});
+      await supabase.from('user_sessions').delete().eq('id', session.id).select().catch(() => {});
     }
     clearSessionStorage();
     notify();

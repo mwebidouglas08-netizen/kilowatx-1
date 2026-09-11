@@ -147,7 +147,7 @@ export const escrowStore = {
         type: 'info',
         read: false,
         created_at: now,
-      } as any) as unknown as Promise<any>
+      } as any).select() as unknown as Promise<any>
     ).catch(() => {});
 
     notify();
@@ -192,7 +192,7 @@ export const escrowStore = {
         type: 'success',
         read: false,
         created_at: now,
-      } as any) as unknown as Promise<any>
+      } as any).select() as unknown as Promise<any>
     ).catch(() => {});
 
     notify();
@@ -280,7 +280,7 @@ export const escrowStore = {
 
     for (const notif of notifPayloads) {
       void Promise.resolve(
-        supabase.from('notifications').insert(notif as any) as unknown as Promise<any>
+        supabase.from('notifications').insert(notif as any).select() as unknown as Promise<any>
       ).catch(() => {});
     }
 
@@ -340,7 +340,7 @@ export const escrowStore = {
 
     for (const notif of notifPayloads) {
       void Promise.resolve(
-        supabase.from('notifications').insert(notif as any) as unknown as Promise<any>
+        supabase.from('notifications').insert(notif as any).select() as unknown as Promise<any>
       ).catch(() => {});
     }
 
@@ -386,7 +386,7 @@ export const escrowStore = {
         type: 'warning',
         read: false,
         created_at: now,
-      } as any) as unknown as Promise<any>
+      } as any).select() as unknown as Promise<any>
     ).catch(() => {});
 
     notify();
@@ -444,7 +444,7 @@ export const escrowStore = {
 
     for (const notif of notifPayloads) {
       void Promise.resolve(
-        supabase.from('notifications').insert(notif as any) as unknown as Promise<any>
+        supabase.from('notifications').insert(notif as any).select() as unknown as Promise<any>
       ).catch(() => {});
     }
 
