@@ -247,7 +247,7 @@ export const meterStore = {
     const { error } = await supabase.from('meters').update(updates as any).eq('id', meterId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(METER_KEY, { ...meter, ...updates });
+    upsertLocalItem(METER_KEY, { ...meter, ...updates } as { id: string });
     notify();
   },
 
@@ -265,7 +265,7 @@ export const meterStore = {
     const { error } = await supabase.from('meters').update(updates as any).eq('id', meterId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(METER_KEY, { ...meter, ...updates });
+    upsertLocalItem(METER_KEY, { ...meter, ...updates } as { id: string });
     notify();
   },
 
@@ -343,7 +343,7 @@ export const meterStore = {
     if (meterErr && !isMissingTableError(meterErr)) {
       console.warn('Failed to update meter after reading:', meterErr.message);
     }
-    upsertLocalItem(METER_KEY, { ...meter, ...meterUpdates });
+    upsertLocalItem(METER_KEY, { ...meter, ...meterUpdates } as { id: string });
 
     if (abnormalCheck.isAbnormal) {
       await this.logEvent(
@@ -444,7 +444,7 @@ export const meterStore = {
     const { error } = await supabase.from('meters').update(updates as any).eq('id', meterId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(METER_KEY, { ...meter, ...updates });
+    upsertLocalItem(METER_KEY, { ...meter, ...updates } as { id: string });
     notify();
   },
 
@@ -456,7 +456,7 @@ export const meterStore = {
     const { error } = await supabase.from('meters').update(updates as any).eq('id', meterId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(METER_KEY, { ...meter, ...updates });
+    upsertLocalItem(METER_KEY, { ...meter, ...updates } as { id: string });
     notify();
   },
 

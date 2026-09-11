@@ -328,8 +328,8 @@ export const serviceRequestStore = {
       .eq('id', quot.service_request_id);
     if (reqErr && !isMissingTableError(reqErr)) throw reqErr;
 
-    upsertLocalItem(REQ_KEY, { ...req, ...reqUpdate });
-    upsertLocalItem(QUOT_KEY, { ...quot, status: 'accepted', responded_at: now, updated_at: now });
+    upsertLocalItem(REQ_KEY, { ...req, ...reqUpdate } as { id: string });
+    upsertLocalItem(QUOT_KEY, { ...quot, status: 'accepted', responded_at: now, updated_at: now } as { id: string });
 
     const notifPayloads = [
       {
@@ -376,7 +376,7 @@ export const serviceRequestStore = {
       .eq('id', quotationId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(QUOT_KEY, { ...quot, ...updates });
+    upsertLocalItem(QUOT_KEY, { ...quot, ...updates } as { id: string });
 
     const notifId = generateId();
     void Promise.resolve(
@@ -415,7 +415,7 @@ export const serviceRequestStore = {
       .eq('id', serviceRequestId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(REQ_KEY, { ...req, ...updates });
+    upsertLocalItem(REQ_KEY, { ...req, ...updates } as { id: string });
 
     void Promise.resolve(
       supabase.from('notifications').insert({
@@ -452,7 +452,7 @@ export const serviceRequestStore = {
       .eq('id', serviceRequestId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(REQ_KEY, { ...req, ...updates });
+    upsertLocalItem(REQ_KEY, { ...req, ...updates } as { id: string });
 
     const notifPayloads = [
       {
@@ -503,7 +503,7 @@ export const serviceRequestStore = {
       .eq('id', serviceRequestId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(REQ_KEY, { ...req, ...updates });
+    upsertLocalItem(REQ_KEY, { ...req, ...updates } as { id: string });
 
     const notifPayloads = [
       {
@@ -594,7 +594,7 @@ export const serviceRequestStore = {
       .eq('id', serviceRequestId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(REQ_KEY, { ...req, ...updateData });
+    upsertLocalItem(REQ_KEY, { ...req, ...updateData } as { id: string });
     notify();
   },
 
