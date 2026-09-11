@@ -448,3 +448,24 @@ export function useRealtimeTechnicianLocations() {
 
   return { locations, loading };
 }
+
+export function useGisStore() {
+  const [userLocation, setUserLocation] = useState<Location | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const detectLocation = async () => {
+    setLoading(true);
+    try {
+      const loc = await gisStore.getUserLocation();
+      setUserLocation(loc);
+    } catch {}
+    setLoading(false);
+  };
+
+  const getNearbyTechnicians = async (radius: number = 50) => {
+    if (!userLocation) return [];
+    return gisStore.findNearbyTechnicians(userLocation.lat, userLocation.lng, radius);
+  };
+
+  return { userLocation, loading, detectLocation, getNearbyTechnicians };
+}

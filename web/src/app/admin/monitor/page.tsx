@@ -276,23 +276,40 @@ export default function AdminMonitorPage() {
     setToast({ isVisible: true, message: 'Dashboard refreshed', type: 'success' });
   }, []);
 
-  const statCards = useMemo(() => [
-    { label: 'Total Users', value: stats.totalUsers, icon: Users, color: 'text-blue-600', subtext: `+${stats.todayRegistrations} today` },
-    { label: 'Technicians', value: stats.totalTechnicians, icon: Wrench, color: 'text-purple-600', subtext: `${stats.activeTechnicians} active` },
-    { label: 'Service Requests', value: stats.totalServiceRequests, icon: FileText, color: 'text-orange-600', subtext: `${stats.openServiceRequests} open` },
-    { label: 'Revenue', value: formatCurrency(stats.totalRevenue), icon: DollarSign, color: 'text-green-600', subtext: `${formatCurrency(stats.todayRevenue)} today` },
-    { label: 'Carbon Credits', value: stats.totalCarbonCredits, icon: Leaf, color: 'text-emerald-600', subtext: 'Credits earned' },
-    { label: 'Active Meters', value: stats.totalMeters, icon: Zap, color: 'text-yellow-600', subtext: 'Connected devices' },
-  ], [stats]);
+  const statCards = useMemo(() => {
+    if (!stats) return [];
+    return [
+      { label: 'Total Users', value: stats.totalUsers, icon: Users, color: 'text-blue-600', subtext: `+${stats.todayRegistrations} today` },
+      { label: 'Technicians', value: stats.totalTechnicians, icon: Wrench, color: 'text-purple-600', subtext: `${stats.activeTechnicians} active` },
+      { label: 'Service Requests', value: stats.totalServiceRequests, icon: FileText, color: 'text-orange-600', subtext: `${stats.openServiceRequests} open` },
+      { label: 'Revenue', value: formatCurrency(stats.totalRevenue), icon: DollarSign, color: 'text-green-600', subtext: `${formatCurrency(stats.todayRevenue)} today` },
+      { label: 'Carbon Credits', value: stats.totalCarbonCredits, icon: Leaf, color: 'text-emerald-600', subtext: 'Credits earned' },
+      { label: 'Active Meters', value: stats.totalMeters, icon: Zap, color: 'text-yellow-600', subtext: 'Connected devices' },
+    ];
+  }, [stats]);
 
-  const overviewAdditionalStats = useMemo(() => [
-    { label: 'Escrow Held', value: formatCurrency(stats.totalEscrowHeld), icon: Lock, color: 'text-indigo-600' },
-    { label: 'Escrow Released', value: formatCurrency(stats.totalEscrowReleased), icon: CheckCircle, color: 'text-green-600' },
-    { label: 'Platform Fees', value: formatCurrency(stats.totalPlatformFees), icon: CreditCard, color: 'text-cyan-600' },
-    { label: 'In Progress', value: stats.inProgressServiceRequests, icon: Activity, color: 'text-amber-600' },
-    { label: 'Pending KYC', value: stats.pendingKYC, icon: Shield, color: 'text-rose-600' },
-    { label: 'Investments', value: stats.totalInvestments, icon: TrendingUp, color: 'text-violet-600' },
-  ], [stats]);
+  const overviewAdditionalStats = useMemo(() => {
+    if (!stats) return [];
+    return [
+      { label: 'Escrow Held', value: formatCurrency(stats.totalEscrowHeld), icon: Lock, color: 'text-indigo-600' },
+      { label: 'Escrow Released', value: formatCurrency(stats.totalEscrowReleased), icon: CheckCircle, color: 'text-green-600' },
+      { label: 'Platform Fees', value: formatCurrency(stats.totalPlatformFees), icon: CreditCard, color: 'text-cyan-600' },
+      { label: 'In Progress', value: stats.inProgressServiceRequests, icon: Activity, color: 'text-amber-600' },
+      { label: 'Pending KYC', value: stats.pendingKYC, icon: Shield, color: 'text-rose-600' },
+      { label: 'Investments', value: stats.totalInvestments, icon: TrendingUp, color: 'text-violet-600' },
+    ];
+  }, [stats]);
+
+  if (loading || !stats) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-500">Loading admin dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
