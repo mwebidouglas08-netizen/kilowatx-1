@@ -158,7 +158,6 @@ export const escrowStore = {
     const tx = await this.getEscrow(escrowId);
     if (!tx) throw new Error('Escrow transaction not found.');
     if (tx.status !== 'created') throw new Error(`Cannot fund escrow in '${tx.status}' status.`);
-    if (tx.status === 'funded' || tx.status === 'held') throw new Error('Escrow is already funded.');
 
     const now = new Date().toISOString();
     const updates: Partial<EscrowTransaction> = {
