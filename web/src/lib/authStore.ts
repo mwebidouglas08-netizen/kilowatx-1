@@ -367,7 +367,9 @@ export function useAuthStore() {
     user, 
     loading, 
     login: authStore.login.bind(authStore),
-    signup: authStore.signup.bind(authStore),
+    signup: (params: { name: string; email: string; password: string; phone: string; address?: string }) => {
+      return authStore.signup(params.email, params.password, params.name, params.phone);
+    },
     logout: authStore.logout.bind(authStore),
   };
 }
