@@ -589,7 +589,7 @@ export default function EnhancedCarePage() {
       )}
 
       {/* Escrow Modal */}
-      <Modal isOpen={escrowModal} onClose={() => setEscrowModal(false)}>
+      <Modal isOpen={escrowModal} onClose={() => setEscrowModal(false)} title="Fund Escrow">
         <div className="p-6 max-w-sm mx-auto">
           <div className="text-center mb-6">
             <div className="inline-flex items-center justify-center h-14 w-14 rounded-full bg-blue-100 mb-3">
@@ -624,7 +624,7 @@ export default function EnhancedCarePage() {
       </Modal>
 
       {/* Rating Modal */}
-      <Modal isOpen={ratingModal} onClose={() => setRatingModal(false)}>
+      <Modal isOpen={ratingModal} onClose={() => setRatingModal(false)} title="Rate Service">
         <div className="p-6 max-w-sm mx-auto">
           <h3 className="text-lg font-bold text-gray-900 mb-4">Rate Service</h3>
           <div className="flex justify-center gap-2 mb-4">
