@@ -363,7 +363,13 @@ export function useAuthStore() {
     return unsub;
   }, []);
 
-  return { user, loading };
+  return { 
+    user, 
+    loading, 
+    login: authStore.login.bind(authStore),
+    signup: authStore.signup.bind(authStore),
+    logout: authStore.logout.bind(authStore),
+  };
 }
 
 export function useRealtimeAuthUser(userId: string | null) {
