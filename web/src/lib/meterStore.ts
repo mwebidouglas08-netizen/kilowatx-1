@@ -515,7 +515,7 @@ export const meterStore = {
 
     let peakDay = startDate;
     let peakKwh = 0;
-    for (const [day, kwh] of dailyMap) {
+    for (const [day, kwh] of Array.from(dailyMap.entries())) {
       if (kwh > peakKwh) {
         peakKwh = kwh;
         peakDay = day;
