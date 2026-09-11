@@ -63,9 +63,10 @@ export function Navbar() {
 
   const navLinks = [
     { href: '/dashboard', label: 'My Home', icon: Home },
+    { href: '/discover', label: 'Find Technicians' },
     { href: '/solar', label: 'Solar Hub' },
-    { href: '/care/technician', label: 'Technician Portal', icon: Wrench, highlight: true },
-    { href: '/care', label: 'Care' },
+    { href: '/care/enhanced', label: 'Care', icon: Wrench, highlight: true },
+    { href: '/meter', label: 'My Meter' },
     { href: '/bulkbuy', label: 'Bulk Buy' },
     { href: '/carbon', label: 'Carbon Vault' },
     { href: '/utility', label: 'Utility' },
@@ -116,8 +117,11 @@ export function Navbar() {
             </div>
           </div>
           <div className="hidden md:flex items-center gap-2">
+            <Link href="/login" className="hidden lg:inline-flex items-center gap-1.5 bg-white border border-slate-900 text-slate-900 px-3 py-2 rounded-lg text-xs font-bold hover:bg-gray-50">
+              <User className="h-3.5 w-3.5" /> Login
+            </Link>
             <Link href="/care/technician/signup" className="hidden xl:inline-flex items-center gap-1.5 bg-white border border-slate-900 text-slate-900 px-3 py-2 rounded-lg text-xs font-bold hover:bg-gray-50">
-              <User className="h-3.5 w-3.5" /> Become a Technician
+              <Wrench className="h-3.5 w-3.5" /> Become a Technician
             </Link>
             <ConnectButton />
           </div>
@@ -131,7 +135,9 @@ export function Navbar() {
       {isOpen && (
         <div className="md:hidden bg-white/95 backdrop-blur-lg border-t border-gray-200/50 z-[9998]">
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+            <Link href="/login" onClick={() => setIsOpen(false)} className="flex items-center gap-2 text-blue-600 block px-3 py-2 rounded-md text-base font-bold hover:bg-blue-50"><User className="h-4 w-4" /> Login / Sign Up</Link>
             <Link href="/dashboard" onClick={() => setIsOpen(false)} className="flex items-center gap-2 text-gray-900 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50"><Home className="h-4 w-4" /> My Home / Dashboard</Link>
+            <Link href="/discover" onClick={() => setIsOpen(false)} className="flex items-center gap-2 text-gray-900 block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-50"><svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg> Find Technicians</Link>
             <Link href="/care/technician" onClick={() => setIsOpen(false)} className="flex items-center gap-2 bg-yellow-500 text-slate-900 block px-3 py-2 rounded-md text-base font-bold hover:bg-yellow-400"><Wrench className="h-4 w-4" /> Technician Portal</Link>
             <Link href="/care/technician/signup" onClick={() => setIsOpen(false)} className="flex items-center gap-2 text-blue-600 block px-3 py-2 rounded-md text-sm font-medium hover:bg-blue-50"><User className="h-4 w-4" /> Become a Technician</Link>
             <div className="border-t my-2" />

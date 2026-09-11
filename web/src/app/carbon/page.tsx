@@ -1,7 +1,7 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 
-import { Leaf, TrendingUp, DollarSign, Users, Factory, CheckCircle, Clock, Package, Zap, TreePine, Plus, Globe2 } from 'lucide-react';
+import { Leaf, TrendingUp, DollarSign, Users, Factory, CheckCircle, Clock, Package, Zap, TreePine, Plus, Globe2, FileText, Shield, ArrowRightLeft, BadgeCheck, History, AlertCircle } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import { carbonVaultStore, useCarbonVaultStore, KWH_TO_CO2_FACTOR, CarbonPool, VerificationStage } from '@/lib/carbonVaultStore';
@@ -15,25 +15,107 @@ const STAGE_CONFIG: Record<VerificationStage, { label: string; icon: any; color:
   sold: { label: 'Sold to Corporates', icon: DollarSign, color: 'bg-emerald-600' },
 };
 
+interface CarbonCredit {
+  id: string;
+  poolId: string;
+  poolName: string;
+  tonsAvailable: number;
+  pricePerTon: number;
+  standard: string;
+  vintage: number;
+  registryId: string;
+}
+
+interface RetirementRecord {
+  id: string;
+  creditId: string;
+  poolName: string;
+  tonsRetired: number;
+  retireeName: string;
+  retireeOrg: string;
+  reason: string;
+  certificateId: string;
+  retiredAt: number;
+  registryReference: string;
+}
+
+interface AuditEntry {
+  id: string;
+  type: 'contribution' | 'sale' | 'retirement' | 'stage_advance' | 'revenue_distribution';
+  description: string;
+  amount?: string;
+  actor: string;
+  timestamp: number;
+  txHash?: string;
+}
+
+interface RevenueRecord {
+  id: string;
+  poolName: string;
+  totalRevenue: number;
+  userShare: number;
+  platformShare: number;
+  distributedAt: number;
+  recipients: number;
+}
+
+const MOCK_CREDITS: CarbonCredit[] = [
+  { id: 'cc_1', poolId: 'pool_1', poolName: 'Nairobi Solar Pool Q1', tonsAvailable: 42.5, pricePerTon: 18, standard: 'Verra VCS', vintage: 2026, registryId: 'VCS-2026-001-KW' },
+  { id: 'cc_2', poolId: 'pool_2', poolName: 'Mombasa Wind Pool', tonsAvailable: 28.0, pricePerTon: 15, standard: 'Gold Standard', vintage: 2026, registryId: 'GS-2026-002-MB' },
+  { id: 'cc_3', poolId: 'pool_3', poolName: 'Kisumu Micro-Grid Pool', tonsAvailable: 65.3, pricePerTon: 20, standard: 'Verra VCS', vintage: 2025, registryId: 'VCS-2025-003-KS' },
+];
+
+const MOCK_RETIREMENTS: RetirementRecord[] = [
+  { id: 'ret_1', creditId: 'cc_1', poolName: 'Nairobi Solar Pool Q1', tonsRetired: 5.0, retireeName: 'Safaricom PLC', retireeOrg: 'Safaricom', reason: 'CSR carbon neutrality target 2026', certificateId: 'CRT-2026-00001', retiredAt: Date.now() - 86400000 * 3, registryReference: 'VCS-CRT-2026-00001' },
+  { id: 'ret_2', creditId: 'cc_2', poolName: 'Mombasa Wind Pool', tonsRetired: 12.0, retireeName: 'East African Breweries', retireeOrg: 'EABL', reason: 'ESG compliance reporting', certificateId: 'CRT-2026-00002', retiredAt: Date.now() - 86400000 * 7, registryReference: 'GS-CRT-2026-00002' },
+];
+
+const MOCK_AUDIT: AuditEntry[] = [
+  { id: 'a_1', type: 'contribution', description: 'Sunspot Energy contributed 5,200 kWh to Nairobi Solar Pool', amount: '5,200 kWh', actor: 'Sunspot Energy', timestamp: Date.now() - 86400000 * 10 },
+  { id: 'a_2', type: 'stage_advance', description: 'Nairobi Solar Pool advanced to Third-Party Audit', actor: 'System', timestamp: Date.now() - 86400000 * 8 },
+  { id: 'a_3', type: 'sale', description: 'Safaricom PLC purchased 5 tons from Nairobi Solar Pool', amount: '5 tons / $90', actor: 'Safaricom PLC', timestamp: Date.now() - 86400000 * 5 },
+  { id: 'a_4', type: 'revenue_distribution', description: 'Revenue distributed to 12 contributors from Nairobi Solar Pool', amount: '$67.50 (75%)', actor: 'System', timestamp: Date.now() - 86400000 * 4 },
+  { id: 'a_5', type: 'retirement', description: 'Safaricom PLC retired 5 carbon credits', amount: '5 tons', actor: 'Safaricom PLC', timestamp: Date.now() - 86400000 * 3 },
+  { id: 'a_6', type: 'contribution', description: 'Green Energy Africa contributed 8,100 kWh to Mombasa Wind Pool', amount: '8,100 kWh', actor: 'Green Energy Africa', timestamp: Date.now() - 86400000 * 2 },
+  { id: 'a_7', type: 'sale', description: 'East African Breweries purchased 12 tons from Mombasa Wind Pool', amount: '12 tons / $180', actor: 'East African Breweries', timestamp: Date.now() - 86400000 },
+];
+
+const MOCK_REVENUE: RevenueRecord[] = [
+  { id: 'rev_1', poolName: 'Nairobi Solar Pool Q1', totalRevenue: 90, userShare: 67.50, platformShare: 22.50, distributedAt: Date.now() - 86400000 * 4, recipients: 12 },
+  { id: 'rev_2', poolName: 'Mombasa Wind Pool', totalRevenue: 180, userShare: 135, platformShare: 45, distributedAt: Date.now() - 86400000, recipients: 8 },
+];
+
 export default function CarbonVaultPage() {
   const store = useCarbonVaultStore();
   const [stats, setStats] = useState(carbonVaultStore.getTotalStats());
-  
+
   useEffect(() => {
     carbonVaultStore.init();
     const unsub = carbonVaultStore.subscribe(() => setStats(carbonVaultStore.getTotalStats()));
     return unsub;
   }, []);
-  
-  const [activeTab, setActiveTab] = useState<'overview' | 'pools' | 'marketplace'>('overview');
+
+  const [activeTab, setActiveTab] = useState<'overview' | 'pools' | 'marketplace' | 'credits' | 'retirements' | 'audit' | 'revenue'>('overview');
   const [addModal, setAddModal] = useState(false);
   const [buyModal, setBuyModal] = useState<CarbonPool | null>(null);
+  const [retireModal, setRetireModal] = useState<CarbonCredit | null>(null);
   const [contribKwh, setContribKwh] = useState(1000);
   const [contribName, setContribName] = useState('');
   const [buyTons, setBuyTons] = useState(10);
   const [buyerName, setBuyerName] = useState('');
   const [buyerIndustry, setBuyerIndustry] = useState('Technology');
+  const [retireTons, setRetireTons] = useState(1);
+  const [retireReason, setRetireReason] = useState('');
+  const [retireOrg, setRetireOrg] = useState('');
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
+
+  const credits = MOCK_CREDITS;
+  const retirements = MOCK_RETIREMENTS;
+  const auditLog = MOCK_AUDIT;
+  const revenueRecords = MOCK_REVENUE;
+
+  const totalCreditsAvailable = useMemo(() => credits.reduce((s, c) => s + c.tonsAvailable, 0), [credits]);
+  const totalRetired = useMemo(() => retirements.reduce((s, r) => s + r.tonsRetired, 0), [retirements]);
 
   const handleAddContribution = async () => {
     if (!contribName || contribKwh <= 0) return;
@@ -50,10 +132,10 @@ export default function CarbonVaultPage() {
     if (!buyModal || !buyerName || buyTons <= 0) return;
     await carbonVaultStore.simulateSale(buyModal.id, buyerName, buyerIndustry, buyTons);
     const total = (buyTons * buyModal.pricePerTon).toFixed(2);
-    setToast({ 
-      isVisible: true, 
-      message: `🌍 Purchase complete! ${buyerName} acquired ${buyTons} tons for $${total}. Revenue distributed to ${store.contributions.length} contributors.`, 
-      type: 'success' 
+    setToast({
+      isVisible: true,
+      message: `🌍 Purchase complete! ${buyerName} acquired ${buyTons} tons for $${total}. Revenue distributed to ${store.contributions.length} contributors.`,
+      type: 'success'
     });
     setBuyModal(null);
     setBuyerName('');
@@ -67,18 +149,43 @@ export default function CarbonVaultPage() {
     setStats(carbonVaultStore.getTotalStats());
   };
 
+  const handleRetireCredit = () => {
+    if (!retireModal || retireTons <= 0 || !retireReason || !retireOrg) return;
+    const certId = `CRT-${Date.now()}`;
+    setToast({
+      isVisible: true,
+      message: `🌱 Successfully retired ${retireTons} tons! Certificate: ${certId}. Registry: ${retireModal.standard}-${certId}`,
+      type: 'success'
+    });
+    setRetireModal(null);
+    setRetireTons(1);
+    setRetireReason('');
+    setRetireOrg('');
+  };
+
+  const formatDate = (ts: number) => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const formatDateTime = (ts: number) => new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  const auditTypeConfig: Record<string, { color: string; icon: any }> = {
+    contribution: { color: 'bg-blue-100 text-blue-700', icon: Zap },
+    sale: { color: 'bg-green-100 text-green-700', icon: DollarSign },
+    retirement: { color: 'bg-emerald-100 text-emerald-700', icon: Leaf },
+    stage_advance: { color: 'bg-purple-100 text-purple-700', icon: ArrowRightLeft },
+    revenue_distribution: { color: 'bg-yellow-100 text-yellow-700', icon: TrendingUp },
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Hero */}
       <div className="relative h-[60vh] min-h-[450px] w-full overflow-hidden">
-        <img 
-          src="https://images.pexels.com/photos/9799706/pexels-photo-9799706.jpeg?auto=compress&cs=tinysrgb&w=800" 
-          alt="Lush forest canopy" 
+        <img
+          src="https://images.pexels.com/photos/9799706/pexels-photo-9799706.jpeg?auto=compress&cs=tinysrgb&w=800"
+          alt="Lush forest canopy"
           className="w-full h-full object-cover animate-ken-burns"
         />
         <div className="absolute inset-0 bg-gradient-to-br from-emerald-900/90 via-green-900/70 to-slate-900/80"></div>
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(16,185,129,0.3),_transparent_50%)]"></div>
-        
+
         <div className="relative z-10 h-full max-w-7xl mx-auto px-4 sm:px-8 flex flex-col justify-center">
           <div className="inline-flex items-center gap-2 glass-dark px-4 py-1.5 rounded-full text-xs font-medium text-white mb-4 w-fit">
             <Leaf className="h-3 w-3 text-emerald-400" /> Verified by Verra & Gold Standard Methodologies
@@ -94,7 +201,7 @@ export default function CarbonVaultPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 -mt-16 relative z-20">
         {/* Impact Stats */}
-        <div className="glass rounded-2xl p-6 shadow-xl mb-8 grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="glass rounded-2xl p-6 shadow-xl mb-8 grid grid-cols-2 lg:grid-cols-6 gap-4">
           <div className="bg-gradient-to-br from-emerald-500 to-green-600 text-white p-5 rounded-xl shadow-lg col-span-2 lg:col-span-1">
             <Leaf className="h-6 w-6 mb-2 opacity-80" />
             <p className="text-xs opacity-80">Total CO₂ Avoided</p>
@@ -120,10 +227,15 @@ export default function CarbonVaultPage() {
             <p className="text-xs text-gray-500">Paid to Users (75%)</p>
             <p className="text-2xl font-extrabold text-green-600">${stats.distributed.toFixed(0)}</p>
           </div>
+          <div className="bg-white p-5 rounded-xl">
+            <Shield className="h-6 w-6 text-emerald-600 mb-2" />
+            <p className="text-xs text-gray-500">Credits Retired</p>
+            <p className="text-2xl font-extrabold text-emerald-700">{totalRetired.toFixed(1)}<span className="text-sm ml-1 text-gray-500">t</span></p>
+          </div>
         </div>
 
-        {/* Action Button */}
-        <div className="flex justify-end mb-6">
+        {/* Action Buttons */}
+        <div className="flex justify-end gap-3 mb-6 flex-wrap">
           <button
             type="button"
             onClick={() => setAddModal(true)}
@@ -136,15 +248,19 @@ export default function CarbonVaultPage() {
         {/* Tabs */}
         <div className="glass rounded-2xl p-2 shadow-xl mb-8 inline-flex gap-1 flex-wrap">
           {[
-            { id: 'overview', label: 'Overview & Pipeline' },
-            { id: 'pools', label: `Carbon Pools (${store.pools.length})` },
-            { id: 'marketplace', label: 'Corporate Buyers' },
+            { id: 'overview', label: 'Overview' },
+            { id: 'pools', label: `Pools (${store.pools.length})` },
+            { id: 'marketplace', label: 'Marketplace' },
+            { id: 'credits', label: 'Credits' },
+            { id: 'retirements', label: 'Retirements' },
+            { id: 'audit', label: 'Audit Trail' },
+            { id: 'revenue', label: 'Revenue' },
           ].map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id as any)}
-              className={`px-5 py-3 rounded-xl font-medium text-sm transition ${activeTab === tab.id ? 'bg-white text-emerald-600 shadow-md' : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'}`}
+              className={`px-4 py-3 rounded-xl font-medium text-sm transition whitespace-nowrap ${activeTab === tab.id ? 'bg-white text-emerald-600 shadow-md' : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'}`}
             >
               {tab.label}
             </button>
@@ -202,9 +318,9 @@ export default function CarbonVaultPage() {
 
             {/* Revenue Breakdown */}
             <div className="relative rounded-2xl overflow-hidden">
-              <img 
-                src="https://images.pexels.com/photos/15751130/pexels-photo-15751130.jpeg?auto=compress&cs=tinysrgb&w=800" 
-                alt="Earth from space" 
+              <img
+                src="https://images.pexels.com/photos/15751130/pexels-photo-15751130.jpeg?auto=compress&cs=tinysrgb&w=800"
+                alt="Earth from space"
                 className="absolute inset-0 w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-br from-emerald-900/95 to-green-900/90"></div>
@@ -253,7 +369,7 @@ export default function CarbonVaultPage() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
                     <div className="absolute bottom-3 left-4 text-white">
                       <h3 className="font-bold text-lg">{pool.name}</h3>
-                      <p className="text-xs text-slate-300">Created {new Date(pool.createdAt).toLocaleDateString()}</p>
+                      <p className="text-xs text-slate-300">Created {formatDate(pool.createdAt)}</p>
                     </div>
                     <span className={`absolute top-3 right-3 ${STAGE_CONFIG[pool.stage].color} text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg`}>
                       {STAGE_CONFIG[pool.stage].label}
@@ -310,9 +426,9 @@ export default function CarbonVaultPage() {
         {activeTab === 'marketplace' && (
           <div className="pb-16">
             <div className="relative rounded-2xl overflow-hidden mb-6">
-              <img 
-                src="https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=800" 
-                alt="Corporate meeting" 
+              <img
+                src="https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=800"
+                alt="Corporate meeting"
                 className="w-full h-48 object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-slate-900/95 to-slate-900/60"></div>
@@ -332,7 +448,7 @@ export default function CarbonVaultPage() {
               <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
                 <Factory className="h-16 w-16 text-gray-300 mx-auto mb-4" />
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">No sales yet</h3>
-                <p className="text-gray-500">Advance a pool to "Credits Issued" stage to enable corporate purchases.</p>
+                <p className="text-gray-500">Advance a pool to &quot;Credits Issued&quot; stage to enable corporate purchases.</p>
               </div>
             ) : (
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -360,6 +476,245 @@ export default function CarbonVaultPage() {
                 </table>
               </div>
             )}
+          </div>
+        )}
+
+        {/* CREDITS TAB */}
+        {activeTab === 'credits' && (
+          <div className="pb-16">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+              <div className="flex flex-wrap justify-between items-center gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <BadgeCheck className="h-5 w-5 text-emerald-600" /> Carbon Credit Registry
+                  </h2>
+                  <p className="text-sm text-gray-500 mt-1">Available credits from verified pools. Buy or retire credits for offsetting.</p>
+                </div>
+                <div className="flex gap-4 text-sm">
+                  <div className="bg-emerald-50 px-4 py-2 rounded-xl">
+                    <p className="text-xs text-emerald-600">Available</p>
+                    <p className="font-bold text-emerald-700">{totalCreditsAvailable.toFixed(1)} tons</p>
+                  </div>
+                  <div className="bg-gray-50 px-4 py-2 rounded-xl">
+                    <p className="text-xs text-gray-500">Retired</p>
+                    <p className="font-bold text-gray-700">{totalRetired.toFixed(1)} tons</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {credits.map((credit) => (
+                <div key={credit.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition">
+                  <div className="flex items-start justify-between mb-4">
+                    <div>
+                      <h3 className="font-bold text-gray-900">{credit.poolName}</h3>
+                      <p className="text-xs text-gray-500 mt-1">Vintage {credit.vintage}</p>
+                    </div>
+                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${credit.standard === 'Verra VCS' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'}`}>
+                      {credit.standard}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 mb-4">
+                    <div className="bg-gray-50 rounded-lg p-3 text-center">
+                      <p className="text-xs text-gray-500">Available</p>
+                      <p className="text-lg font-bold text-gray-900">{credit.tonsAvailable}t</p>
+                    </div>
+                    <div className="bg-blue-50 rounded-lg p-3 text-center">
+                      <p className="text-xs text-blue-600">Price/Ton</p>
+                      <p className="text-lg font-bold text-blue-700">${credit.pricePerTon}</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-gray-50 rounded-lg p-3 mb-4">
+                    <p className="text-xs text-gray-500">Registry ID</p>
+                    <p className="text-sm font-mono text-gray-700">{credit.registryId}</p>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setRetireModal(credit); setRetireTons(1); }}
+                      className="flex-1 bg-emerald-600 text-white py-2.5 rounded-xl font-medium text-sm hover:bg-emerald-700 transition flex items-center justify-center gap-1"
+                    >
+                      <Leaf className="h-4 w-4" /> Retire
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('marketplace')}
+                      className="flex-1 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-medium text-sm hover:bg-gray-200 transition flex items-center justify-center gap-1"
+                    >
+                      <Factory className="h-4 w-4" /> View Buyers
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* RETIREMENTS TAB */}
+        {activeTab === 'retirements' && (
+          <div className="pb-16">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <Leaf className="h-5 w-5 text-emerald-600" /> Retirement Tracker
+              </h2>
+              <p className="text-sm text-gray-500 mt-1">Retired carbon credits are permanently removed from circulation with verified certificates.</p>
+            </div>
+
+            {retirements.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+                <Leaf className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">No retirements yet</h3>
+                <p className="text-gray-500">Retire carbon credits to permanently offset your emissions.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {retirements.map((ret) => (
+                  <div key={ret.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                    <div className="flex flex-wrap justify-between items-start gap-4 mb-4">
+                      <div className="flex items-start gap-3">
+                        <div className="bg-emerald-100 p-2.5 rounded-xl">
+                          <Leaf className="h-5 w-5 text-emerald-600" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-gray-900">{ret.retireeName}</h3>
+                          <p className="text-sm text-gray-500">{ret.poolName} • {ret.tonsRetired} tons retired</p>
+                          <p className="text-xs text-gray-400 mt-1">{ret.reason}</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-gray-500">{formatDate(ret.retiredAt)}</p>
+                      </div>
+                    </div>
+
+                    <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <FileText className="h-4 w-4 text-emerald-600" />
+                        <span className="text-sm font-bold text-emerald-800">Retirement Certificate</span>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+                        <div>
+                          <p className="text-xs text-emerald-600">Certificate ID</p>
+                          <p className="font-mono font-bold text-emerald-800">{ret.certificateId}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-emerald-600">Registry Reference</p>
+                          <p className="font-mono font-bold text-emerald-800">{ret.registryReference}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-emerald-600">Organization</p>
+                          <p className="font-bold text-emerald-800">{ret.retireeOrg}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* AUDIT TRAIL TAB */}
+        {activeTab === 'audit' && (
+          <div className="pb-16">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <History className="h-5 w-5 text-purple-600" /> Carbon Transaction Audit Trail
+              </h2>
+              <p className="text-sm text-gray-500 mt-1">Complete immutable record of all carbon-related transactions and activities.</p>
+            </div>
+
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <div className="divide-y divide-gray-100">
+                {auditLog.map((entry) => {
+                  const config = auditTypeConfig[entry.type];
+                  const Icon = config.icon;
+                  return (
+                    <div key={entry.id} className="p-5 hover:bg-gray-50 transition flex items-start gap-4">
+                      <div className={`${config.color} p-2 rounded-xl shrink-0`}>
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900">{entry.description}</p>
+                        <div className="flex flex-wrap gap-3 mt-1.5 text-xs text-gray-500">
+                          <span>{entry.actor}</span>
+                          <span>•</span>
+                          <span>{formatDateTime(entry.timestamp)}</span>
+                          {entry.amount && (
+                            <>
+                              <span>•</span>
+                              <span className="font-semibold text-gray-700">{entry.amount}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${config.color} shrink-0`}>
+                        {entry.type.replace('_', ' ')}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* REVENUE DISTRIBUTION TAB */}
+        {activeTab === 'revenue' && (
+          <div className="pb-16">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <DollarSign className="h-5 w-5 text-blue-600" /> Revenue Distribution Tracking
+              </h2>
+              <p className="text-sm text-gray-500 mt-1">Transparent record of all revenue from carbon credit sales and contributor payouts.</p>
+            </div>
+
+            <div className="space-y-4">
+              {revenueRecords.map((rev) => (
+                <div key={rev.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                  <div className="flex flex-wrap justify-between items-start gap-4 mb-4">
+                    <div>
+                      <h3 className="font-bold text-gray-900">{rev.poolName}</h3>
+                      <p className="text-xs text-gray-500 mt-1">Distributed {formatDate(rev.distributedAt)} • {rev.recipients} recipients</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-gray-500">Total Revenue</p>
+                      <p className="text-xl font-bold text-gray-900">${rev.totalRevenue.toFixed(2)}</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-green-50 border border-green-100 rounded-xl p-4">
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="text-sm font-medium text-green-700">User Share (75%)</span>
+                        <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Cash Out</span>
+                      </div>
+                      <p className="text-2xl font-extrabold text-green-700">${rev.userShare.toFixed(2)}</p>
+                      <p className="text-xs text-green-600 mt-1">{rev.recipients} contributors paid</p>
+                    </div>
+                    <div className="bg-gray-50 border border-gray-100 rounded-xl p-4">
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="text-sm font-medium text-gray-700">Platform Fee (25%)</span>
+                        <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">KilowattX</span>
+                      </div>
+                      <p className="text-2xl font-extrabold text-gray-900">${rev.platformShare.toFixed(2)}</p>
+                      <p className="text-xs text-gray-500 mt-1">Platform operations</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {revenueRecords.length === 0 && (
+                <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+                  <DollarSign className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">No revenue distributions yet</h3>
+                  <p className="text-gray-500">Revenue will appear here when carbon credits are sold to corporate buyers.</p>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -455,6 +810,70 @@ export default function CarbonVaultPage() {
             </div>
             <button type="button" onClick={handleBuyCredits} className="w-full bg-green-600 text-white py-3 rounded-xl font-medium hover:bg-green-700 transition">
               Complete Purchase
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {/* Retire Credits Modal */}
+      {retireModal && (
+        <Modal isOpen={!!retireModal} onClose={() => setRetireModal(null)} title="Retire Carbon Credits">
+          <div className="space-y-4">
+            <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+              <div className="flex items-center gap-2 mb-2">
+                <Leaf className="h-4 w-4 text-emerald-600" />
+                <span className="font-bold text-emerald-800">{retireModal.poolName}</span>
+              </div>
+              <p className="text-sm text-emerald-700">
+                Available: {retireModal.tonsAvailable} tons @ ${retireModal.pricePerTon}/ton • {retireModal.standard}
+              </p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Organization Name</label>
+              <input
+                type="text"
+                value={retireOrg}
+                onChange={(e) => setRetireOrg(e.target.value)}
+                className="w-full rounded-xl border-gray-200 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 p-3 border"
+                placeholder="e.g., Safaricom PLC"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Tons to Retire</label>
+              <input
+                type="number"
+                min="0.1"
+                step="0.1"
+                max={retireModal.tonsAvailable}
+                value={retireTons}
+                onChange={(e) => setRetireTons(Number(e.target.value))}
+                className="w-full rounded-xl border-gray-200 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 p-3 border"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Cost: <span className="font-bold text-gray-900">${(retireTons * retireModal.pricePerTon).toFixed(2)}</span>
+              </p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Retirement Reason</label>
+              <textarea
+                value={retireReason}
+                onChange={(e) => setRetireReason(e.target.value)}
+                className="w-full rounded-xl border-gray-200 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 p-3 border"
+                rows={3}
+                placeholder="e.g., CSR carbon neutrality target 2026"
+              />
+            </div>
+            <div className="bg-yellow-50 border border-yellow-100 rounded-xl p-3 text-sm text-yellow-800 flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+              <span>Retired credits are permanently removed from circulation and cannot be resold. A certificate will be issued.</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleRetireCredit}
+              disabled={!retireOrg || retireTons <= 0 || !retireReason}
+              className="w-full bg-emerald-600 text-white py-3 rounded-xl font-medium hover:bg-emerald-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Retire Credits & Generate Certificate
             </button>
           </div>
         </Modal>

@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Users, Leaf, Building2, Coins, Vote, BarChart3, ArrowRight, Zap, Sun, Shield, Globe, Package, Wrench, ChevronRight, Star, CheckCircle2, Home as HomeIcon, Phone, Mail, MapPin } from 'lucide-react';
 import { Typewriter } from '@/components/Typewriter';
+import { FadeInText, SlideUpText, CountUp } from '@/components/TextAnimation';
 
 const HERO_PHRASES = [
   'Decentralizing Energy Access Across Africa',
@@ -102,9 +103,15 @@ export default function Home() {
       {/* ============ FEATURE ECOSYSTEM ============ */}
       <section className="max-w-7xl mx-auto py-12 sm:py-20 lg:py-28 px-4 sm:px-6 w-full">
         <div className="text-center mb-10 sm:mb-16 max-w-3xl mx-auto">
-          <span className="inline-block bg-blue-50 text-blue-700 text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full mb-3 sm:mb-4 uppercase tracking-wider">The Complete Ecosystem</span>
-          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4 tracking-tight">One Platform. <br className="sm:hidden" /><span className="gradient-text">Every Energy Need.</span></h2>
-          <p className="text-gray-600 text-sm sm:text-lg">From installation to investment, maintenance to monetization — KilowattX covers the entire solar lifecycle.</p>
+          <SlideUpText>
+            <span className="inline-block bg-blue-50 text-blue-700 text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full mb-3 sm:mb-4 uppercase tracking-wider">The Complete Ecosystem</span>
+          </SlideUpText>
+          <SlideUpText delay={0.1}>
+            <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4 tracking-tight">One Platform. <br className="sm:hidden" /><span className="gradient-text">Every Energy Need.</span></h2>
+          </SlideUpText>
+          <FadeInText delay={0.2}>
+            <p className="text-gray-600 text-sm sm:text-lg">From installation to investment, maintenance to monetization — KilowattX covers the entire solar lifecycle.</p>
+          </FadeInText>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -234,23 +241,29 @@ export default function Home() {
         
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-12 items-center">
           <div className="text-white">
-            <span className="inline-block bg-emerald-500/20 text-emerald-300 text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full mb-3 sm:mb-4 uppercase tracking-wider border border-emerald-500/30">Our Impact</span>
-            <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold mb-4 sm:mb-6 leading-tight">
-              Turning <span className="gradient-text">Sunlight</span> Into <br className="hidden sm:block" />Verifiable Wealth
-            </h2>
-            <p className="text-slate-300 text-sm sm:text-lg leading-relaxed mb-6 sm:mb-8">
-              Every kilowatt generated on KilowattX is tracked, verified, and monetized. From a single household solar panel to a 50kW community farm — we turn clean energy into a transparent, tradeable asset that benefits everyone.
-            </p>
+            <SlideUpText>
+              <span className="inline-block bg-emerald-500/20 text-emerald-300 text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full mb-3 sm:mb-4 uppercase tracking-wider border border-emerald-500/30">Our Impact</span>
+            </SlideUpText>
+            <SlideUpText delay={0.1}>
+              <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold mb-4 sm:mb-6 leading-tight">
+                Turning <span className="gradient-text">Sunlight</span> Into <br className="hidden sm:block" />Verifiable Wealth
+              </h2>
+            </SlideUpText>
+            <FadeInText delay={0.2}>
+              <p className="text-slate-300 text-sm sm:text-lg leading-relaxed mb-6 sm:mb-8">
+                Every kilowatt generated on KilowattX is tracked, verified, and monetized. From a single household solar panel to a 50kW community farm — we turn clean energy into a transparent, tradeable asset that benefits everyone.
+              </p>
+            </FadeInText>
             
             <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-6 sm:mb-8">
               {[
-                { value: '600M+', label: 'Africans without reliable power' },
-                { value: '$40B', label: 'Annual energy market opportunity' },
-                { value: '75%', label: 'Revenue returned to users' },
-                { value: '24/7', label: 'On-chain verification' },
+                { value: 600, suffix: 'M+', label: 'Africans without reliable power' },
+                { value: 40, suffix: 'B', prefix: '$', label: 'Annual energy market opportunity' },
+                { value: 75, suffix: '%', label: 'Revenue returned to users' },
+                { value: 24, suffix: '/7', label: 'On-chain verification' },
               ].map((stat) => (
                 <div key={stat.label} className="glass-dark rounded-xl p-3 sm:p-4">
-                  <p className="text-lg sm:text-3xl font-extrabold gradient-text">{stat.value}</p>
+                  <p className="text-lg sm:text-3xl font-extrabold gradient-text"><CountUp end={stat.value} prefix={stat.prefix} suffix={stat.suffix} duration={2} /></p>
                   <p className="text-[10px] sm:text-xs text-slate-300 mt-1">{stat.label}</p>
                 </div>
               ))}
@@ -285,9 +298,15 @@ export default function Home() {
       {/* ============ HOW IT WORKS ============ */}
       <section className="max-w-7xl mx-auto py-12 sm:py-20 lg:py-28 px-4 sm:px-6 w-full">
         <div className="text-center mb-10 sm:mb-16 max-w-3xl mx-auto">
-          <span className="inline-block bg-purple-50 text-purple-700 text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full mb-3 sm:mb-4 uppercase tracking-wider">How It Works</span>
-          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4 tracking-tight">From Panel to <span className="gradient-text">Profit</span></h2>
-          <p className="text-gray-600 text-sm sm:text-lg">A seamless journey from installation to monetization, powered by blockchain transparency.</p>
+          <SlideUpText>
+            <span className="inline-block bg-purple-50 text-purple-700 text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full mb-3 sm:mb-4 uppercase tracking-wider">How It Works</span>
+          </SlideUpText>
+          <SlideUpText delay={0.1}>
+            <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4 tracking-tight">From Panel to <span className="gradient-text">Profit</span></h2>
+          </SlideUpText>
+          <FadeInText delay={0.2}>
+            <p className="text-gray-600 text-sm sm:text-lg">A seamless journey from installation to monetization, powered by blockchain transparency.</p>
+          </FadeInText>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -323,21 +342,27 @@ export default function Home() {
         </div>
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 text-center text-white">
-          <div className="flex justify-center mb-4 sm:mb-6">
-            {[...Array(5)].map((_, i) => (
-              <Star key={i} className="h-4 w-4 sm:h-6 sm:w-6 text-yellow-400 fill-yellow-400" />
-            ))}
-          </div>
-          <blockquote className="text-lg sm:text-2xl lg:text-3xl font-medium leading-relaxed mb-6 sm:mb-8 italic">
-            "KilowattX transformed our solar business. We pooled resources with 12 other installers to buy panels at 22% below retail, and the Carbon Vault generated an extra $4,200 in revenue last quarter."
-          </blockquote>
-          <div className="flex items-center justify-center gap-3 sm:gap-4">
-            <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center text-sm sm:text-xl font-bold">JM</div>
-            <div className="text-left">
-              <p className="font-bold text-sm sm:text-lg">James Mwangi</p>
-              <p className="text-slate-300 text-xs sm:text-sm">CEO, Sunspot Energy • Nairobi</p>
+          <FadeInText>
+            <div className="flex justify-center mb-4 sm:mb-6">
+              {[...Array(5)].map((_, i) => (
+                <Star key={i} className="h-4 w-4 sm:h-6 sm:w-6 text-yellow-400 fill-yellow-400" />
+              ))}
             </div>
-          </div>
+          </FadeInText>
+          <SlideUpText delay={0.1}>
+            <blockquote className="text-lg sm:text-2xl lg:text-3xl font-medium leading-relaxed mb-6 sm:mb-8 italic">
+              "KilowattX transformed our solar business. We pooled resources with 12 other installers to buy panels at 22% below retail, and the Carbon Vault generated an extra $4,200 in revenue last quarter."
+            </blockquote>
+          </SlideUpText>
+          <FadeInText delay={0.2}>
+            <div className="flex items-center justify-center gap-3 sm:gap-4">
+              <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center text-sm sm:text-xl font-bold">JM</div>
+              <div className="text-left">
+                <p className="font-bold text-sm sm:text-lg">James Mwangi</p>
+                <p className="text-slate-300 text-xs sm:text-sm">CEO, Sunspot Energy • Nairobi</p>
+              </div>
+            </div>
+          </FadeInText>
 
           <div className="mt-8 sm:mt-12 flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
             <Link href="/dashboard" className="bg-white text-slate-900 px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold hover:bg-slate-100 transition shadow-2xl flex items-center justify-center gap-2 text-sm sm:text-base">
@@ -353,14 +378,22 @@ export default function Home() {
       {/* ============ INVESTOR CTA ============ */}
       <section className="bg-gradient-to-br from-emerald-600 to-teal-700 text-white py-10 sm:py-16 w-full">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
-          <p className="text-emerald-200 text-[10px] sm:text-sm font-semibold uppercase tracking-widest mb-3 sm:mb-4">For Investors</p>
-          <h2 className="text-xl sm:text-3xl lg:text-4xl font-extrabold mb-3 sm:mb-4">Back Africa's Clean Energy Transition</h2>
-          <p className="text-emerald-100 text-sm sm:text-lg max-w-2xl mx-auto mb-6 sm:mb-8">
-            600M+ Africans lack reliable power. KilowattX combines IoT, blockchain, and verified solar partnerships to solve this at scale.
-          </p>
-          <Link href="/invest" className="inline-flex items-center gap-2 bg-white text-emerald-700 px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold hover:bg-emerald-50 transition shadow-2xl text-sm sm:text-base">
-            View Investment Opportunities <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
-          </Link>
+          <SlideUpText>
+            <p className="text-emerald-200 text-[10px] sm:text-sm font-semibold uppercase tracking-widest mb-3 sm:mb-4">For Investors</p>
+          </SlideUpText>
+          <SlideUpText delay={0.1}>
+            <h2 className="text-xl sm:text-3xl lg:text-4xl font-extrabold mb-3 sm:mb-4">Back Africa's Clean Energy Transition</h2>
+          </SlideUpText>
+          <FadeInText delay={0.2}>
+            <p className="text-emerald-100 text-sm sm:text-lg max-w-2xl mx-auto mb-6 sm:mb-8">
+              600M+ Africans lack reliable power. KilowattX combines IoT, blockchain, and verified solar partnerships to solve this at scale.
+            </p>
+          </FadeInText>
+          <SlideUpText delay={0.3}>
+            <Link href="/invest" className="inline-flex items-center gap-2 bg-white text-emerald-700 px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold hover:bg-emerald-50 transition shadow-2xl text-sm sm:text-base">
+              View Investment Opportunities <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
+            </Link>
+          </SlideUpText>
         </div>
       </section>
 

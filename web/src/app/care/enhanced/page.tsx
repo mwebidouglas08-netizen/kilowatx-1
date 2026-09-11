@@ -1,0 +1,656 @@
+'use client';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  Wrench, MapPin, Clock, DollarSign, CheckCircle, XCircle, Star, ArrowRight,
+  ArrowLeft, Shield, AlertTriangle, Send, FileText, MessageSquare, TrendingUp,
+  ChevronDown, ChevronUp, User, Phone, Zap, RefreshCw, Filter, Eye, ThumbsUp,
+  ThumbsDown, Lock, CreditCard, Banknote
+} from 'lucide-react';
+import { serviceRequestStore, useServiceRequest, useServiceRequests, type ServiceRequestV2, type Quotation, type Priority } from '@/lib/serviceRequestStore';
+import { aiAnalysisStore, useAIAnalysis, type AIRecommendation } from '@/lib/aiAnalysisStore';
+import { escrowStore, useEscrowStore } from '@/lib/escrowStore';
+import { Toast } from '@/components/ui/Toast';
+import { Modal } from '@/components/ui/Modal';
+
+type FlowStep = 'create' | 'waiting' | 'quotations' | 'escrow' | 'tracking' | 'review' | 'history';
+
+const ISSUE_TYPES = [
+  { id: 'panel_cleaning', label: 'Panel Cleaning', icon: '🧹', est: 'KES 1,000 - 1,500' },
+  { id: 'inverter_repair', label: 'Inverter Repair', icon: '⚠️', est: 'KES 2,000 - 5,000' },
+  { id: 'battery_replacement', label: 'Battery Issue', icon: '🔋', est: 'KES 3,000 - 8,000' },
+  { id: 'wiring_fuse', label: 'Wiring/Fuse', icon: '🔌', est: 'KES 1,500 - 4,000' },
+  { id: 'meter_issue', label: 'Meter Problem', icon: '⚡', est: 'KES 1,500 - 3,000' },
+  { id: 'other', label: 'Other', icon: '❓', est: 'KES 1,500 - 3,000' },
+];
+
+const PRIORITY_OPTIONS: { value: Priority; label: string; color: string }[] = [
+  { value: 'low', label: 'Low', color: 'bg-gray-100 text-gray-700 border-gray-200' },
+  { value: 'medium', label: 'Medium', color: 'bg-blue-50 text-blue-700 border-blue-200' },
+  { value: 'high', label: 'High', color: 'bg-orange-50 text-orange-700 border-orange-200' },
+  { value: 'emergency', label: 'Emergency', color: 'bg-red-50 text-red-700 border-red-200' },
+];
+
+const STATUS_CONFIG: Record<string, { label: string; color: string; icon: any }> = {
+  open: { label: 'Open', color: 'bg-yellow-50 text-yellow-700 border-yellow-200', icon: Clock },
+  quoted: { label: 'Quoted', color: 'bg-blue-50 text-blue-700 border-blue-200', icon: FileText },
+  accepted: { label: 'Accepted', color: 'bg-purple-50 text-purple-700 border-purple-200', icon: CheckCircle },
+  in_progress: { label: 'In Progress', color: 'bg-orange-50 text-orange-700 border-orange-200', icon: Wrench },
+  completed: { label: 'Completed', color: 'bg-indigo-50 text-indigo-700 border-indigo-200', icon: CheckCircle },
+  approved: { label: 'Approved', color: 'bg-green-50 text-green-700 border-green-200', icon: CheckCircle },
+  cancelled: { label: 'Cancelled', color: 'bg-gray-50 text-gray-500 border-gray-200', icon: XCircle },
+  disputed: { label: 'Disputed', color: 'bg-red-50 text-red-700 border-red-200', icon: AlertTriangle },
+};
+
+const PROGRESS_STEPS = ['Open', 'Quoted', 'Accepted', 'In Progress', 'Completed', 'Approved'];
+const STATUS_TO_STEP: Record<string, number> = {
+  open: 0, quoted: 1, accepted: 2, in_progress: 3, completed: 4, approved: 5,
+};
+
+function ScoreBar({ score, label, color }: { score: number; label: string; color: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-[10px] text-gray-500 w-16">{label}</span>
+      <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+        <div className={`h-full rounded-full ${color}`} style={{ width: `${score * 100}%` }} />
+      </div>
+      <span className="text-[10px] text-gray-600 w-8 text-right">{(score * 100).toFixed(0)}%</span>
+    </div>
+  );
+}
+
+function QuotationCard({
+  quot,
+  analysis,
+  onSelect,
+  selected,
+  isRecommended,
+}: {
+  quot: Quotation;
+  analysis?: { scores: { total: number; price: number; rating: number; distance: number; skillsMatch: number; completionRate: number }; pros: string[]; cons: string[] };
+  onSelect: () => void;
+  selected: boolean;
+  isRecommended: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <div className={`rounded-xl border-2 p-4 transition-all ${
+      selected ? 'border-green-500 bg-green-50' : isRecommended ? 'border-blue-400 bg-blue-50' : 'border-gray-200 bg-white'
+    }`}>
+      <div className="flex items-start justify-between mb-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-gray-900">{quot.technician_name}</span>
+            {isRecommended && (
+              <span className="text-[10px] font-bold bg-blue-600 text-white px-2 py-0.5 rounded-full">AI Recommended</span>
+            )}
+          </div>
+          <p className="text-xs text-gray-500 mt-0.5">{quot.estimated_duration}</p>
+        </div>
+        <p className="text-lg font-bold text-gray-900">KES {quot.amount.toLocaleString()}</p>
+      </div>
+
+      {analysis && (
+        <div className="mb-3 space-y-1.5">
+          <ScoreBar score={analysis.scores.total} label="Total" color="bg-slate-700" />
+          <ScoreBar score={analysis.scores.price} label="Price" color="bg-green-500" />
+          <ScoreBar score={analysis.scores.rating} label="Rating" color="bg-yellow-500" />
+          <ScoreBar score={analysis.scores.distance} label="Distance" color="bg-blue-500" />
+          <ScoreBar score={analysis.scores.skillsMatch} label="Skills" color="bg-purple-500" />
+        </div>
+      )}
+
+      {quot.breakdown?.length > 0 && (
+        <div className="mb-3">
+          <button onClick={() => setExpanded(!expanded)} className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700">
+            {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+            Breakdown ({quot.breakdown.length} items)
+          </button>
+          {expanded && (
+            <div className="mt-2 space-y-1 pl-2">
+              {quot.breakdown.map((b: any, i: number) => (
+                <div key={i} className="flex justify-between text-xs text-gray-600">
+                  <span>{b.label}</span>
+                  <span className="font-mono">KES {b.cost.toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {analysis && (
+        <div className="flex flex-wrap gap-2 mb-3">
+          {analysis.pros.slice(0, 3).map((p, i) => (
+            <span key={i} className="text-[10px] bg-green-50 text-green-700 px-2 py-0.5 rounded-full border border-green-200">
+              + {p}
+            </span>
+          ))}
+          {analysis.cons.slice(0, 2).map((c, i) => (
+            <span key={i} className="text-[10px] bg-red-50 text-red-700 px-2 py-0.5 rounded-full border border-red-200">
+              - {c}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <button
+        onClick={onSelect}
+        className={`w-full py-2 text-sm font-medium rounded-lg transition-colors ${
+          selected ? 'bg-green-600 text-white' : 'bg-slate-900 text-white hover:bg-slate-800'
+        }`}
+      >
+        {selected ? 'Selected' : 'Accept Quotation'}
+      </button>
+    </div>
+  );
+}
+
+export default function EnhancedCarePage() {
+  const [flowStep, setFlowStep] = useState<FlowStep>('history');
+  const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
+  const { request, quotations, loading: requestLoading } = useServiceRequest(activeRequestId);
+  const [allRequests, setAllRequests] = useState<ServiceRequestV2[]>([]);
+  const [loadingAll, setLoadingAll] = useState(true);
+  const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
+  const [escrowModal, setEscrowModal] = useState(false);
+  const [ratingModal, setRatingModal] = useState(false);
+  const [rating, setRating] = useState(5);
+  const [review, setReview] = useState('');
+
+  // Create form state
+  const [selectedIssue, setSelectedIssue] = useState<typeof ISSUE_TYPES[number] | null>(null);
+  const [description, setDescription] = useState('');
+  const [priority, setPriority] = useState<Priority>('medium');
+  const [address, setAddress] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  // AI Analysis
+  const aiAnalysis = useAIAnalysis(quotations.filter((q) => q.status === 'pending'), request?.issue_type || '');
+
+  useEffect(() => {
+    setLoadingAll(true);
+    serviceRequestStore.getAllRequests().then((r) => {
+      setAllRequests(r);
+      setLoadingAll(false);
+    });
+    const unsub = serviceRequestStore.subscribe(() => {
+      serviceRequestStore.getAllRequests().then(setAllRequests);
+    });
+    return unsub;
+  }, []);
+
+  const handleCreateRequest = useCallback(async () => {
+    if (!selectedIssue || !address.trim()) return;
+    setSubmitting(true);
+    try {
+      const req = await serviceRequestStore.createRequest(
+        'current_user', 'You', '+254700000000',
+        -1.2921, 36.8219, address.trim(),
+        selectedIssue.label, description || selectedIssue.label, priority
+      );
+      setActiveRequestId(req.id);
+      setFlowStep('waiting');
+      setToast({ isVisible: true, message: 'Service request created! Waiting for quotations.', type: 'success' });
+      setSelectedIssue(null);
+      setDescription('');
+      setAddress('');
+    } catch (err: any) {
+      setToast({ isVisible: true, message: err.message || 'Failed to create request', type: 'error' });
+    } finally {
+      setSubmitting(false);
+    }
+  }, [selectedIssue, description, priority, address]);
+
+  const handleAcceptQuotation = useCallback(async (quot: Quotation) => {
+    try {
+      await serviceRequestStore.acceptQuotation(quot.id, 'current_user');
+      setToast({ isVisible: true, message: `Accepted ${quot.technician_name}'s quotation!`, type: 'success' });
+      setEscrowModal(true);
+    } catch (err: any) {
+      setToast({ isVisible: true, message: err.message || 'Failed to accept', type: 'error' });
+    }
+  }, []);
+
+  const handleFundEscrow = useCallback(async () => {
+    if (!request) return;
+    try {
+      const tx = await escrowStore.createEscrow(
+        request.id, 'current_user', 'You',
+        request.assigned_technician_id || '', request.assigned_technician_name || 'Technician',
+        request.final_amount || 0
+      );
+      await escrowStore.fundEscrow(tx.id, 'MPESA-' + Date.now());
+      await serviceRequestStore.startJob(request.id, request.assigned_technician_id || '');
+      setEscrowModal(false);
+      setToast({ isVisible: true, message: 'Escrow funded! Job started.', type: 'success' });
+      setFlowStep('tracking');
+    } catch (err: any) {
+      setToast({ isVisible: true, message: err.message || 'Escrow failed', type: 'error' });
+    }
+  }, [request]);
+
+  const handleSubmitReview = useCallback(async () => {
+    if (!request) return;
+    try {
+      await serviceRequestStore.approveJob(request.id, 'current_user');
+      setRatingModal(false);
+      setToast({ isVisible: true, message: 'Job approved! Payment released to technician.', type: 'success' });
+    } catch (err: any) {
+      setToast({ isVisible: true, message: err.message || 'Failed', type: 'error' });
+    }
+  }, [request]);
+
+  const handleViewRequest = useCallback((req: ServiceRequestV2) => {
+    setActiveRequestId(req.id);
+    const step = STATUS_TO_STEP[req.status] || 0;
+    if (step >= 4) setFlowStep('review');
+    else if (step >= 2) setFlowStep('tracking');
+    else if (step >= 1) setFlowStep('quotations');
+    else setFlowStep('waiting');
+  }, []);
+
+  return (
+    <div className="max-w-4xl mx-auto p-4 sm:p-6 pb-20">
+      <div className="mb-6">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-3">
+          <Wrench className="text-blue-600 h-7 w-7" /> KilowattX Care
+        </h1>
+        <p className="text-gray-500 mt-1 text-sm">AI-powered service requests with escrow protection.</p>
+      </div>
+
+      {/* Flow Navigation */}
+      <div className="flex gap-1 overflow-x-auto pb-2 mb-6 border-b border-gray-200 -mx-4 px-4 sm:mx-0 sm:px-0">
+        {([
+          { id: 'history' as FlowStep, label: 'My Requests' },
+          { id: 'create' as FlowStep, label: '+ New Request' },
+        ]).map((t) => (
+          <button
+            key={t.id}
+            onClick={() => { setFlowStep(t.id); if (t.id === 'history') setActiveRequestId(null); }}
+            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+              flowStep === t.id ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+        {activeRequestId && (
+          <>
+            {request?.status === 'open' && (
+              <button onClick={() => setFlowStep('waiting')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'waiting' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
+                Waiting
+              </button>
+            )}
+            {(request?.status === 'quoted' || request?.status === 'open') && quotations.some((q) => q.status === 'pending') && (
+              <button onClick={() => setFlowStep('quotations')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'quotations' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
+                Quotations ({quotations.filter((q) => q.status === 'pending').length})
+              </button>
+            )}
+            {['accepted', 'in_progress'].includes(request?.status || '') && (
+              <button onClick={() => setFlowStep('tracking')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'tracking' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
+                Tracking
+              </button>
+            )}
+            {request?.status === 'completed' && (
+              <button onClick={() => setFlowStep('review')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'review' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
+                Review
+              </button>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Create Request */}
+      {flowStep === 'create' && (
+        <div className="space-y-4">
+          <h2 className="text-lg font-bold text-gray-900">Submit Service Request</h2>
+
+          <div className="bg-white rounded-xl border border-gray-200 p-4">
+            <label className="text-sm font-medium text-gray-700 mb-2 block">Issue Type</label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {ISSUE_TYPES.map((issue) => (
+                <button
+                  key={issue.id}
+                  onClick={() => setSelectedIssue(issue)}
+                  className={`p-3 rounded-lg border-2 text-left transition-all ${
+                    selectedIssue?.id === issue.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <span className="text-lg">{issue.icon}</span>
+                  <p className="text-sm font-medium text-gray-900 mt-1">{issue.label}</p>
+                  <p className="text-[10px] text-gray-500">{issue.est}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+            <div>
+              <label className="text-sm font-medium text-gray-700 mb-1 block">Location Address *</label>
+              <input
+                type="text"
+                placeholder="e.g. Kilimani, Nairobi"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 mb-1 block">Description</label>
+              <textarea
+                placeholder="Describe the issue..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={3}
+                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 mb-2 block">Priority</label>
+              <div className="flex gap-2 flex-wrap">
+                {PRIORITY_OPTIONS.map((p) => (
+                  <button
+                    key={p.value}
+                    onClick={() => setPriority(p.value)}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+                      priority === p.value ? p.color + ' ring-2 ring-offset-1 ring-gray-300' : 'border-gray-200 text-gray-500 hover:bg-gray-50'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={handleCreateRequest}
+            disabled={!selectedIssue || !address.trim() || submitting}
+            className="w-full py-3 bg-slate-900 text-white font-medium rounded-xl hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+          >
+            {submitting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            {submitting ? 'Submitting...' : 'Submit Request'}
+          </button>
+        </div>
+      )}
+
+      {/* Waiting for Quotations */}
+      {flowStep === 'waiting' && request && (
+        <div className="text-center py-12">
+          <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-yellow-50 mb-4">
+            <Clock className="h-8 w-8 text-yellow-600 animate-pulse" />
+          </div>
+          <h2 className="text-xl font-bold text-gray-900">Waiting for Quotations</h2>
+          <p className="text-sm text-gray-500 mt-2 max-w-md mx-auto">
+            Your {request.issue_type} request is visible to nearby technicians. They typically respond within 1 hour.
+          </p>
+          <div className="mt-6 inline-flex items-center gap-2 text-sm text-gray-600 bg-gray-100 px-4 py-2 rounded-full">
+            <div className="h-2 w-2 bg-green-500 rounded-full animate-pulse" />
+            {quotations.filter((q) => q.status === 'pending').length} quotation(s) received so far
+          </div>
+          {quotations.filter((q) => q.status === 'pending').length > 0 && (
+            <button
+              onClick={() => setFlowStep('quotations')}
+              className="mt-4 block mx-auto px-6 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              View Quotations
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Quotations with AI Analysis */}
+      {flowStep === 'quotations' && request && (
+        <div className="space-y-4">
+          <h2 className="text-lg font-bold text-gray-900">Quotations</h2>
+
+          {aiAnalysis && (
+            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4">
+              <div className="flex items-start gap-2 mb-2">
+                <Shield className="h-5 w-5 text-blue-600 mt-0.5" />
+                <div>
+                  <h3 className="text-sm font-semibold text-blue-900">AI Analysis</h3>
+                  <p className="text-xs text-blue-700 mt-1">{aiAnalysis.summary}</p>
+                </div>
+              </div>
+              <p className="text-xs text-blue-800 bg-blue-100/50 p-2 rounded-lg mt-2">{aiAnalysis.recommendation}</p>
+            </div>
+          )}
+
+          <div className="space-y-3">
+            {quotations
+              .filter((q) => q.status === 'pending')
+              .sort((a, b) => {
+                const aScore = aiAnalysis?.analyses.find((an) => an.quotationId === a.id)?.scores.total || 0;
+                const bScore = aiAnalysis?.analyses.find((an) => an.quotationId === b.id)?.scores.total || 0;
+                return bScore - aScore;
+              })
+              .map((quot) => {
+                const analysis = aiAnalysis?.analyses.find((an) => an.quotationId === quot.id);
+                const isRecommended = aiAnalysis?.bestValue?.quotationId === quot.id;
+                return (
+                  <QuotationCard
+                    key={quot.id}
+                    quot={quot}
+                    analysis={analysis}
+                    onSelect={() => handleAcceptQuotation(quot)}
+                    selected={false}
+                    isRecommended={!!isRecommended}
+                  />
+                );
+              })}
+            {quotations.filter((q) => q.status === 'pending').length === 0 && (
+              <p className="text-center text-gray-400 text-sm py-8">No pending quotations.</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Job Tracking */}
+      {flowStep === 'tracking' && request && (
+        <div className="space-y-4">
+          <h2 className="text-lg font-bold text-gray-900">Track Job</h2>
+
+          <div className="bg-white rounded-xl border border-gray-200 p-4">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="h-10 w-10 bg-purple-100 rounded-full flex items-center justify-center">
+                <User className="h-5 w-5 text-purple-600" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-gray-900">{request.assigned_technician_name || 'Technician'}</p>
+                <p className="text-xs text-gray-500">Assigned technician</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between mb-4">
+              {PROGRESS_STEPS.map((step, i) => {
+                const currentStep = STATUS_TO_STEP[request.status] || 0;
+                const isActive = i === currentStep;
+                const isDone = i < currentStep;
+                return (
+                  <div key={step} className="flex flex-col items-center flex-1">
+                    <div className={`w-3 h-3 rounded-full ${
+                      isDone ? 'bg-green-500' : isActive ? 'bg-blue-500 ring-4 ring-blue-100' : 'bg-gray-200'
+                    }`} />
+                    <span className={`text-[9px] mt-1 text-center ${isActive ? 'text-blue-600 font-semibold' : isDone ? 'text-green-600' : 'text-gray-400'}`}>
+                      {step}
+                    </span>
+                    {i < PROGRESS_STEPS.length - 1 && (
+                      <div className={`absolute h-0.5 w-full ${i < currentStep ? 'bg-green-500' : 'bg-gray-200'}`} />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-500">Issue</span>
+                <span className="font-medium text-gray-900">{request.issue_type}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Amount</span>
+                <span className="font-medium text-gray-900">KES {(request.final_amount || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Status</span>
+                <span className={`text-xs px-2 py-0.5 rounded-full border ${STATUS_CONFIG[request.status]?.color}`}>
+                  {STATUS_CONFIG[request.status]?.label}
+                </span>
+              </div>
+            </div>
+
+            {request.status === 'completed' && (
+              <button
+                onClick={() => setRatingModal(true)}
+                className="w-full mt-4 py-2.5 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
+              >
+                Approve & Release Payment
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Review */}
+      {flowStep === 'review' && request && (
+        <div className="space-y-4">
+          <h2 className="text-lg font-bold text-gray-900">Job Complete</h2>
+          <div className="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
+            <CheckCircle className="h-12 w-12 text-green-600 mx-auto mb-3" />
+            <h3 className="text-lg font-bold text-green-900">Payment Released</h3>
+            <p className="text-sm text-green-700 mt-1">
+              KES {(request.final_amount || 0).toLocaleString()} paid to {request.assigned_technician_name}
+            </p>
+            <button
+              onClick={() => setRatingModal(true)}
+              className="mt-4 px-6 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800"
+            >
+              Rate & Review
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Request History */}
+      {flowStep === 'history' && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-bold text-gray-900">Service History</h2>
+          {loadingAll ? (
+            <div className="space-y-3">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="animate-pulse h-20 bg-gray-100 rounded-xl" />
+              ))}
+            </div>
+          ) : allRequests.length === 0 ? (
+            <div className="text-center py-12">
+              <Wrench className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+              <p className="text-gray-500 text-sm">No service requests yet.</p>
+              <button
+                onClick={() => setFlowStep('create')}
+                className="mt-3 px-6 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700"
+              >
+                Create Your First Request
+              </button>
+            </div>
+          ) : (
+            allRequests.map((req) => {
+              const cfg = STATUS_CONFIG[req.status] || STATUS_CONFIG.open;
+              const StatusIcon = cfg.icon;
+              return (
+                <button
+                  key={req.id}
+                  onClick={() => handleViewRequest(req)}
+                  className="w-full text-left bg-white rounded-xl border border-gray-200 p-4 hover:shadow-sm transition-shadow"
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-gray-900 truncate">{req.issue_type}</span>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full border ${cfg.color}`}>
+                          {cfg.label}
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
+                        <MapPin className="h-3 w-3" /> {req.location_address}
+                      </p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        {new Date(req.created_at).toLocaleDateString()} · KES {(req.final_amount || 0).toLocaleString()}
+                      </p>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* Escrow Modal */}
+      <Modal isOpen={escrowModal} onClose={() => setEscrowModal(false)}>
+        <div className="p-6 max-w-sm mx-auto">
+          <div className="text-center mb-6">
+            <div className="inline-flex items-center justify-center h-14 w-14 rounded-full bg-blue-100 mb-3">
+              <Lock className="h-7 w-7 text-blue-600" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900">Fund Escrow</h3>
+            <p className="text-sm text-gray-500 mt-1">
+              Your payment of KES {(request?.final_amount || 0).toLocaleString()} will be held in escrow until the job is completed.
+            </p>
+          </div>
+          <div className="bg-gray-50 rounded-lg p-3 mb-4 text-sm space-y-1.5">
+            <div className="flex justify-between">
+              <span className="text-gray-500">Amount</span>
+              <span className="font-semibold">KES {(request?.final_amount || 0).toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-500">Platform Fee (15%)</span>
+              <span className="text-gray-700">KES {((request?.final_amount || 0) * 0.15).toFixed(0)}</span>
+            </div>
+            <div className="flex justify-between border-t border-gray-200 pt-1.5">
+              <span className="text-gray-500">Technician Receives</span>
+              <span className="font-semibold text-green-600">KES {((request?.final_amount || 0) * 0.85).toFixed(0)}</span>
+            </div>
+          </div>
+          <button
+            onClick={handleFundEscrow}
+            className="w-full py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            Fund & Start Job
+          </button>
+        </div>
+      </Modal>
+
+      {/* Rating Modal */}
+      <Modal isOpen={ratingModal} onClose={() => setRatingModal(false)}>
+        <div className="p-6 max-w-sm mx-auto">
+          <h3 className="text-lg font-bold text-gray-900 mb-4">Rate Service</h3>
+          <div className="flex justify-center gap-2 mb-4">
+            {[1, 2, 3, 4, 5].map((s) => (
+              <button key={s} onClick={() => setRating(s)}>
+                <Star className={`h-8 w-8 ${s <= rating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}`} />
+              </button>
+            ))}
+          </div>
+          <textarea
+            placeholder="Leave a review..."
+            value={review}
+            onChange={(e) => setReview(e.target.value)}
+            rows={3}
+            className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none mb-4"
+          />
+          <button
+            onClick={handleSubmitReview}
+            className="w-full py-2.5 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors"
+          >
+            Submit Review
+          </button>
+        </div>
+      </Modal>
+
+      <Toast isVisible={toast.isVisible} message={toast.message} type={toast.type} onClose={() => setToast({ ...toast, isVisible: false })} />
+    </div>
+  );
+}
