@@ -204,8 +204,8 @@ export const authStore = {
     saveSessionToStorage(session);
 
     const notifId = generateId();
-    void Promise.resolve(
-      supabase.from('notifications').insert({
+    try {
+      await supabase.from('notifications').insert({
         id: notifId,
         user_id: userId,
         title: 'Welcome to KilowattX!',
@@ -213,8 +213,8 @@ export const authStore = {
         type: 'success',
         read: false,
         created_at: now,
-      } as any).select() as unknown as Promise<any>
-    ).catch(() => {});
+      } as any);
+    } catch {}
 
     notify();
     return user;
@@ -227,12 +227,12 @@ export const authStore = {
     const passwordHash = await hashPassword(password);
     if (user.password_hash !== passwordHash) throw new Error('Incorrect password.');
 
-    await supabase
-      .from('user_accounts')
-      .update({ last_login: new Date().toISOString() } as any)
-      .eq('id', user.id)
-      .select()
-      .catch(() => {});
+    try {
+      await supabase
+        .from('user_accounts')
+        .update({ last_login: new Date().toISOString() } as any)
+        .eq('id', user.id);
+    } catch {}
 
     const session = await this.createSession(user.id);
     saveSessionToStorage(session);
@@ -243,7 +243,9 @@ export const authStore = {
   async logout(): Promise<void> {
     const session = getSessionFromStorage();
     if (session) {
-      await supabase.from('user_sessions').delete().eq('id', session.id).select().catch(() => {});
+      try {
+        await supabase.from('user_sessions').delete().eq('id', session.id);
+      } catch {}
     }
     clearSessionStorage();
     notify();
