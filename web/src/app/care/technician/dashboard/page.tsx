@@ -12,7 +12,7 @@ function NotificationBell({ notifications, onMarkRead }: { notifications: Notifi
 
   return (
     <div className="relative">
-      <button type="button" onClick={() => setShowPanel(!showPanel)} className="relative p-2 text-gray-500 hover:text-gray-700 transition">
+      <button type="button" onClick={() => setShowPanel(!showPanel)} className="relative p-2 text-gray-500 hover:text-gray-700 transition" aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}>
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
           <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">{unreadCount}</span>
@@ -22,7 +22,7 @@ function NotificationBell({ notifications, onMarkRead }: { notifications: Notifi
         <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 z-50 max-h-96 overflow-y-auto">
           <div className="p-3 border-b border-gray-100 flex justify-between items-center">
             <h3 className="font-bold text-gray-900 text-sm">Notifications</h3>
-            <button type="button" onClick={() => setShowPanel(false)} className="text-gray-400 hover:text-gray-600"><X className="h-4 w-4" /></button>
+            <button type="button" onClick={() => setShowPanel(false)} className="text-gray-400 hover:text-gray-600" aria-label="Close notifications"><X className="h-4 w-4" /></button>
           </div>
           {notifications.length === 0 ? (
             <div className="p-6 text-center text-gray-500 text-sm">No notifications yet</div>
@@ -106,7 +106,7 @@ export default function TechnicianDashboard() {
           <p className="text-gray-600 mt-2">Welcome back, {currentTech.name}</p>
           <div className="flex items-center gap-4 mt-2">
             <Link href="/care" className="text-xs text-blue-600 hover:underline">Back to Customer View</Link>
-            <button onClick={handleLogout} className="text-xs text-red-600 hover:underline flex items-center gap-1">
+            <button onClick={handleLogout} className="text-xs text-red-600 hover:underline flex items-center gap-1" aria-label="Log out of technician account">
               <LogOut className="h-3 w-3" /> Log Out
             </button>
           </div>

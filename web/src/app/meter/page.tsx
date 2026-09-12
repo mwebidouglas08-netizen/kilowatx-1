@@ -46,7 +46,7 @@ function MeterHealthRing({ score }: { score: number }) {
 
   return (
     <div className="relative inline-flex items-center justify-center">
-      <svg width="100" height="100" className="-rotate-90">
+      <svg width="100" height="100" className="-rotate-90" aria-label={`Meter health score: ${score} out of 100`}>
         <circle cx="50" cy="50" r={radius} fill="none" stroke="#e5e7eb" strokeWidth="8" />
         <circle
           cx="50" cy="50" r={radius} fill="none" stroke={color} strokeWidth="8"
@@ -87,19 +87,29 @@ export default function MeterPage() {
     if (activeMeter) {
       const end = new Date().toISOString().split('T')[0];
       const start = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-      meterStore.estimateApplianceConsumption(activeMeter.id, activeMeter.household_id, start, end).then(setApplianceBreakdown);
+      meterStore.estimateApplianceConsumption(activeMeter.id, activeMeter.household_id, start, end).then(setApplianceBreakdown).catch(() => setApplianceBreakdown(null));
     }
   }, [activeMeter]);
 
   const consumptionData = useMemo(() => {
     if (readings.length === 0) return [];
-    const sorted = [...readings].sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime());
+    const now = new Date();
+    let cutoff: Date;
+    if (readingPeriod === 'daily') {
+      cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    } else if (readingPeriod === 'weekly') {
+      cutoff = new Date(now.getTime() - 4 * 7 * 24 * 60 * 60 * 1000);
+    } else {
+      cutoff = new Date(now.getTime() - 3 * 30 * 24 * 60 * 60 * 1000);
+    }
+    const filtered = readings.filter((r) => new Date(r.recorded_at) >= cutoff);
+    const sorted = [...filtered].sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime());
     return sorted.map((r) => ({
       date: new Date(r.recorded_at).toLocaleDateString('en-KE', { month: 'short', day: 'numeric' }),
       kwh: r.consumption_kwh || 0,
       isAbnormal: r.is_abnormal,
     }));
-  }, [readings]);
+  }, [readings, readingPeriod]);
 
   const totalConsumption = useMemo(() => {
     return readings.reduce((sum, r) => sum + (r.consumption_kwh || 0), 0);
@@ -110,7 +120,7 @@ export default function MeterPage() {
     return totalConsumption / Math.max(1, readings.length);
   }, [totalConsumption, readings]);
 
-  const maxKwh = useMemo(() => Math.max(...consumptionData.map((d) => d.kwh), 1), [consumptionData]);
+  const maxKwh = useMemo(() => consumptionData.reduce((max, d) => Math.max(max, d.kwh), 1), [consumptionData]);
 
   const abnormalReadings = useMemo(() => readings.filter((r) => r.is_abnormal), [readings]);
 
@@ -163,13 +173,24 @@ export default function MeterPage() {
     }
   }, [activeMeter]);
 
-  const energyTips = useMemo(() => [
-    { tip: 'Switch to LED bulbs — saves up to 75% on lighting costs', impact: 'High', icon: Lightbulb },
-    { tip: 'Set refrigerator to 3-5°C — optimal efficiency zone', impact: 'Medium', icon: Refrigerator },
-    { tip: 'Use timer for water heater — avoid 24/7 heating', impact: 'High', icon: Droplets },
-    { tip: 'Unplug devices on standby — phantom loads add up', impact: 'Low', icon: Plug },
-    { tip: 'Use natural ventilation before turning on fans/AC', impact: 'Medium', icon: Fan },
-  ], []);
+  const energyTips = useMemo(() => {
+    const avgDaily = readings.length > 0 ? totalConsumption / Math.max(1, readings.length) : 0;
+    const hasAbnormal = abnormalReadings.length > 0;
+    const tips: { tip: string; impact: string; icon: any }[] = [];
+    if (avgDaily > 5) {
+      tips.push({ tip: `Your avg daily usage (${avgDaily.toFixed(1)} kWh) is high. Consider reducing high-draw appliances.`, impact: 'High', icon: TrendingDown });
+    }
+    if (hasAbnormal) {
+      tips.push({ tip: `${abnormalReadings.length} abnormal reading(s) detected. Check for faulty appliances or meter tampering.`, impact: 'High', icon: AlertTriangle });
+    }
+    tips.push({ tip: 'Switch to LED bulbs — saves up to 75% on lighting costs', impact: 'High', icon: Lightbulb });
+    tips.push({ tip: 'Set refrigerator to 3-5°C — optimal efficiency zone', impact: 'Medium', icon: Refrigerator });
+    if (avgDaily > 3) {
+      tips.push({ tip: 'Unplug devices on standby — phantom loads add up', impact: 'Low', icon: Plug });
+    }
+    tips.push({ tip: 'Use natural ventilation before turning on fans/AC', impact: 'Medium', icon: Fan });
+    return tips;
+  }, [readings, totalConsumption, abnormalReadings]);
 
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-6 pb-20">
@@ -189,12 +210,14 @@ export default function MeterPage() {
           <input
             type="text"
             placeholder="Enter KPLC meter number"
+            aria-label="KPLC meter number"
             value={meterNumber}
             onChange={(e) => { setMeterNumber(e.target.value); setLinkingStatus('idle'); }}
             className="flex-1 px-4 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
           />
           <button
             onClick={handleLinkMeter}
+            aria-label="Link Meter"
             disabled={!meterNumber.trim() || linkingStatus === 'verifying'}
             className="px-5 py-2.5 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
           >
@@ -223,6 +246,7 @@ export default function MeterPage() {
             <div className="flex gap-2">
               <button
                 onClick={handleSyncKPLC}
+                aria-label={syncing ? 'Syncing' : 'Sync with KPLC'}
                 disabled={syncing}
                 className="px-3 py-1.5 bg-blue-50 text-blue-700 text-xs font-medium rounded-lg hover:bg-blue-100 disabled:opacity-50 transition-colors flex items-center gap-1.5"
               >
@@ -277,7 +301,7 @@ export default function MeterPage() {
 
       {/* Abnormal Alerts */}
       {abnormalReadings.length > 0 && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6">
+        <div role="alert" className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6">
           <h3 className="text-sm font-semibold text-red-800 flex items-center gap-2 mb-2">
             <AlertTriangle className="h-4 w-4" /> Abnormal Readings Detected
           </h3>
@@ -307,6 +331,8 @@ export default function MeterPage() {
           <button
             key={t.id}
             onClick={() => setView(t.id)}
+            role="tab"
+            aria-selected={view === t.id}
             className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
               view === t.id ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
@@ -328,6 +354,8 @@ export default function MeterPage() {
                   <button
                     key={p}
                     onClick={() => setReadingPeriod(p)}
+                    role="radio"
+                    aria-checked={readingPeriod === p}
                     className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
                       readingPeriod === p ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'
                     }`}
@@ -348,7 +376,7 @@ export default function MeterPage() {
               <div className="h-48 flex items-end gap-1">
                 {consumptionData.slice(-30).map((d, i) => (
                   <div key={i} className="flex-1 flex flex-col items-center gap-1 group relative">
-                    <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
+                    <div role="tooltip" className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
                       {d.date}: {d.kwh.toFixed(1)} kWh
                     </div>
                     <div

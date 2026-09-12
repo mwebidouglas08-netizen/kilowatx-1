@@ -177,6 +177,7 @@ function LogsTab({ events, loading }: { events: SystemEvent[]; loading: boolean 
             placeholder="Search logs..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search logs"
             className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
@@ -185,6 +186,8 @@ function LogsTab({ events, loading }: { events: SystemEvent[]; loading: boolean 
             <button
               key={sev}
               onClick={() => setFilterSeverity(sev)}
+              aria-label={`Filter by ${sev} severity`}
+              aria-pressed={filterSeverity === sev}
               className={`px-3 py-1.5 text-xs rounded-full border transition-colors ${
                 filterSeverity === sev
                   ? 'bg-slate-900 text-white border-slate-900'
@@ -216,6 +219,8 @@ function LogsTab({ events, loading }: { events: SystemEvent[]; loading: boolean 
                 <button
                   onClick={() => setExpandedLog(isExpanded ? null : event.id)}
                   className="w-full flex items-center gap-3 p-3 text-left hover:bg-black/5 transition-colors"
+                  aria-expanded={isExpanded}
+                  aria-label={`${event.title} - ${event.severity} severity`}
                 >
                   <SevIcon className={`h-4 w-4 flex-shrink-0 ${cfg.color}`} />
                   <div className="flex-1 min-w-0">
@@ -326,12 +331,14 @@ export default function AdminMonitorPage() {
                 onClick={handleRefresh}
                 disabled={refreshing}
                 className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                aria-label="Refresh dashboard"
               >
                 <RefreshCw className={`h-4 w-4 text-gray-500 ${refreshing ? 'animate-spin' : ''}`} />
               </button>
               <button
                 onClick={() => { logout(); router.push('/admin/login'); }}
                 className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                aria-label="Log out of admin monitor"
               >
                 <XCircle className="h-4 w-4 text-gray-500" />
               </button>
@@ -348,6 +355,9 @@ export default function AdminMonitorPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                aria-label={tab.label}
                 className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg whitespace-nowrap transition-colors ${
                   activeTab === tab.id
                     ? 'bg-slate-900 text-white'
@@ -625,6 +635,7 @@ function DataTab({
           placeholder={`Search ${title.toLowerCase()}...`}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
+          aria-label={`Search ${title.toLowerCase()}`}
           className="w-full sm:w-96 pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
       </div>

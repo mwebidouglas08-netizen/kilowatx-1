@@ -14,7 +14,7 @@ function NotificationBell({ notifications, onMarkRead }: { notifications: Notifi
 
   return (
     <div className="relative">
-      <button type="button" onClick={() => setShowPanel(!showPanel)} className="relative p-2 text-gray-500 hover:text-gray-700 transition">
+      <button type="button" onClick={() => setShowPanel(!showPanel)} className="relative p-2 text-gray-500 hover:text-gray-700 transition" aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}>
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
           <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">{unreadCount}</span>
@@ -24,7 +24,7 @@ function NotificationBell({ notifications, onMarkRead }: { notifications: Notifi
         <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 z-50 max-h-96 overflow-y-auto">
           <div className="p-3 border-b border-gray-100 flex justify-between items-center">
             <h3 className="font-bold text-gray-900 text-sm">Notifications</h3>
-            <button type="button" onClick={() => setShowPanel(false)} className="text-gray-400 hover:text-gray-600"><X className="h-4 w-4" /></button>
+            <button type="button" onClick={() => setShowPanel(false)} className="text-gray-400 hover:text-gray-600" aria-label="Close notifications"><X className="h-4 w-4" /></button>
           </div>
           {notifications.length === 0 ? (
             <div className="p-6 text-center text-gray-500 text-sm">No notifications yet</div>
@@ -150,7 +150,7 @@ export default function TechnicianPortal() {
           <div className="flex items-center gap-4 mt-2">
             <Link href="/care/technician/dashboard" className="text-xs text-blue-600 hover:underline">My Dashboard</Link>
             <Link href="/care" className="text-xs text-blue-600 hover:underline">Back to Customer View</Link>
-            <button onClick={handleLogout} className="text-xs text-red-600 hover:underline flex items-center gap-1">
+            <button onClick={handleLogout} className="text-xs text-red-600 hover:underline flex items-center gap-1" aria-label="Log out of technician account">
               <LogOut className="h-3 w-3" /> Log Out
             </button>
           </div>
@@ -211,6 +211,7 @@ export default function TechnicianPortal() {
                     type="button"
                     onClick={() => { setQuoteModal(req); setQuoteAmount(req.estimated_min); }}
                     className="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition flex items-center gap-1"
+                    aria-label={`Submit quote for ${req.issue_type}`}
                   >
                     Submit Quote <ArrowRight className="h-3 w-3" />
                   </button>
@@ -238,12 +239,12 @@ export default function TechnicianPortal() {
                 </div>
                 <div className="flex gap-2">
                   {req.status === 'accepted' && (
-                    <button type="button" onClick={() => setPhotoModal({ req, type: 'before' })} className="bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-orange-600 transition flex items-center gap-1">
+                    <button type="button" onClick={() => setPhotoModal({ req, type: 'before' })} className="bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-orange-600 transition flex items-center gap-1" aria-label={`Start job for ${req.issue_type}`}>
                       <Camera className="h-4 w-4" /> Start Job
                     </button>
                   )}
                   {req.status === 'in_progress' && (
-                    <button type="button" onClick={() => setPhotoModal({ req, type: 'after' })} className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition flex items-center gap-1">
+                    <button type="button" onClick={() => setPhotoModal({ req, type: 'after' })} className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition flex items-center gap-1" aria-label={`Mark job complete for ${req.issue_type}`}>
                       <CheckCircle className="h-4 w-4" /> Mark Complete
                     </button>
                   )}
@@ -273,7 +274,7 @@ export default function TechnicianPortal() {
               <input type="number" value={quoteAmount} onChange={(e) => setQuoteAmount(Number(e.target.value))} className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border" />
               <p className="text-xs text-gray-500 mt-1">You&apos;ll receive 85% after 15% platform fee.</p>
             </div>
-            <button type="button" onClick={handleSubmitQuote} className="w-full bg-slate-900 text-white py-3 rounded-xl font-medium hover:bg-slate-800 transition">Send Quote to Customer</button>
+            <button type="button" onClick={handleSubmitQuote} className="w-full bg-slate-900 text-white py-3 rounded-xl font-medium hover:bg-slate-800 transition" aria-label="Send quote to customer">Send Quote to Customer</button>
           </div>
         </Modal>
       )}
@@ -281,7 +282,7 @@ export default function TechnicianPortal() {
       {photoModal && (
         <Modal isOpen={!!photoModal} onClose={() => setPhotoModal(null)} title={photoModal.type === 'before' ? 'Upload Before Photo' : 'Upload After Photo'}>
           <div className="space-y-4">
-            <div className="aspect-video bg-gray-100 rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 transition" onClick={handlePhotoUpload}>
+            <div className="aspect-video bg-gray-100 rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 transition" onClick={handlePhotoUpload} role="button" tabIndex={0} aria-label="Click to upload photo">
               <Upload className="h-10 w-10 text-gray-400 mb-2" />
               <p className="text-sm text-gray-600 font-medium">Click to upload photo</p>
             </div>

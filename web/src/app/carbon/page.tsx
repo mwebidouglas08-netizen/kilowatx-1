@@ -6,6 +6,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import { carbonVaultStore, useCarbonVaultStore, KWH_TO_CO2_FACTOR, CarbonPool, VerificationStage } from '@/lib/carbonVaultStore';
 import Link from 'next/link';
+import { FadeInText } from '@/components/TextAnimation';
 
 const STAGE_CONFIG: Record<VerificationStage, { label: string; icon: any; color: string }> = {
   collecting: { label: 'Data Collection', icon: Zap, color: 'bg-blue-500' },
@@ -89,11 +90,7 @@ export default function CarbonVaultPage() {
   const store = useCarbonVaultStore();
   const [stats, setStats] = useState(carbonVaultStore.getTotalStats());
 
-  useEffect(() => {
-    carbonVaultStore.init();
-    const unsub = carbonVaultStore.subscribe(() => setStats(carbonVaultStore.getTotalStats()));
-    return unsub;
-  }, []);
+
 
   const [activeTab, setActiveTab] = useState<'overview' | 'pools' | 'marketplace' | 'credits' | 'retirements' | 'audit' | 'revenue'>('overview');
   const [addModal, setAddModal] = useState(false);
@@ -190,9 +187,9 @@ export default function CarbonVaultPage() {
           <div className="inline-flex items-center gap-2 glass-dark px-4 py-1.5 rounded-full text-xs font-medium text-white mb-4 w-fit">
             <Leaf className="h-3 w-3 text-emerald-400" /> Verified by Verra & Gold Standard Methodologies
           </div>
-          <h1 className="text-5xl sm:text-7xl font-extrabold text-white mb-4 leading-[1.05]">
+          <FadeInText as="h1" className="text-5xl sm:text-7xl font-extrabold text-white mb-4 leading-[1.05]">
             The <span className="gradient-text">Carbon Vault</span>
-          </h1>
+          </FadeInText>
           <p className="text-slate-200 text-lg max-w-2xl leading-relaxed">
             Aggregating micro-contributions into tradeable carbon credits. Turning clean energy into climate finance for Africa.
           </p>
@@ -246,7 +243,7 @@ export default function CarbonVaultPage() {
         </div>
 
         {/* Tabs */}
-        <div className="glass rounded-2xl p-2 shadow-xl mb-8 inline-flex gap-1 flex-wrap">
+        <div className="glass rounded-2xl p-2 shadow-xl mb-8 inline-flex gap-1 flex-wrap" role="tablist">
           {[
             { id: 'overview', label: 'Overview' },
             { id: 'pools', label: `Pools (${store.pools.length})` },
@@ -259,6 +256,8 @@ export default function CarbonVaultPage() {
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={`px-4 py-3 rounded-xl font-medium text-sm transition whitespace-nowrap ${activeTab === tab.id ? 'bg-white text-emerald-600 shadow-md' : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'}`}
             >
@@ -269,7 +268,7 @@ export default function CarbonVaultPage() {
 
         {/* OVERVIEW TAB */}
         {activeTab === 'overview' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-16">
+          <div role="tabpanel" className="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-16">
             {/* Verification Pipeline */}
             <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
               <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
@@ -355,7 +354,7 @@ export default function CarbonVaultPage() {
 
         {/* POOLS TAB */}
         {activeTab === 'pools' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-16">
+          <div role="tabpanel" className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-16">
             {store.pools.map((pool, idx) => {
               const poolImages = [
                 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800',
@@ -424,7 +423,7 @@ export default function CarbonVaultPage() {
 
         {/* MARKETPLACE TAB */}
         {activeTab === 'marketplace' && (
-          <div className="pb-16">
+          <div role="tabpanel" className="pb-16">
             <div className="relative rounded-2xl overflow-hidden mb-6">
               <img
                 src="https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=800"
@@ -481,7 +480,7 @@ export default function CarbonVaultPage() {
 
         {/* CREDITS TAB */}
         {activeTab === 'credits' && (
-          <div className="pb-16">
+          <div role="tabpanel" className="pb-16">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
               <div className="flex flex-wrap justify-between items-center gap-4">
                 <div>
@@ -556,7 +555,7 @@ export default function CarbonVaultPage() {
 
         {/* RETIREMENTS TAB */}
         {activeTab === 'retirements' && (
-          <div className="pb-16">
+          <div role="tabpanel" className="pb-16">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 <Leaf className="h-5 w-5 text-emerald-600" /> Retirement Tracker
@@ -619,7 +618,7 @@ export default function CarbonVaultPage() {
 
         {/* AUDIT TRAIL TAB */}
         {activeTab === 'audit' && (
-          <div className="pb-16">
+          <div role="tabpanel" className="pb-16">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 <History className="h-5 w-5 text-purple-600" /> Carbon Transaction Audit Trail
@@ -664,7 +663,7 @@ export default function CarbonVaultPage() {
 
         {/* REVENUE DISTRIBUTION TAB */}
         {activeTab === 'revenue' && (
-          <div className="pb-16">
+          <div role="tabpanel" className="pb-16">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 <DollarSign className="h-5 w-5 text-blue-600" /> Revenue Distribution Tracking

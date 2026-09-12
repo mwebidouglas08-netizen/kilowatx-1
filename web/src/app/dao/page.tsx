@@ -6,6 +6,7 @@ import { Toast } from "@/components/ui/Toast";
 import { DAO_CONTRACT_ADDRESS, daoAbi } from "@/lib/contracts";
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { useState, useEffect, useMemo } from 'react';
+import { FadeInText } from '@/components/TextAnimation';
 
 type ProposalType = 'treasury' | 'infrastructure' | 'policy' | 'partnership' | 'technical';
 
@@ -174,7 +175,7 @@ export default function DAOPage() {
         <img src="https://images.pexels.com/photos/15751120/pexels-photo-15751120.jpeg?auto=compress&cs=tinysrgb&w=800" alt="DAO" className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent"></div>
         <div className="absolute bottom-6 left-6 text-white animate-fade-in-up">
-          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><Vote className="text-purple-400" /> Community Energy DAO</h1>
+          <FadeInText as="h1" className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><Vote className="text-purple-400" /> Community Energy DAO</FadeInText>
           <p className="text-slate-300 mt-2 text-sm sm:text-base max-w-xl">Pool resources, collectively own solar infrastructure, and govern its usage through decentralized voting.</p>
         </div>
       </div>
@@ -205,7 +206,7 @@ export default function DAOPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
+        <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto" role="tablist">
           {[
             { id: 'proposals', label: 'Proposals' },
             { id: 'members', label: 'Members' },
@@ -216,6 +217,8 @@ export default function DAOPage() {
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={`pb-3 px-4 font-medium text-sm whitespace-nowrap transition ${activeTab === tab.id ? 'text-purple-600 border-b-2 border-purple-600' : 'text-gray-500 hover:text-gray-700'}`}
             >
@@ -226,7 +229,7 @@ export default function DAOPage() {
 
         {/* PROPOSALS TAB */}
         {activeTab === 'proposals' && (
-          <div>
+          <div role="tabpanel">
             <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
               <div className="flex gap-1 flex-wrap">
                 {['all', 'active', 'passed', 'rejected'].map((f) => (
@@ -310,7 +313,7 @@ export default function DAOPage() {
 
         {/* MEMBERS TAB */}
         {activeTab === 'members' && (
-          <div className="space-y-4">
+          <div role="tabpanel" className="space-y-4">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
               <table className="w-full">
                 <thead className="bg-gray-50 border-b border-gray-100">
@@ -354,7 +357,7 @@ export default function DAOPage() {
 
         {/* TREASURY TAB */}
         {activeTab === 'treasury' && (
-          <div className="space-y-4">
+          <div role="tabpanel" className="space-y-4">
             <div className="bg-gradient-to-br from-green-600 to-emerald-600 rounded-2xl p-6 text-white mb-6">
               <p className="text-sm opacity-80">Total Treasury Balance</p>
               <p className="text-4xl font-extrabold mt-1">${treasuryBalance.toLocaleString()}</p>
@@ -389,7 +392,7 @@ export default function DAOPage() {
 
         {/* GOVERNANCE TAB */}
         {activeTab === 'governance' && (
-          <div className="space-y-4">
+          <div role="tabpanel" className="space-y-4">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 <Shield className="h-5 w-5 text-purple-600" /> Governance Records
@@ -425,7 +428,7 @@ export default function DAOPage() {
 
         {/* VOTING HISTORY TAB */}
         {activeTab === 'voting-history' && (
-          <div className="space-y-4">
+          <div role="tabpanel" className="space-y-4">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 <History className="h-5 w-5 text-indigo-600" /> Your Voting History

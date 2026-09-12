@@ -1,7 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
-import { Wrench, Camera, CheckCircle, Clock, AlertTriangle, DollarSign, User, ArrowRight } from 'lucide-react';
+import { Wrench, Camera, CheckCircle, Clock, AlertTriangle, DollarSign, User, ArrowRight, Info } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import { careStore, useCareStore, ServiceRequest } from '@/lib/careStore';
@@ -25,14 +25,17 @@ function getStatusBadge(status: ServiceRequest['status']) {
     approved: { label: 'Paid & Completed', color: 'bg-green-100 text-green-800', icon: CheckCircle },
     disputed: { label: 'Disputed', color: 'bg-red-100 text-red-800', icon: AlertTriangle },
   };
-  return map[status];
+  return map[status] || { label: status, color: 'bg-gray-100 text-gray-700', icon: Info };
 }
 
 export default function CarePage() {
   const store = useCareStore();
-  
-  // FIX: Get currentUserId directly from the careStore state, not the hook return
-  const currentUserId = careStore.getState().currentUserId;
+
+  const [currentUserId, setCurrentUserId] = useState<string>('user_1');
+
+  useEffect(() => {
+    setCurrentUserId(careStore.getState().currentUserId);
+  }, []);
 
   const [activeTab, setActiveTab] = useState<'request' | 'tracking' | 'history'>('tracking');
   const [selectedIssue, setSelectedIssue] = useState<any>(null);
@@ -40,7 +43,6 @@ export default function CarePage() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
-  // FIX: Use the locally defined currentUserId variable
   const myRequests = store.requests.filter((r) => r.user_id === currentUserId);
   const activeJobs = myRequests.filter((r) => !['approved', 'disputed'].includes(r.status));
   const pastJobs = myRequests.filter((r) => ['approved', 'disputed'].includes(r.status));
@@ -98,6 +100,8 @@ export default function CarePage() {
           <button
             key={tab.id}
             type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             className={`pb-3 px-4 font-medium text-sm whitespace-nowrap transition ${
               activeTab === tab.id ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'
@@ -221,6 +225,8 @@ export default function CarePage() {
               <button
                 key={issue.id}
                 type="button"
+                role="radio"
+                aria-pressed={selectedIssue?.id === issue.id}
                 onClick={() => setSelectedIssue(issue)}
                 className={`p-4 rounded-xl border text-left transition-all ${
                   selectedIssue?.id === issue.id
@@ -241,6 +247,7 @@ export default function CarePage() {
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                aria-label="Describe the issue (optional)"
                 className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border mb-4"
                 rows={3}
                 placeholder="e.g., The inverter started beeping 3 times and the red light is on..."

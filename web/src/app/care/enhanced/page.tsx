@@ -1,14 +1,13 @@
 'use client';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
-  Wrench, MapPin, Clock, DollarSign, CheckCircle, XCircle, Star, ArrowRight,
-  ArrowLeft, Shield, AlertTriangle, Send, FileText, MessageSquare, TrendingUp,
-  ChevronDown, ChevronUp, User, Phone, Zap, RefreshCw, Filter, Eye, ThumbsUp,
-  ThumbsDown, Lock, CreditCard, Banknote
+  Wrench, MapPin, Clock, CheckCircle, XCircle, Star, ArrowRight,
+  Shield, AlertTriangle, Send, FileText,
+  ChevronDown, ChevronUp, User, RefreshCw, Lock
 } from 'lucide-react';
-import { serviceRequestStore, useServiceRequest, useServiceRequests, type ServiceRequestV2, type Quotation, type Priority } from '@/lib/serviceRequestStore';
-import { aiAnalysisStore, useAIAnalysis, type AIRecommendation } from '@/lib/aiAnalysisStore';
-import { escrowStore, useEscrowStore } from '@/lib/escrowStore';
+import { serviceRequestStore, useServiceRequest, type ServiceRequestV2, type Quotation, type Priority } from '@/lib/serviceRequestStore';
+import { useAIAnalysis } from '@/lib/aiAnalysisStore';
+import { escrowStore } from '@/lib/escrowStore';
 import { Toast } from '@/components/ui/Toast';
 import { Modal } from '@/components/ui/Modal';
 
@@ -102,7 +101,7 @@ function QuotationCard({
 
       {quot.breakdown?.length > 0 && (
         <div className="mb-3">
-          <button onClick={() => setExpanded(!expanded)} className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700">
+          <button onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700">
             {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
             Breakdown ({quot.breakdown.length} items)
           </button>
@@ -163,6 +162,7 @@ export default function EnhancedCarePage() {
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<Priority>('medium');
   const [address, setAddress] = useState('');
+  const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   // AI Analysis
@@ -173,9 +173,13 @@ export default function EnhancedCarePage() {
     serviceRequestStore.getAllRequests().then((r) => {
       setAllRequests(r);
       setLoadingAll(false);
+    }).catch((err) => {
+      console.error('Failed to load requests:', err);
+      setLoadingAll(false);
+      setToast({ isVisible: true, message: 'Failed to load service requests', type: 'error' });
     });
     const unsub = serviceRequestStore.subscribe(() => {
-      serviceRequestStore.getAllRequests().then(setAllRequests);
+      serviceRequestStore.getAllRequests().then(setAllRequests).catch(console.error);
     });
     return unsub;
   }, []);
@@ -189,18 +193,23 @@ export default function EnhancedCarePage() {
         -1.2921, 36.8219, address.trim(),
         selectedIssue.label, description || selectedIssue.label, priority
       );
+      // Store notes in the request if provided
+      if (notes.trim()) {
+        await serviceRequestStore.updateRequest(req.id, { notes: notes.trim() } as any);
+      }
       setActiveRequestId(req.id);
       setFlowStep('waiting');
       setToast({ isVisible: true, message: 'Service request created! Waiting for quotations.', type: 'success' });
       setSelectedIssue(null);
       setDescription('');
       setAddress('');
+      setNotes('');
     } catch (err: any) {
       setToast({ isVisible: true, message: err.message || 'Failed to create request', type: 'error' });
     } finally {
       setSubmitting(false);
     }
-  }, [selectedIssue, description, priority, address]);
+  }, [selectedIssue, description, priority, address, notes]);
 
   const handleAcceptQuotation = useCallback(async (quot: Quotation) => {
     try {
@@ -234,12 +243,21 @@ export default function EnhancedCarePage() {
     if (!request) return;
     try {
       await serviceRequestStore.approveJob(request.id, 'current_user');
+      // Store rating and review in the request
+      if (rating > 0 || review.trim()) {
+        await serviceRequestStore.updateRequest(request.id, {
+          rating,
+          review: review.trim()
+        } as any);
+      }
       setRatingModal(false);
+      setRating(5);
+      setReview('');
       setToast({ isVisible: true, message: 'Job approved! Payment released to technician.', type: 'success' });
     } catch (err: any) {
       setToast({ isVisible: true, message: err.message || 'Failed', type: 'error' });
     }
-  }, [request]);
+  }, [request, rating, review]);
 
   const handleViewRequest = useCallback((req: ServiceRequestV2) => {
     setActiveRequestId(req.id);
@@ -260,13 +278,15 @@ export default function EnhancedCarePage() {
       </div>
 
       {/* Flow Navigation */}
-      <div className="flex gap-1 overflow-x-auto pb-2 mb-6 border-b border-gray-200 -mx-4 px-4 sm:mx-0 sm:px-0">
+      <div role="tablist" className="flex gap-1 overflow-x-auto pb-2 mb-6 border-b border-gray-200 -mx-4 px-4 sm:mx-0 sm:px-0">
         {([
           { id: 'history' as FlowStep, label: 'My Requests' },
           { id: 'create' as FlowStep, label: '+ New Request' },
         ]).map((t) => (
           <button
             key={t.id}
+            role="tab"
+            aria-selected={flowStep === t.id}
             onClick={() => { setFlowStep(t.id); if (t.id === 'history') setActiveRequestId(null); }}
             className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
               flowStep === t.id ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500 hover:text-gray-700'
@@ -278,22 +298,22 @@ export default function EnhancedCarePage() {
         {activeRequestId && (
           <>
             {request?.status === 'open' && (
-              <button onClick={() => setFlowStep('waiting')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'waiting' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
+              <button role="tab" aria-selected={flowStep === 'waiting'} onClick={() => setFlowStep('waiting')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'waiting' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
                 Waiting
               </button>
             )}
             {(request?.status === 'quoted' || request?.status === 'open') && quotations.some((q) => q.status === 'pending') && (
-              <button onClick={() => setFlowStep('quotations')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'quotations' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
+              <button role="tab" aria-selected={flowStep === 'quotations'} onClick={() => setFlowStep('quotations')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'quotations' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
                 Quotations ({quotations.filter((q) => q.status === 'pending').length})
               </button>
             )}
             {['accepted', 'in_progress'].includes(request?.status || '') && (
-              <button onClick={() => setFlowStep('tracking')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'tracking' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
+              <button role="tab" aria-selected={flowStep === 'tracking'} onClick={() => setFlowStep('tracking')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'tracking' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
                 Tracking
               </button>
             )}
             {request?.status === 'completed' && (
-              <button onClick={() => setFlowStep('review')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'review' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
+              <button role="tab" aria-selected={flowStep === 'review'} onClick={() => setFlowStep('review')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'review' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
                 Review
               </button>
             )}
@@ -313,6 +333,7 @@ export default function EnhancedCarePage() {
                 <button
                   key={issue.id}
                   onClick={() => setSelectedIssue(issue)}
+                  aria-pressed={selectedIssue?.id === issue.id}
                   className={`p-3 rounded-lg border-2 text-left transition-all ${
                     selectedIssue?.id === issue.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
                   }`}
@@ -327,8 +348,9 @@ export default function EnhancedCarePage() {
 
           <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
             <div>
-              <label className="text-sm font-medium text-gray-700 mb-1 block">Location Address *</label>
+              <label htmlFor="address" className="text-sm font-medium text-gray-700 mb-1 block">Location Address *</label>
               <input
+                id="address"
                 type="text"
                 placeholder="e.g. Kilimani, Nairobi"
                 value={address}
@@ -337,12 +359,24 @@ export default function EnhancedCarePage() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium text-gray-700 mb-1 block">Description</label>
+              <label htmlFor="description" className="text-sm font-medium text-gray-700 mb-1 block">Description</label>
               <textarea
+                id="description"
                 placeholder="Describe the issue..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={3}
+                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              />
+            </div>
+            <div>
+              <label htmlFor="notes" className="text-sm font-medium text-gray-700 mb-1 block">Additional Notes</label>
+              <textarea
+                id="notes"
+                placeholder="Any additional information or special instructions..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={2}
                 className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
               />
             </div>
@@ -353,6 +387,7 @@ export default function EnhancedCarePage() {
                   <button
                     key={p.value}
                     onClick={() => setPriority(p.value)}
+                    aria-pressed={priority === p.value}
                     className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                       priority === p.value ? p.color + ' ring-2 ring-offset-1 ring-gray-300' : 'border-gray-200 text-gray-500 hover:bg-gray-50'
                     }`}
@@ -376,7 +411,15 @@ export default function EnhancedCarePage() {
       )}
 
       {/* Waiting for Quotations */}
-      {flowStep === 'waiting' && request && (
+      {flowStep === 'waiting' && activeRequestId && requestLoading && (
+        <div className="text-center py-12">
+          <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-gray-100 mb-4">
+            <RefreshCw className="h-8 w-8 text-gray-400 animate-spin" />
+          </div>
+          <h2 className="text-xl font-bold text-gray-900">Loading request...</h2>
+        </div>
+      )}
+      {flowStep === 'waiting' && request && !requestLoading && (
         <div className="text-center py-12">
           <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-yellow-50 mb-4">
             <Clock className="h-8 w-8 text-yellow-600 animate-pulse" />
@@ -397,11 +440,37 @@ export default function EnhancedCarePage() {
               View Quotations
             </button>
           )}
+          {(request.status === 'open') && (
+            <button
+              onClick={async () => {
+                if (confirm('Are you sure you want to cancel this request?')) {
+                  try {
+                    await serviceRequestStore.updateRequest(request.id, { status: 'cancelled' });
+                    setToast({ isVisible: true, message: 'Request cancelled.', type: 'info' });
+                    setFlowStep('history');
+                  } catch (err: any) {
+                    setToast({ isVisible: true, message: err.message || 'Failed to cancel', type: 'error' });
+                  }
+                }
+              }}
+              className="mt-2 block mx-auto px-6 py-2 border border-red-300 text-red-600 text-sm font-medium rounded-lg hover:bg-red-50 transition-colors"
+            >
+              Cancel Request
+            </button>
+          )}
         </div>
       )}
 
       {/* Quotations with AI Analysis */}
-      {flowStep === 'quotations' && request && (
+      {flowStep === 'quotations' && activeRequestId && requestLoading && (
+        <div className="text-center py-12">
+          <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-gray-100 mb-4">
+            <RefreshCw className="h-8 w-8 text-gray-400 animate-spin" />
+          </div>
+          <h2 className="text-xl font-bold text-gray-900">Loading quotations...</h2>
+        </div>
+      )}
+      {flowStep === 'quotations' && request && !requestLoading && (
         <div className="space-y-4">
           <h2 className="text-lg font-bold text-gray-900">Quotations</h2>
 
@@ -448,7 +517,15 @@ export default function EnhancedCarePage() {
       )}
 
       {/* Job Tracking */}
-      {flowStep === 'tracking' && request && (
+      {flowStep === 'tracking' && activeRequestId && requestLoading && (
+        <div className="text-center py-12">
+          <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-gray-100 mb-4">
+            <RefreshCw className="h-8 w-8 text-gray-400 animate-spin" />
+          </div>
+          <h2 className="text-xl font-bold text-gray-900">Loading job details...</h2>
+        </div>
+      )}
+      {flowStep === 'tracking' && request && !requestLoading && (
         <div className="space-y-4">
           <h2 className="text-lg font-bold text-gray-900">Track Job</h2>
 
@@ -469,7 +546,7 @@ export default function EnhancedCarePage() {
                 const isActive = i === currentStep;
                 const isDone = i < currentStep;
                 return (
-                  <div key={step} className="flex flex-col items-center flex-1">
+                  <div key={step} className="relative flex flex-col items-center flex-1">
                     <div className={`w-3 h-3 rounded-full ${
                       isDone ? 'bg-green-500' : isActive ? 'bg-blue-500 ring-4 ring-blue-100' : 'bg-gray-200'
                     }`} />
@@ -477,7 +554,7 @@ export default function EnhancedCarePage() {
                       {step}
                     </span>
                     {i < PROGRESS_STEPS.length - 1 && (
-                      <div className={`absolute h-0.5 w-full ${i < currentStep ? 'bg-green-500' : 'bg-gray-200'}`} />
+                      <div className={`absolute top-1.5 left-1/2 h-0.5 w-full ${i < currentStep ? 'bg-green-500' : 'bg-gray-200'}`} />
                     )}
                   </div>
                 );
@@ -514,7 +591,15 @@ export default function EnhancedCarePage() {
       )}
 
       {/* Review */}
-      {flowStep === 'review' && request && (
+      {flowStep === 'review' && activeRequestId && requestLoading && (
+        <div className="text-center py-12">
+          <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-gray-100 mb-4">
+            <RefreshCw className="h-8 w-8 text-gray-400 animate-spin" />
+          </div>
+          <h2 className="text-xl font-bold text-gray-900">Loading review...</h2>
+        </div>
+      )}
+      {flowStep === 'review' && request && !requestLoading && (
         <div className="space-y-4">
           <h2 className="text-lg font-bold text-gray-900">Job Complete</h2>
           <div className="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
@@ -629,7 +714,7 @@ export default function EnhancedCarePage() {
           <h3 className="text-lg font-bold text-gray-900 mb-4">Rate Service</h3>
           <div className="flex justify-center gap-2 mb-4">
             {[1, 2, 3, 4, 5].map((s) => (
-              <button key={s} onClick={() => setRating(s)}>
+              <button key={s} onClick={() => setRating(s)} aria-label={`Rate ${s} star${s !== 1 ? 's' : ''}`}>
                 <Star className={`h-8 w-8 ${s <= rating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}`} />
               </button>
             ))}

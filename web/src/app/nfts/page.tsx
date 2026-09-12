@@ -7,6 +7,7 @@ import { NFT_CONTRACT_ADDRESS, nftAbi } from "@/lib/contracts";
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { parseEther } from 'viem';
 import { useState, useEffect, useMemo } from 'react';
+import { FadeInText } from '@/components/TextAnimation';
 
 interface SolarFarm {
   id: number;
@@ -179,7 +180,7 @@ export default function NFTsPage() {
   return (
     <div className="p-4 sm:p-8 max-w-7xl mx-auto">
       <header className="mb-6 sm:mb-8 animate-fade-in-up">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-2"><Coins className="text-yellow-500" /> Fractional Solar Ownership</h1>
+        <FadeInText as="h1" className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-2"><Coins className="text-yellow-500" /> Fractional Solar Ownership</FadeInText>
         <p className="text-gray-500 mt-2 text-sm sm:text-base">Tokenized solar infrastructure via Energy NFTs. Own a share and earn passive income.</p>
       </header>
 
@@ -208,7 +209,7 @@ export default function NFTsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
+      <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto" role="tablist">
         {[
           { id: 'marketplace', label: 'Marketplace' },
           { id: 'ownership', label: 'My Ownership' },
@@ -219,6 +220,8 @@ export default function NFTsPage() {
           <button
             key={tab.id}
             type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             className={`pb-3 px-4 font-medium text-sm whitespace-nowrap transition ${activeTab === tab.id ? 'text-yellow-600 border-b-2 border-yellow-500' : 'text-gray-500 hover:text-gray-700'}`}
           >
@@ -229,7 +232,7 @@ export default function NFTsPage() {
 
       {/* MARKETPLACE TAB */}
       {activeTab === 'marketplace' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+        <div role="tabpanel" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
           {SOLAR_FARMS.map((farm) => (
             <div key={farm.id} className="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-2xl hover:shadow-yellow-500/10 transition-all duration-500 hover:-translate-y-2">
               <div className="h-48 relative overflow-hidden">
@@ -273,7 +276,7 @@ export default function NFTsPage() {
 
       {/* OWNERSHIP TAB */}
       {activeTab === 'ownership' && (
-        <div className="space-y-4">
+        <div role="tabpanel" className="space-y-4">
           {MOCK_OWNERSHIP.length === 0 ? (
             <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
               <Wallet className="h-16 w-16 text-gray-300 mx-auto mb-4" />
@@ -353,7 +356,7 @@ export default function NFTsPage() {
 
       {/* REVENUE TAB */}
       {activeTab === 'revenue' && (
-        <div className="space-y-4">
+        <div role="tabpanel" className="space-y-4">
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
             <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <DollarSign className="h-5 w-5 text-green-600" /> Revenue Distribution
@@ -394,7 +397,7 @@ export default function NFTsPage() {
 
       {/* ENERGY RECORDS TAB */}
       {activeTab === 'energy' && (
-        <div className="space-y-4">
+        <div role="tabpanel" className="space-y-4">
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
             <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <Zap className="h-5 w-5 text-yellow-600" /> Energy Generation Records
@@ -431,7 +434,7 @@ export default function NFTsPage() {
 
       {/* TRANSFERS TAB */}
       {activeTab === 'transfers' && (
-        <div className="space-y-4">
+        <div role="tabpanel" className="space-y-4">
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
             <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <ArrowRightLeft className="h-5 w-5 text-indigo-600" /> Transfer History

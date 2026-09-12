@@ -6,6 +6,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import { bulkBuyStore, useBulkBuyStore, ProcurementPool } from '@/lib/bulkBuyStore';
 import Link from 'next/link';
+import { FadeInText } from '@/components/TextAnimation';
 
 interface ProductCatalogue {
   id: string;
@@ -167,9 +168,9 @@ export default function BulkBuyPage() {
     <div className="max-w-6xl mx-auto p-4 sm:p-8">
       <div className="mb-8 flex flex-wrap justify-between items-start gap-4">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-3">
+          <FadeInText as="h1" className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-3">
             <Package className="text-blue-600 h-8 w-8" /> KilowattX BulkBuy
-          </h1>
+          </FadeInText>
           <p className="text-gray-600 mt-2">Pool your purchasing power with other installers to unlock wholesale pricing and boost your margins.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/care" className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-full hover:bg-slate-800 transition">
@@ -195,7 +196,7 @@ export default function BulkBuyPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
+      <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto" role="tablist">
         {[
           { id: 'pools', label: 'Procurement Pools' },
           { id: 'my-pledges', label: `My Pledges (${myPledges.length})` },
@@ -207,6 +208,8 @@ export default function BulkBuyPage() {
           <button
             key={tab.id}
             type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             className={`pb-3 px-4 font-medium text-sm whitespace-nowrap transition ${activeTab === tab.id ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
           >
@@ -217,7 +220,7 @@ export default function BulkBuyPage() {
 
       {/* POOLS TAB */}
       {activeTab === 'pools' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div role="tabpanel" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {store.pools.map((pool) => {
             const badge = getStatusBadge(pool.status);
             const progress = Math.min((pool.currentPledged / pool.targetGoal) * 100, 100);
@@ -297,7 +300,7 @@ export default function BulkBuyPage() {
 
       {/* MY PLEDGES TAB */}
       {activeTab === 'my-pledges' && (
-        <div className="space-y-4">
+        <div role="tabpanel" className="space-y-4">
           {myPledges.length === 0 ? (
             <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
               <Package className="h-16 w-16 text-gray-300 mx-auto mb-4" />
@@ -363,7 +366,7 @@ export default function BulkBuyPage() {
 
       {/* CATALOGUE TAB */}
       {activeTab === 'catalogue' && (
-        <div>
+        <div role="tabpanel">
           {/* Search & Filter */}
           <div className="flex flex-wrap gap-3 mb-6">
             <div className="relative flex-1 min-w-[200px]">
@@ -431,7 +434,7 @@ export default function BulkBuyPage() {
 
       {/* SUPPLIERS TAB */}
       {activeTab === 'suppliers' && (
-        <div className="space-y-4">
+        <div role="tabpanel" className="space-y-4">
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
             <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <Users className="h-5 w-5 text-blue-600" /> Verified Suppliers
@@ -490,7 +493,7 @@ export default function BulkBuyPage() {
 
       {/* DELIVERIES TAB */}
       {activeTab === 'deliveries' && (
-        <div className="space-y-4">
+        <div role="tabpanel" className="space-y-4">
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
             <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <Truck className="h-5 w-5 text-indigo-600" /> Delivery Tracking
@@ -563,7 +566,7 @@ export default function BulkBuyPage() {
 
       {/* TRANSACTIONS TAB */}
       {activeTab === 'transactions' && (
-        <div className="space-y-4">
+        <div role="tabpanel" className="space-y-4">
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
             <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <History className="h-5 w-5 text-gray-600" /> Transaction History

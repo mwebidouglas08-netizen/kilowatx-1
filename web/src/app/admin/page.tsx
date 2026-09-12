@@ -40,7 +40,7 @@ export default function AdminDashboard() {
   const [contactMessage, setContactMessage] = useState('');
   const [viewApp, setViewApp] = useState<TechnicianApplication | null>(null);
   const [viewTech, setViewTech] = useState<Technician | null>(null);
-  const [solarModal, setSolarModal] = useState<SolarPartner | null>(null); // null = closed, object = edit, '__new__' = create
+  const [solarModal, setSolarModal] = useState<SolarPartner | '__new__' | null>(null); // null = closed, '__new__' = create, object = edit
   const [solarForm, setSolarForm] = useState<Partial<SolarPartner>>({});
   const [solarImagePreview, setSolarImagePreview] = useState<string>('');
   const [jobStatusFilter, setJobStatusFilter] = useState<string>('all');
@@ -139,7 +139,7 @@ export default function AdminDashboard() {
   // solar company handlers
   const openNewSolar = () => {
     setSolarForm({ name: '', segment: 'Residential/Commercial Installer', location: 'Nairobi, Kenya', website: 'https://', phone: '', email: '', notes: '', verified: true, rating: 4.8, projectsCompleted: 0, imageUrl: '' });
-    setSolarImagePreview(''); setSolarModal({} as any);
+    setSolarImagePreview(''); setSolarModal('__new__');
   };
   const openEditSolar = (p: SolarPartner) => { setSolarForm({ ...p }); setSolarImagePreview(p.imageUrl); setSolarModal(p); };
   const handleSolarImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -148,8 +148,8 @@ export default function AdminDashboard() {
   };
   const handleSaveSolar = () => {
     if (!solarForm.name?.trim()) { setToast({ isVisible: true, message: 'Company name required', type: 'error' }); return; }
-    if (solarModal && (solarModal as any).id) {
-      solarCompanyStore.update((solarModal as any).id, { ...solarForm, imageUrl: solarImagePreview || solarForm.imageUrl } as SolarPartner);
+    if (solarModal && solarModal !== '__new__') {
+      solarCompanyStore.update(solarModal.id, { ...solarForm, imageUrl: solarImagePreview || solarForm.imageUrl } as SolarPartner);
       setToast({ isVisible: true, message: 'Solar company updated', type: 'success' });
     } else {
       solarCompanyStore.add({ name: solarForm.name!, segment: solarForm.segment || 'Installer', location: solarForm.location || 'Kenya', website: solarForm.website || '', phone: solarForm.phone || '', email: solarForm.email || '', notes: solarForm.notes || '', verified: !!solarForm.verified, rating: solarForm.rating || 4.5, projectsCompleted: solarForm.projectsCompleted || 0, imageUrl: solarImagePreview || solarForm.imageUrl || 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800' } as SolarPartner);
@@ -189,7 +189,7 @@ export default function AdminDashboard() {
             <div className="hidden md:flex items-center gap-2 text-xs text-gray-500 bg-gray-50 px-3 py-1.5 rounded-full border">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" /> Live
             </div>
-            <button onClick={handleLogout} className="flex items-center gap-2 text-sm text-gray-600 hover:text-red-600 transition px-3 py-1.5 rounded-lg hover:bg-red-50">
+            <button onClick={handleLogout} className="flex items-center gap-2 text-sm text-gray-600 hover:text-red-600 transition px-3 py-1.5 rounded-lg hover:bg-red-50" aria-label="Log out of admin dashboard">
               <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
@@ -197,7 +197,7 @@ export default function AdminDashboard() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav className="flex gap-1 overflow-x-auto scrollbar-none py-2">
             {tabs.map((t) => (
-              <button key={t.id} onClick={() => { setTab(t.id); setSearch(''); }} className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${tab === t.id ? 'bg-slate-900 text-white shadow' : 'text-gray-600 hover:bg-gray-100'}`}>
+              <button key={t.id} onClick={() => { setTab(t.id); setSearch(''); }} role="tab" aria-selected={tab === t.id} aria-label={`${t.label}${t.count !== undefined ? ` (${t.count})` : ''}`} className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${tab === t.id ? 'bg-slate-900 text-white shadow' : 'text-gray-600 hover:bg-gray-100'}`}>
                 <t.icon className="h-4 w-4" /> {t.label} {t.count !== undefined && <span className={`ml-1 text-xs px-1.5 py-0.5 rounded-full font-bold ${tab === t.id ? 'bg-white text-slate-900' : 'bg-gray-200 text-gray-700'}`}>{t.count}</span>}
               </button>
             ))}
@@ -211,7 +211,7 @@ export default function AdminDashboard() {
           <div className="mb-6 flex flex-col sm:flex-row gap-3">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${tab}...`} className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 text-sm" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${tab}...`} aria-label={`Search ${tab}`} className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 text-sm" />
             </div>
             {tab === 'jobs' && (
               <select value={jobStatusFilter} onChange={(e) => setJobStatusFilter(e.target.value)} className="px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-sm">
@@ -256,7 +256,7 @@ export default function AdminDashboard() {
                     {pendingApps.slice(0, 3).map((a) => (
                       <div key={a.id} className="flex items-center justify-between p-3 rounded-xl border border-gray-100 hover:bg-gray-50">
                         <div className="flex items-center gap-3"><div className="w-9 h-9 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-700 font-bold text-sm">{a.name[0]}</div><div><p className="text-sm font-semibold">{a.name}</p><p className="text-xs text-gray-500">{a.specialty} • {a.email}</p></div></div>
-                        <div className="flex gap-2"><button onClick={() => handleApprove(a.id)} className="text-xs bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700">Approve</button><button onClick={() => setRejectModal(a.id)} className="text-xs bg-white border px-3 py-1.5 rounded-lg hover:bg-gray-50">Reject</button></div>
+                        <div className="flex gap-2">                    <button onClick={() => handleApprove(a.id)} className="text-xs bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700" aria-label={`Approve ${a.name}`}>Approve</button><button onClick={() => setRejectModal(a.id)} className="text-xs bg-white border px-3 py-1.5 rounded-lg hover:bg-gray-50" aria-label={`Reject ${a.name}`}>Reject</button></div>
                       </div>
                     ))}
                     <button onClick={() => setTab('applications')} className="text-xs text-blue-600 hover:underline">View all →</button>
@@ -570,7 +570,7 @@ export default function AdminDashboard() {
               <h3 className="font-bold flex items-center gap-2 mb-3"><Bell className="h-4 w-4" /> Broadcast Announcement</h3>
               <p className="text-xs text-gray-500 mb-2">Sends email via <code className="bg-gray-100 px-1 rounded">POST /api/v1/care/email/notify</code> (type=admin_contact) to up to 30 technicians/applicants.</p>
               <textarea value={broadcastMsg} onChange={(e) => setBroadcastMsg(e.target.value)} rows={3} placeholder="e.g., Scheduled maintenance on Sunday..." className="w-full rounded-xl border p-3 text-sm" />
-              <button onClick={handleBroadcast} className="mt-3 bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-slate-800 flex items-center gap-2"><Send className="h-4 w-4" /> Broadcast</button>
+              <button onClick={handleBroadcast} className="mt-3 bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-slate-800 flex items-center gap-2" aria-label="Send broadcast announcement"><Send className="h-4 w-4" /> Broadcast</button>
             </div>
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
@@ -644,7 +644,7 @@ export default function AdminDashboard() {
       )}
 
       {solarModal && (
-        <Modal isOpen={!!solarModal} onClose={() => setSolarModal(null)} title={(solarModal as any).id ? `Edit ${solarForm.name}` : 'Onboard New Solar Company'}>
+        <Modal isOpen={!!solarModal} onClose={() => setSolarModal(null)} title={solarModal && solarModal !== '__new__' ? `Edit ${solarForm.name}` : 'Onboard New Solar Company'}>
           <div className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label className="text-xs font-semibold">Company Name *</label><input value={solarForm.name || ''} onChange={(e) => setSolarForm({ ...solarForm, name: e.target.value })} className="w-full rounded-xl border p-2.5 text-sm" placeholder="SunPower Kenya" /></div>
@@ -664,7 +664,7 @@ export default function AdminDashboard() {
               <input value={solarForm.imageUrl || ''} onChange={(e) => { setSolarForm({ ...solarForm, imageUrl: e.target.value }); setSolarImagePreview(e.target.value); }} placeholder="Or paste image URL" className="w-full rounded-xl border p-2.5 text-sm mt-2" />
               {solarImagePreview && <img src={solarImagePreview} alt="preview" className="mt-2 w-full h-40 object-cover rounded-xl border" onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')} />}
             </div>
-            <button onClick={handleSaveSolar} className="w-full bg-yellow-500 text-slate-900 py-3 rounded-xl font-bold hover:bg-yellow-400 flex items-center justify-center gap-2"><Plus className="h-4 w-4" /> {(solarModal as any).id ? 'Save Changes' : 'Onboard Company'}</button>
+            <button onClick={handleSaveSolar} className="w-full bg-yellow-500 text-slate-900 py-3 rounded-xl font-bold hover:bg-yellow-400 flex items-center justify-center gap-2"><Plus className="h-4 w-4" /> {solarModal && solarModal !== '__new__' ? 'Save Changes' : 'Onboard Company'}</button>
           </div>
         </Modal>
       )}

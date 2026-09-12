@@ -32,7 +32,7 @@ export function Toast({ message, type, isVisible, onClose }: ToastProps) {
   };
 
   return (
-    <div className="fixed top-20 right-4 z-[110] animate-fade-in-up">
+    <div className="fixed top-20 right-4 z-[110] animate-fade-in-up" role="status" aria-live="polite">
       <div className={`flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg border ${bgColors[type]}`}>
         {icons[type]}
         <p className="text-sm font-medium">{message}</p>

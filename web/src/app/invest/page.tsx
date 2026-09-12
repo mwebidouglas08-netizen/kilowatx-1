@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { TrendingUp, Mail, Phone, MapPin, ArrowRight, CheckCircle2, Users, Zap, Leaf, Building2, Globe, Shield, Sun } from 'lucide-react';
+import { TrendingUp, Mail, Phone, MapPin, ArrowRight, CheckCircle2, Users, Zap, Leaf, Building2, Globe, Shield, Sun, XCircle } from 'lucide-react';
 
 const TIERS = [
   { name: 'Seed', min: '$10,000', equity: '0.5–1%', perks: ['Early access to platform data', 'Quarterly impact reports', 'Direct founder calls'], color: 'from-blue-600 to-indigo-600' },
@@ -13,6 +13,7 @@ export default function InvestPage() {
   const [form, setForm] = useState({ name: '', email: '', company: '', phone: '', tier: '', message: '' });
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,7 +26,7 @@ export default function InvestPage() {
       });
       setSubmitted(true);
     } catch {
-      setSubmitted(true);
+      setError(true);
     }
     setLoading(false);
   };
@@ -236,6 +237,15 @@ export default function InvestPage() {
               <button type="submit" disabled={loading} className="w-full bg-emerald-500 text-white py-4 rounded-xl font-bold hover:bg-emerald-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                 {loading ? 'Sending...' : 'Submit Inquiry'} <ArrowRight className="h-5 w-5" />
               </button>
+              {error && (
+                <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700 flex items-start gap-2">
+                  <XCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="font-medium">Something went wrong.</p>
+                    <p className="mt-1">Please try again or email us directly at <a href="mailto:invest@kilowattx.com" className="underline font-medium">invest@kilowattx.com</a></p>
+                  </div>
+                </div>
+              )}
               <p className="text-xs text-slate-400 text-center">We respect your privacy. No spam, ever.</p>
             </form>
           )}

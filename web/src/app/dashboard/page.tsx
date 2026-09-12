@@ -25,10 +25,11 @@ export default function DashboardPage() {
 
   const [simulatedBalance, setSimulatedBalance] = useState(0);
   const [liveUsageKw, setLiveUsageKw] = useState(0);
-  const [carbonSavedKg] = useState(0);
+  const [carbonSavedKg, setCarbonSavedKg] = useState(0);
   const [autoTopUpEnabled, setAutoTopUpEnabled] = useState(true);
   const [isLowBalance, setIsLowBalance] = useState(false);
   const [showTopUpModal, setShowTopUpModal] = useState(false);
+  const [topUpAmountKes, setTopUpAmountKes] = useState(300);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
   const [showEditModal, setShowEditModal] = useState(false);
   const [editForm, setEditForm] = useState({ name: '', email: '', phone: '', address: '', meter_number: '', household_size: 1 });
@@ -41,19 +42,34 @@ export default function DashboardPage() {
   useEffect(() => { if (isTxSuccess) { setShowTopUpModal(false); setToast({ isVisible: true, message: 'Smart Contract Top-Up Successful! Energy added on-chain.', type: 'success' }); if (!isConnected) setSimulatedBalance(prev => prev + 20); } }, [isTxSuccess, isConnected]);
   useEffect(() => { if (profile) setEditForm({ name: profile.name, email: profile.email, phone: profile.phone, address: profile.address, meter_number: profile.meter_number, household_size: profile.household_size }); }, [profile]);
 
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setLiveUsageKw(+(0.5 + Math.random() * 3).toFixed(2));
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCarbonSavedKg(prev => +((prev || 0) + (0.01 + Math.random() * 0.05)).toFixed(2));
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
   const handleTopUp = async (method: string) => {
+    const kwhAmount = Math.round(topUpAmountKes / 15);
     try {
       if (method === 'M-Pesa') {
-        const res = await fetch(`${API_BASE_URL}${API_V1}/mpesa/stk-push`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone_number: profile?.phone || '+254712345678', amount_kes: 300, account_reference: 'KilowattX Topup', transaction_desc: 'Energy Top-Up' }) });
+        const res = await fetch(`${API_BASE_URL}${API_V1}/mpesa/stk-push`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone_number: profile?.phone || '+254712345678', amount_kes: topUpAmountKes, account_reference: 'KilowattX Topup', transaction_desc: 'Energy Top-Up' }) });
         if (!res.ok) throw new Error('Backend unreachable');
         const data = await res.json();
         setToast({ isVisible: true, message: data.customer_message || 'M-Pesa STK Push sent! Enter PIN.', type: 'info' }); setShowTopUpModal(false);
       } else if (method === 'USSD') {
-        const res = await fetch(`${API_BASE_URL}${API_V1}/ussd/initiate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone_number: profile?.phone || '+254712345678', amount_kes: 300 }) });
+        const res = await fetch(`${API_BASE_URL}${API_V1}/ussd/initiate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone_number: profile?.phone || '+254712345678', amount_kes: topUpAmountKes }) });
         if (!res.ok) throw new Error('USSD service unreachable'); setToast({ isVisible: true, message: 'USSD session initiated on your phone.', type: 'info' }); setShowTopUpModal(false);
       } else if (method === 'USDC') {
         if (!METER_MANAGER_ADDRESS) throw new Error('Meter contract not configured');
-        writeContract({ address: METER_MANAGER_ADDRESS, abi: meterManagerAbi, functionName: 'topUpEnergy', args: ['METER-001', parseUnits('20', 18)] });
+        writeContract({ address: METER_MANAGER_ADDRESS, abi: meterManagerAbi, functionName: 'topUpEnergy', args: ['METER-001', parseUnits(String(kwhAmount), 18)] });
       }
     } catch (error: any) { setToast({ isVisible: true, message: error.message || 'Transaction failed.', type: 'error' }); }
   };
@@ -76,7 +92,7 @@ export default function DashboardPage() {
 
   const handleLogout = () => { householdStore.logout(); location.reload(); };
 
-  if (profileLoading) return <div className="min-h-screen bg-gray-50 flex items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" /></div>;
+  if (profileLoading) return <div role="status" aria-label="Loading" className="min-h-screen bg-gray-50 flex items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" /></div>;
 
   if (!profile) {
     return (
@@ -141,8 +157,8 @@ export default function DashboardPage() {
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-2"><Home className="h-6 w-6 text-blue-600" /> Welcome home, {profile.name}</h1>
           <p className="text-gray-500 text-sm">Your household • {profile.household_size} members • Meter {profile.meter_number}</p>
           <div className="flex gap-2 mt-2">
-            <button onClick={() => setShowEditModal(true)} className="text-xs bg-white border px-3 py-1.5 rounded-lg hover:bg-gray-50 flex items-center gap-1"><Edit3 className="h-3 w-3" /> Edit Profile</button>
-            <button onClick={handleLogout} className="text-xs bg-white border px-3 py-1.5 rounded-lg hover:bg-gray-50 flex items-center gap-1"><LogOut className="h-3 w-3" /> Switch Account</button>
+            <button onClick={() => setShowEditModal(true)} aria-label="Edit Profile" className="text-xs bg-white border px-3 py-1.5 rounded-lg hover:bg-gray-50 flex items-center gap-1"><Edit3 className="h-3 w-3" /> Edit Profile</button>
+            <button onClick={handleLogout} aria-label="Switch Account" className="text-xs bg-white border px-3 py-1.5 rounded-lg hover:bg-gray-50 flex items-center gap-1"><LogOut className="h-3 w-3" /> Switch Account</button>
           </div>
         </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -199,7 +215,7 @@ export default function DashboardPage() {
           </div>
           <div className="mt-4 flex items-center justify-between">
             <span className="text-xs text-gray-500">Auto Top-up at 5 kWh</span>
-            <button onClick={() => { setAutoTopUpEnabled(!autoTopUpEnabled); setToast({ isVisible: true, message: `Smart contract auto-payment ${!autoTopUpEnabled ? 'enabled' : 'disabled'}.`, type: 'info' }); }} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autoTopUpEnabled ? 'bg-green-500' : 'bg-gray-300'}`}>
+            <button role="switch" aria-checked={autoTopUpEnabled} aria-label="Auto top-up toggle" onClick={() => { setAutoTopUpEnabled(!autoTopUpEnabled); setToast({ isVisible: true, message: `Smart contract auto-payment ${!autoTopUpEnabled ? 'enabled' : 'disabled'}.`, type: 'info' }); }} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autoTopUpEnabled ? 'bg-green-500' : 'bg-gray-300'}`}>
               <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autoTopUpEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
             </button>
           </div>
@@ -259,9 +275,9 @@ export default function DashboardPage() {
             <Leaf className="h-12 w-12 sm:h-16 sm:w-16 text-green-600 mb-4" />
             <p className="text-3xl sm:text-4xl font-bold text-gray-900">{carbonSavedKg} kg</p>
             <p className="text-xs text-gray-500 mt-1">Connect your meter to start earning carbon credits.</p>
-            <button onClick={() => setToast({ isVisible: true, message: 'Redirecting to global Carbon Registry...', type: 'info' })} className="mt-4 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 w-full sm:w-auto flex items-center justify-center gap-2">
+            <Link href="/nfts" aria-label="View Registry" className="mt-4 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 w-full sm:w-auto flex items-center justify-center gap-2">
               <Shield className="h-4 w-4" /> View Registry
-            </button>
+            </Link>
           </div>
         </div>
         <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
@@ -282,7 +298,12 @@ export default function DashboardPage() {
 
       {showTopUpModal && (
         <Modal isOpen={showTopUpModal} onClose={() => !isProcessing && setShowTopUpModal(false)} title="Top Up Energy">
-          <p className="text-gray-600 mb-4">Select your preferred payment method to add 20 kWh to your meter.</p>
+          <p className="text-gray-600 mb-4">Select your preferred payment method to add energy to your meter.</p>
+          <div className="mb-4">
+            <label htmlFor="topUpAmount" className="block text-sm font-medium text-gray-700 mb-1">Top-Up Amount (KES)</label>
+            <input id="topUpAmount" type="number" min={100} step={50} value={topUpAmountKes} onChange={(e) => setTopUpAmountKes(Number(e.target.value))} className="w-full rounded-xl border border-gray-200 p-3 text-sm" />
+            <p className="text-xs text-gray-400 mt-1">≈ {Math.round(topUpAmountKes / 15)} kWh</p>
+          </div>
           <div className="space-y-3">
             <button onClick={() => handleTopUp('M-Pesa')} disabled={isProcessing} className="w-full bg-green-600 text-white py-3 rounded-xl font-medium hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2">
               {isProcessing ? 'Processing...' : 'Pay via M-Pesa (Real API)'}
@@ -300,12 +321,12 @@ export default function DashboardPage() {
       {showEditModal && (
         <Modal isOpen={showEditModal} onClose={() => setShowEditModal(false)} title="Edit Household Profile">
           <div className="space-y-3">
-            <input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Name" className="w-full rounded-xl border p-3 text-sm" />
-            <input value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} placeholder="Email" className="w-full rounded-xl border p-3 text-sm" />
-            <input value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} placeholder="Phone" className="w-full rounded-xl border p-3 text-sm" />
-            <input value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} placeholder="Address" className="w-full rounded-xl border p-3 text-sm" />
-            <input value={editForm.meter_number} onChange={(e) => setEditForm({ ...editForm, meter_number: e.target.value })} placeholder="Meter" className="w-full rounded-xl border p-3 text-sm" />
-            <input type="number" value={editForm.household_size} onChange={(e) => setEditForm({ ...editForm, household_size: Number(e.target.value) })} placeholder="Size" className="w-full rounded-xl border p-3 text-sm" />
+            <div><label htmlFor="edit-name" className="block text-sm font-medium text-gray-700 mb-1">Name</label><input id="edit-name" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Name" className="w-full rounded-xl border p-3 text-sm" /></div>
+            <div><label htmlFor="edit-email" className="block text-sm font-medium text-gray-700 mb-1">Email</label><input id="edit-email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} placeholder="Email" className="w-full rounded-xl border p-3 text-sm" /></div>
+            <div><label htmlFor="edit-phone" className="block text-sm font-medium text-gray-700 mb-1">Phone</label><input id="edit-phone" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} placeholder="Phone" className="w-full rounded-xl border p-3 text-sm" /></div>
+            <div><label htmlFor="edit-address" className="block text-sm font-medium text-gray-700 mb-1">Address</label><input id="edit-address" value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} placeholder="Address" className="w-full rounded-xl border p-3 text-sm" /></div>
+            <div><label htmlFor="edit-meter" className="block text-sm font-medium text-gray-700 mb-1">Meter</label><input id="edit-meter" value={editForm.meter_number} onChange={(e) => setEditForm({ ...editForm, meter_number: e.target.value })} placeholder="Meter" className="w-full rounded-xl border p-3 text-sm" /></div>
+            <div><label htmlFor="edit-size" className="block text-sm font-medium text-gray-700 mb-1">Household Size</label><input id="edit-size" type="number" value={editForm.household_size} onChange={(e) => setEditForm({ ...editForm, household_size: Number(e.target.value) })} placeholder="Size" className="w-full rounded-xl border p-3 text-sm" /></div>
             <button onClick={handleUpdate} className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700">Save & Notify via Email</button>
           </div>
         </Modal>

@@ -18,7 +18,8 @@ import {
   Map,
   X,
 } from 'lucide-react';
-import { useGisStore } from '@/lib/gisStore';
+import { useGisStore, gisStore } from '@/lib/gisStore';
+import { Toast } from '@/components/ui/Toast';
 
 type ServiceType = 'all' | 'solar' | 'electrical' | 'plumbing' | 'hvac' | 'general';
 type SortBy = 'distance' | 'rating' | 'experience';
@@ -71,6 +72,8 @@ export default function DiscoverPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [loadingLocation, setLoadingLocation] = useState(false);
   const [selectedTech, setSelectedTech] = useState<Technician | null>(null);
+  const [maxDistance, setMaxDistance] = useState(50);
+  const [toast, setToast] = useState({ isVisible: false, message: '', type: 'error' as 'success' | 'error' | 'info' });
 
   const loadTechnicians = useCallback(() => {
     let filtered = [...MOCK_TECHNICIANS];
@@ -100,16 +103,25 @@ export default function DiscoverPage() {
     try {
       await detectLocation();
     } catch {
-      // fallback handled by store
+      setToast({ isVisible: true, message: 'Could not detect your location. Please enter your address manually.', type: 'error' });
     } finally {
       setLoadingLocation(false);
     }
   };
 
-  const handleManualSubmit = (e: React.FormEvent) => {
+  const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (manualAddress.trim()) {
-      loadTechnicians();
+      try {
+        const results = await gisStore.forwardGeocode(manualAddress.trim());
+        if (results.length > 0) {
+          loadTechnicians();
+        } else {
+          setToast({ isVisible: true, message: 'Could not find that address. Please try a different search.', type: 'error' });
+        }
+      } catch {
+        setToast({ isVisible: true, message: 'Geocoding failed. Please try again.', type: 'error' });
+      }
     }
   };
 
@@ -174,6 +186,7 @@ export default function DiscoverPage() {
                     setManualAddress('');
                     setSelectedTech(null);
                   }}
+                  aria-label="Clear location"
                   className="text-white/40 hover:text-white/70 transition-colors"
                 >
                   <X className="w-5 h-5" />
@@ -213,11 +226,13 @@ export default function DiscoverPage() {
                       value={manualAddress}
                       onChange={(e) => setManualAddress(e.target.value)}
                       placeholder="Enter your address or city"
+                      aria-label="Enter your address or city"
                       className="w-full pl-11 pr-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 focus:border-transparent transition-all"
                     />
                   </div>
                   <button
                     type="submit"
+                    aria-label="Search"
                     className="px-6 py-3 bg-white/10 border border-white/20 text-white rounded-xl hover:bg-white/20 transition-all"
                   >
                     <Search className="w-5 h-5" />
@@ -253,6 +268,7 @@ export default function DiscoverPage() {
                         ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/25'
                         : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white/80'
                     }`}
+                    aria-pressed={serviceFilter === opt.value}
                   >
                     {opt.label}
                   </button>
@@ -280,6 +296,40 @@ export default function DiscoverPage() {
         </div>
       )}
 
+      {/* Filter Panel */}
+      {hasLocation && showFilters && (
+        <div className="bg-white/5 border-b border-white/10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-white/60 text-xs font-medium block mb-2">Skill Filter</label>
+                <select
+                  value={serviceFilter}
+                  onChange={(e) => setServiceFilter(e.target.value as ServiceType)}
+                  className="w-full bg-white/10 border border-white/20 rounded-xl text-white text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+                >
+                  {SERVICE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value} className="bg-slate-800">{opt.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-white/60 text-xs font-medium block mb-2">Max Distance: {maxDistance} km</label>
+                <input
+                  type="range"
+                  min={1}
+                  max={100}
+                  value={maxDistance}
+                  onChange={(e) => setMaxDistance(Number(e.target.value))}
+                  className="w-full accent-emerald-400"
+                  aria-label="Max distance filter"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Results */}
       {hasLocation && (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
@@ -294,6 +344,9 @@ export default function DiscoverPage() {
               <div
                 key={tech.id}
                 className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-5 hover:bg-white/10 hover:border-white/20 transition-all group cursor-pointer"
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTech(selectedTech?.id === tech.id ? null : tech); } }}
                 onClick={() => setSelectedTech(selectedTech?.id === tech.id ? null : tech)}
               >
                 <div className="flex items-start justify-between mb-4">
@@ -340,7 +393,7 @@ export default function DiscoverPage() {
 
                 <div className="flex items-center gap-2">
                   <Link
-                    href={`/care?technician=${tech.id}`}
+                    href={`/care/enhanced?technician=${tech.id}`}
                     onClick={(e) => e.stopPropagation()}
                     className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-semibold rounded-xl transition-all text-center shadow-lg shadow-emerald-500/20"
                   >
@@ -400,6 +453,60 @@ export default function DiscoverPage() {
           </div>
         </div>
       )}
+
+      {/* Selected Technician Detail */}
+      {selectedTech && (
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-8">
+          <div className="bg-emerald-500/10 backdrop-blur-sm border border-emerald-400/30 rounded-2xl p-6">
+            <div className="flex items-start justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-14 h-14 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center text-white font-bold text-xl">
+                  {selectedTech.name.charAt(0)}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-white font-bold text-lg">{selectedTech.name}</h3>
+                    {selectedTech.verified && <CheckCircle2 className="w-5 h-5 text-emerald-400" />}
+                  </div>
+                  <p className="text-white/50 text-sm flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5" />
+                    {selectedTech.experience} years experience
+                  </p>
+                </div>
+              </div>
+              <button onClick={() => setSelectedTech(null)} aria-label="Close details" className="text-white/40 hover:text-white/70 transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5 mb-4">
+              {selectedTech.skills.map((skill) => (
+                <span key={skill} className={`px-3 py-1.5 rounded-lg text-xs font-medium ${getServiceColor(skill)}`}>
+                  {skill.charAt(0).toUpperCase() + skill.slice(1)}
+                </span>
+              ))}
+            </div>
+            <div className="flex items-center gap-4 mb-4 text-sm text-white/60">
+              <span className="flex items-center gap-1"><Star className="w-4 h-4 text-amber-400 fill-amber-400" /> {selectedTech.rating} ({selectedTech.reviews} reviews)</span>
+              <span className="flex items-center gap-1"><Map className="w-4 h-4" /> {selectedTech.distance} km</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                href={`/care/enhanced?technician=${selectedTech.id}`}
+                className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-semibold rounded-xl transition-all text-center shadow-lg shadow-emerald-500/20"
+              >
+                Request Service
+              </Link>
+              {selectedTech.phone && (
+                <a href={`tel:${selectedTech.phone}`} className="p-2.5 bg-white/10 border border-white/10 rounded-xl text-white/60 hover:text-white hover:bg-white/15 transition-all">
+                  <Phone className="w-4 h-4" />
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Toast message={toast.message} type={toast.type} isVisible={toast.isVisible} onClose={() => setToast((prev) => ({ ...prev, isVisible: false }))} />
     </div>
   );
 }
