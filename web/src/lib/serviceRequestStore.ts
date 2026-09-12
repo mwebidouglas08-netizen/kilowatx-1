@@ -569,6 +569,17 @@ export const serviceRequestStore = {
     notify();
   },
 
+  async updateRequest(serviceRequestId: string, updates: Partial<ServiceRequestV2>): Promise<void> {
+    const now = new Date().toISOString();
+    const { error } = await supabase
+      .from('service_requests_v2')
+      .update({ ...updates, updated_at: now } as any)
+      .eq('id', serviceRequestId);
+    if (error && !isMissingTableError(error)) throw error;
+    const existing = await this.getRequest(serviceRequestId);
+    if (existing) upsertLocalItem(REQ_KEY, { ...existing, ...updates, updated_at: now } as any);
+  },
+
   async updateStatus(
     serviceRequestId: string,
     newStatus: ServiceRequestStatus,
