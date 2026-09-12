@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-export type RequestStatus = 'pending' | 'quoted' | 'accepted' | 'in_progress' | 'completed' | 'approved' | 'disputed';
+export type RequestStatus = 'pending' | 'quoted' | 'accepted' | 'in_progress' | 'completed' | 'approved' | 'disputed' | 'cancelled';
 export type TechnicianStatus = 'pending' | 'approved' | 'rejected';
 
 export interface ServiceRequest {
