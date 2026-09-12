@@ -110,7 +110,7 @@ function saveLocal(key: string, list: any[]) {
   } catch {}
 }
 
-function upsertLocalItem(key: string, item: { id: string }) {
+function upsertLocalItem(key: string, item: any) {
   const list = loadLocal(key);
   const idx = list.findIndex((i: any) => i.id === item.id);
   if (idx >= 0) list[idx] = item;
@@ -247,7 +247,7 @@ export const meterStore = {
     const { error } = await supabase.from('meters').update(updates as any).eq('id', meterId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(METER_KEY, { ...meter, ...updates } as { id: string });
+    upsertLocalItem(METER_KEY, { ...meter, ...updates });
     notify();
   },
 
@@ -265,7 +265,7 @@ export const meterStore = {
     const { error } = await supabase.from('meters').update(updates as any).eq('id', meterId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(METER_KEY, { ...meter, ...updates } as { id: string });
+    upsertLocalItem(METER_KEY, { ...meter, ...updates });
     notify();
   },
 
@@ -343,7 +343,7 @@ export const meterStore = {
     if (meterErr && !isMissingTableError(meterErr)) {
       console.warn('Failed to update meter after reading:', meterErr.message);
     }
-    upsertLocalItem(METER_KEY, { ...meter, ...meterUpdates } as { id: string });
+    upsertLocalItem(METER_KEY, { ...meter, ...meterUpdates });
 
     if (abnormalCheck.isAbnormal) {
       await this.logEvent(
@@ -444,7 +444,7 @@ export const meterStore = {
     const { error } = await supabase.from('meters').update(updates as any).eq('id', meterId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(METER_KEY, { ...meter, ...updates } as { id: string });
+    upsertLocalItem(METER_KEY, { ...meter, ...updates });
     notify();
   },
 
@@ -456,7 +456,7 @@ export const meterStore = {
     const { error } = await supabase.from('meters').update(updates as any).eq('id', meterId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(METER_KEY, { ...meter, ...updates } as { id: string });
+    upsertLocalItem(METER_KEY, { ...meter, ...updates });
     notify();
   },
 

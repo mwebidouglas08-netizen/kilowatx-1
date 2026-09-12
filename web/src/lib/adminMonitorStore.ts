@@ -124,7 +124,7 @@ function saveLocal(key: string, list: any[]) {
   } catch {}
 }
 
-function upsertLocalItem(key: string, item: { id: string }) {
+function upsertLocalItem(key: string, item: any) {
   const list = loadLocal(key);
   const idx = list.findIndex((i: any) => i.id === item.id);
   if (idx >= 0) list[idx] = item;

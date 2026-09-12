@@ -99,7 +99,7 @@ function saveLocal(key: string, list: any[]) {
   } catch {}
 }
 
-function upsertLocalItem(key: string, item: { id: string }) {
+function upsertLocalItem(key: string, item: any) {
   const list = loadLocal(key);
   const idx = list.findIndex((i: any) => i.id === item.id);
   if (idx >= 0) list[idx] = item;
@@ -328,8 +328,8 @@ export const serviceRequestStore = {
       .eq('id', quot.service_request_id);
     if (reqErr && !isMissingTableError(reqErr)) throw reqErr;
 
-    upsertLocalItem(REQ_KEY, { ...req, ...reqUpdate } as { id: string });
-    upsertLocalItem(QUOT_KEY, { ...quot, status: 'accepted', responded_at: now, updated_at: now } as { id: string });
+    upsertLocalItem(REQ_KEY, { ...req, ...reqUpdate });
+    upsertLocalItem(QUOT_KEY, { ...quot, status: 'accepted', responded_at: now, updated_at: now });
 
     const notifPayloads = [
       {
@@ -376,7 +376,7 @@ export const serviceRequestStore = {
       .eq('id', quotationId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(QUOT_KEY, { ...quot, ...updates } as { id: string });
+    upsertLocalItem(QUOT_KEY, { ...quot, ...updates });
 
     const notifId = generateId();
     void Promise.resolve(
@@ -415,7 +415,7 @@ export const serviceRequestStore = {
       .eq('id', serviceRequestId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(REQ_KEY, { ...req, ...updates } as { id: string });
+    upsertLocalItem(REQ_KEY, { ...req, ...updates });
 
     void Promise.resolve(
       supabase.from('notifications').insert({
@@ -452,7 +452,7 @@ export const serviceRequestStore = {
       .eq('id', serviceRequestId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(REQ_KEY, { ...req, ...updates } as { id: string });
+    upsertLocalItem(REQ_KEY, { ...req, ...updates });
 
     const notifPayloads = [
       {
@@ -503,7 +503,7 @@ export const serviceRequestStore = {
       .eq('id', serviceRequestId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(REQ_KEY, { ...req, ...updates } as { id: string });
+    upsertLocalItem(REQ_KEY, { ...req, ...updates });
 
     const notifPayloads = [
       {
@@ -594,7 +594,7 @@ export const serviceRequestStore = {
       .eq('id', serviceRequestId);
     if (error && !isMissingTableError(error)) throw error;
 
-    upsertLocalItem(REQ_KEY, { ...req, ...updateData } as { id: string });
+    upsertLocalItem(REQ_KEY, { ...req, ...updateData });
     notify();
   },
 
