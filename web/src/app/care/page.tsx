@@ -1,12 +1,11 @@
 'use client';
 import { useState, useEffect } from 'react';
 
-import { Wrench, Camera, CheckCircle, Clock, AlertTriangle, DollarSign, User, ArrowRight, Info } from 'lucide-react';
+import { Wrench, Camera, CheckCircle, Clock, AlertTriangle, DollarSign, User, ArrowRight, Info, Brain, Sparkles } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import { careStore, useCareStore, ServiceRequest } from '@/lib/careStore';
 import Link from 'next/link';
-import { Brain, Sparkles } from 'lucide-react';
 import { FadeInText } from '@/components/TextAnimation';
 
 const ISSUE_TYPES = [
