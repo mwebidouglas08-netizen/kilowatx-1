@@ -10,6 +10,7 @@ import { useAIAnalysis } from '@/lib/aiAnalysisStore';
 import { escrowStore } from '@/lib/escrowStore';
 import { Toast } from '@/components/ui/Toast';
 import { Modal } from '@/components/ui/Modal';
+import { gisStore } from '@/lib/gisStore';
 
 type FlowStep = 'create' | 'waiting' | 'quotations' | 'escrow' | 'tracking' | 'review' | 'history';
 
@@ -165,6 +166,10 @@ export default function EnhancedCarePage() {
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Location state
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; address?: string } | null>(null);
+  const [detectingLocation, setDetectingLocation] = useState(false);
+
   // AI Analysis
   const aiAnalysis = useAIAnalysis(quotations.filter((q) => q.status === 'pending'), request?.issue_type || '');
 
@@ -259,6 +264,22 @@ export default function EnhancedCarePage() {
     }
   }, [request, rating, review]);
 
+  const handleDetectLocation = useCallback(async () => {
+    setDetectingLocation(true);
+    try {
+      const loc = await gisStore.getUserLocation();
+      if (loc) {
+        const addr = await gisStore.reverseGeocode(loc.lat, loc.lng);
+        setUserLocation({ lat: loc.lat, lng: loc.lng, address: addr?.formatted || `${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}` });
+        setToast({ isVisible: true, message: 'Location detected successfully!', type: 'success' });
+      }
+    } catch {
+      setToast({ isVisible: true, message: 'Could not detect location. Please enter your address manually.', type: 'error' });
+    } finally {
+      setDetectingLocation(false);
+    }
+  }, []);
+
   const handleViewRequest = useCallback((req: ServiceRequestV2) => {
     setActiveRequestId(req.id);
     const step = STATUS_TO_STEP[req.status] || 0;
@@ -276,6 +297,52 @@ export default function EnhancedCarePage() {
         </h1>
         <p className="text-gray-500 mt-1 text-sm">AI-powered service requests with escrow protection.</p>
       </div>
+
+      {/* Location Prompt Banner */}
+      {!userLocation && (
+        <div className="mb-6 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-4 sm:p-5">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <div className="flex items-center gap-3 flex-1">
+              <div className="bg-emerald-100 p-2.5 rounded-xl">
+                <MapPin className="h-5 w-5 text-emerald-600" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-gray-900 text-sm">Share your location to find nearby technicians</h3>
+                <p className="text-xs text-gray-500 mt-0.5">We'll match you with the best verified professionals in your area.</p>
+              </div>
+            </div>
+            <button
+              onClick={handleDetectLocation}
+              disabled={detectingLocation}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-50"
+            >
+              {detectingLocation ? (
+                <>
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                  Detecting...
+                </>
+              ) : (
+                <>
+                  <MapPin className="h-4 w-4" />
+                  Detect Location
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+      {userLocation && (
+        <div className="mb-6 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center gap-3">
+          <MapPin className="h-5 w-5 text-emerald-600 flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-xs text-emerald-700 font-medium">Location detected</p>
+            <p className="text-sm text-gray-900 truncate">{userLocation.address}</p>
+          </div>
+          <button onClick={() => setUserLocation(null)} className="text-gray-400 hover:text-gray-600 transition-colors">
+            <XCircle className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* Flow Navigation */}
       <div role="tablist" className="flex gap-1 overflow-x-auto pb-2 mb-6 border-b border-gray-200 -mx-4 px-4 sm:mx-0 sm:px-0">

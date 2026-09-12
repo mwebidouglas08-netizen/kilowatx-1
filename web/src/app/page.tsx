@@ -34,51 +34,63 @@ export default function Home() {
         <div className="absolute bottom-20 right-10 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl animate-float-slow hidden sm:block" style={{ animationDelay: '3s' }}></div>
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 text-center text-white pt-24 pb-12 sm:pt-20 sm:pb-16">
-          <div className="inline-flex items-center gap-2 glass-dark px-3 sm:px-5 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium mb-6 sm:mb-8 animate-fade-in-up">
-            <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
-            <span>Powering 102+ Verified Solar Partners Across East Africa</span>
-          </div>
+          <SlideUpText delay={100}>
+            <div className="inline-flex items-center gap-2 glass-dark px-3 sm:px-5 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium mb-6 sm:mb-8">
+              <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+              <span>Powering 102+ Verified Solar Partners Across East Africa</span>
+            </div>
+          </SlideUpText>
           
-          <h1 className="text-3xl sm:text-5xl lg:text-7xl font-extrabold mb-4 sm:mb-6 leading-[1.15] tracking-tight animate-fade-in-up-delay-1">
-            <span className="gradient-text inline">
-              <Typewriter
-                phrases={HERO_PHRASES}
-                typingSpeed={70}
-                deletingSpeed={35}
-                pauseDuration={2200}
-              />
-            </span>
-          </h1>
+          <SlideUpText delay={200}>
+            <h1 className="text-3xl sm:text-5xl lg:text-7xl font-extrabold mb-4 sm:mb-6 leading-[1.15] tracking-tight">
+              <span className="gradient-text inline">
+                <Typewriter
+                  phrases={HERO_PHRASES}
+                  typingSpeed={70}
+                  deletingSpeed={35}
+                  pauseDuration={2200}
+                />
+              </span>
+            </h1>
+          </SlideUpText>
           
-          <p className="text-base sm:text-xl text-slate-200 max-w-3xl mx-auto mb-6 sm:mb-10 leading-relaxed animate-fade-in-up-delay-2 px-2">
-            KilowattX combines IoT smart metering, blockchain transparency, and a collaborative solar partner network to turn clean energy into a verifiable, tradeable, and inclusive asset.
-          </p>
+          <FadeInText delay={300}>
+            <p className="text-base sm:text-xl text-slate-200 max-w-3xl mx-auto mb-6 sm:mb-10 leading-relaxed px-2">
+              KilowattX combines IoT smart metering, blockchain transparency, and a collaborative solar partner network to turn clean energy into a verifiable, tradeable, and inclusive asset.
+            </p>
+          </FadeInText>
           
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center animate-fade-in-up-delay-3">
-            <Link href="/dashboard" className="group bg-white text-slate-900 px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold hover:bg-slate-100 transition-all duration-300 shadow-2xl shadow-blue-500/30 flex items-center justify-center gap-2 text-sm sm:text-base">
-              Launch Dashboard <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5 group-hover:translate-x-1 transition-transform" />
-            </Link>
-            <Link href="/solar" className="glass-dark text-white px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold hover:bg-white/20 transition-all duration-300 flex items-center justify-center gap-2 text-sm sm:text-base">
-              <Sun className="h-4 w-4 sm:h-5 sm:w-5" /> Explore Solar Hub
-            </Link>
-            <Link href="/care/technician/signup" className="bg-yellow-500 text-slate-900 px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold hover:bg-yellow-400 transition-all duration-300 shadow-2xl shadow-yellow-500/30 flex items-center justify-center gap-2 text-sm sm:text-base">
-              <Wrench className="h-4 w-4 sm:h-5 sm:w-5" /> Become a Technician
-            </Link>
-          </div>
-          <p className="text-slate-300 text-[10px] sm:text-xs mt-2 sm:mt-3 animate-fade-in-up-delay-3 px-2">Households: create your personal home • Technicians: onboard via KYC & start earning</p>
+          <SlideUpText delay={400}>
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
+              <Link href="/dashboard" className="group bg-white text-slate-900 px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold hover:bg-slate-100 transition-all duration-300 shadow-2xl shadow-blue-500/30 flex items-center justify-center gap-2 text-sm sm:text-base">
+                Launch Dashboard <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5 group-hover:translate-x-1 transition-transform" />
+              </Link>
+              <Link href="/solar" className="glass-dark text-white px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold hover:bg-white/20 transition-all duration-300 flex items-center justify-center gap-2 text-sm sm:text-base">
+                <Sun className="h-4 w-4 sm:h-5 sm:w-5" /> Explore Solar Hub
+              </Link>
+              <Link href="/care/technician/signup" className="bg-yellow-500 text-slate-900 px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold hover:bg-yellow-400 transition-all duration-300 shadow-2xl shadow-yellow-500/30 flex items-center justify-center gap-2 text-sm sm:text-base">
+                <Wrench className="h-4 w-4 sm:h-5 sm:w-5" /> Become a Technician
+              </Link>
+            </div>
+          </SlideUpText>
+          <FadeInText delay={500}>
+            <p className="text-slate-300 text-[10px] sm:text-xs mt-2 sm:mt-3 px-2">Households: create your personal home • Technicians: onboard via KYC & start earning</p>
+          </FadeInText>
 
-          <div className="mt-8 sm:mt-12 md:mt-16 grid grid-cols-3 gap-3 sm:gap-4 max-w-lg sm:max-w-3xl mx-auto animate-fade-in-up-delay-3">
-            {[
-              { value: '102+', label: 'Solar Partners' },
-              { value: '150MW', label: 'Capacity Tracked' },
-              { value: '45K', label: 'Tons CO₂ Avoided' },
-            ].map((stat) => (
-              <div key={stat.label} className="glass-dark rounded-xl p-3 sm:p-4 text-center">
-                <p className="text-xl sm:text-3xl lg:text-4xl font-extrabold gradient-text">{stat.value}</p>
-                <p className="text-[10px] sm:text-sm text-slate-300 mt-1">{stat.label}</p>
-              </div>
-            ))}
-          </div>
+          <FadeInText delay={600}>
+            <div className="mt-8 sm:mt-12 md:mt-16 grid grid-cols-3 gap-3 sm:gap-4 max-w-lg sm:max-w-3xl mx-auto">
+              {[
+                { value: '102+', label: 'Solar Partners' },
+                { value: '150MW', label: 'Capacity Tracked' },
+                { value: '45K', label: 'Tons CO₂ Avoided' },
+              ].map((stat) => (
+                <div key={stat.label} className="glass-dark rounded-xl p-3 sm:p-4 text-center">
+                  <p className="text-xl sm:text-3xl lg:text-4xl font-extrabold gradient-text">{stat.value}</p>
+                  <p className="text-[10px] sm:text-sm text-slate-300 mt-1">{stat.label}</p>
+                </div>
+              ))}
+            </div>
+          </FadeInText>
         </div>
 
         <div className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 z-10 animate-bounce">

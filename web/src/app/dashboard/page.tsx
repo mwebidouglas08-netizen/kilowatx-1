@@ -15,6 +15,7 @@ import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { parseUnits } from 'viem';
 import { householdStore, useHouseholdProfile } from '@/lib/householdStore';
 import { useTechnicianNotifications } from '@/lib/careStore';
+import { AIInsights } from '@/components/AIInsights';
 
 export default function DashboardPage() {
   const { balanceKwh: realBalance, isConnected } = useEnergyBalance();
@@ -183,7 +184,7 @@ export default function DashboardPage() {
             <div className="flex items-center gap-2 p-3 rounded-xl bg-yellow-50 border border-yellow-100"><Zap className="h-4 w-4 text-yellow-600" /> Meter: {profile.meter_number}</div>
           </div>
         </div>
-        <div className="bg-gradient-to-br from-blue-600 to-emerald-600 text-white rounded-2xl p-5 flex flex-col justify-between">
+        <div role="region" aria-label="Energy Tips" className="bg-gradient-to-br from-blue-600 to-emerald-600 text-white rounded-2xl p-5 flex flex-col justify-between">
           <div><p className="text-blue-100 text-xs font-semibold uppercase">Energy Tips for Households</p><p className="font-bold mt-1">Save ~15% this month</p><p className="text-sm text-blue-100 mt-1">Run water heating at midday when solar is peak. Your Carbon Vault earns while you save.</p></div>
           <Link href="/solar" className="mt-4 bg-white text-slate-900 px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1 hover:bg-slate-100 w-fit"><Sun className="h-3.5 w-3.5" /> Explore Solar Offers</Link>
         </div>
@@ -192,7 +193,7 @@ export default function DashboardPage() {
       {isLowBalance && <LowBalanceAlert balance={currentBalanceKwh} onTopUp={() => setShowTopUpModal(true)} />}
 
       {notifications.length > 0 && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+        <div role="region" aria-label="Notifications" className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
           <h2 className="font-semibold flex items-center gap-2 mb-2"><Bell className="h-4 w-4 text-blue-600" /> Recent Notifications • Email + In-App</h2>
           <div className="flex gap-2 overflow-x-auto pb-2">
             {notifications.slice(0, 4).map((n) => (
@@ -204,7 +205,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div role="region" aria-label="Energy Balance" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <LiveUsageCard title="Current Balance" value={`${currentBalanceKwh.toFixed(1)} kWh`} icon={<Zap className="h-5 w-5 text-yellow-500" />} />
         <LiveUsageCard title="Live Usage" value={`${liveUsageKw.toFixed(1)} kW`} subtitle="Current draw" icon={<TrendingUp className="h-5 w-5 text-blue-500" />} />
         <CarbonSavingsCard kg={carbonSavedKg} />
@@ -220,6 +221,14 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
+      </div>
+
+      <div role="region" aria-label="AI Insights">
+        <AIInsights
+          consumptionData={isConnected ? [1.2, 2.1, 1.8, liveUsageKw, 2.5, 1.9] : []}
+          meterStatus={isConnected ? 'connected' : 'disconnected'}
+          carbonSaved={carbonSavedKg}
+        />
       </div>
 
       {/* Household-specific: Appliance breakdown + Bill history */}

@@ -213,44 +213,52 @@ export default function DiscoverPage() {
           {/* Location Detection */}
           <div className="max-w-lg mx-auto">
             {hasLocation ? (
-              <div className="flex items-center justify-center gap-3 p-4 bg-white/10 backdrop-blur-sm rounded-2xl border border-white/20">
-                <div className="w-10 h-10 bg-emerald-500/20 rounded-full flex items-center justify-center">
-                  <MapPin className="w-5 h-5 text-emerald-400" />
+              <div className="space-y-3">
+                <div className="flex items-center justify-center gap-3 p-4 bg-white/10 backdrop-blur-sm rounded-2xl border border-white/20">
+                  <div className="w-10 h-10 bg-emerald-500/20 rounded-full flex items-center justify-center">
+                    <MapPin className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <div className="text-left flex-1">
+                    <p className="text-white/40 text-xs">Location detected</p>
+                    <p className="text-white text-sm font-medium">
+                      {userLocation
+                        ? `${userLocation.lat.toFixed(4)}, ${userLocation.lng.toFixed(4)}`
+                        : manualAddress}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setManualAddress('');
+                      setSelectedTech(null);
+                    }}
+                    aria-label="Clear location"
+                    className="text-white/40 hover:text-white/70 transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
-                <div className="text-left flex-1">
-                  <p className="text-white/40 text-xs">Location detected</p>
-                  <p className="text-white text-sm font-medium">
-                    {userLocation
-                      ? `${userLocation.lat.toFixed(4)}, ${userLocation.lng.toFixed(4)}`
-                      : manualAddress}
-                  </p>
-                </div>
-                <button
-                  onClick={() => {
-                    setManualAddress('');
-                    setSelectedTech(null);
-                  }}
-                  aria-label="Clear location"
-                  className="text-white/40 hover:text-white/70 transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                {technicians.length > 0 && (
+                  <div className="inline-flex items-center gap-2 bg-emerald-500/20 border border-emerald-400/30 rounded-full px-4 py-2">
+                    <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
+                    <span className="text-emerald-300 text-sm font-medium">{technicians.length} verified technician{technicians.length !== 1 ? 's' : ''} nearby</span>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-4">
                 <button
                   onClick={handleDetectLocation}
                   disabled={loadingLocation || gisLoading}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 bg-emerald-500 hover:bg-emerald-400 text-white font-semibold rounded-2xl transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-emerald-500/25"
+                  className="w-full inline-flex items-center justify-center gap-3 px-10 py-5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-lg rounded-2xl transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-xl shadow-emerald-500/30"
                 >
                   {loadingLocation || gisLoading ? (
                     <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      Detecting location...
+                      <Loader2 className="w-6 h-6 animate-spin" />
+                      Detecting your location...
                     </>
                   ) : (
                     <>
-                      <Navigation className="w-5 h-5" />
+                      <Navigation className="w-6 h-6" />
                       Detect My Location
                     </>
                   )}

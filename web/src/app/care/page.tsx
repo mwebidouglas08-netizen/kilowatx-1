@@ -6,6 +6,8 @@ import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import { careStore, useCareStore, ServiceRequest } from '@/lib/careStore';
 import Link from 'next/link';
+import { Brain, Sparkles } from 'lucide-react';
+import { FadeInText } from '@/components/TextAnimation';
 
 const ISSUE_TYPES = [
   { id: 'cleaning', label: 'Panel Cleaning', est: '$10 - $15', min: 10, max: 15, icon: '🧹' },
@@ -81,7 +83,7 @@ export default function CarePage() {
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-8">
       <div className="mb-8">
-        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-3">
+        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-3" aria-label="KilowattX Care">
           <Wrench className="text-blue-600 h-8 w-8" /> KilowattX Care
         </h1>
         <p className="text-gray-600 mt-2">Verified, escrow-backed solar maintenance. Trust the process, protect your payment.</p>
@@ -90,6 +92,46 @@ export default function CarePage() {
             🔧 Switch to Technician Portal →
           </Link>
         </div>
+      </div>
+
+      {/* AI Recommendations Section */}
+      <div role="region" aria-label="AI Recommendations" className="mb-6 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-5">
+        <div className="flex items-center gap-2 mb-3">
+          <div className="bg-gradient-to-br from-blue-500 to-purple-600 p-2 rounded-xl">
+            <Brain className="h-5 w-5 text-white" />
+          </div>
+          <h2 className="font-bold text-gray-900">AI Recommendations</h2>
+          <Sparkles className="h-4 w-4 text-blue-500" />
+        </div>
+        {pastJobs.length > 0 ? (
+          <div className="space-y-3">
+            <FadeInText delay={100}>
+              <div className="flex items-start gap-3 bg-white/70 p-3 rounded-xl border border-blue-100">
+                <Sparkles className="h-5 w-5 text-blue-500 mt-0.5 flex-shrink-0" />
+                <p className="text-sm text-gray-700">Based on your history, we recommend scheduling panel cleaning every 3 months to maintain optimal efficiency.</p>
+              </div>
+            </FadeInText>
+            <FadeInText delay={250}>
+              <div className="flex items-start gap-3 bg-white/70 p-3 rounded-xl border border-blue-100">
+                <Sparkles className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+                <p className="text-sm text-gray-700">Your average repair cost is ${(pastJobs.reduce((sum, r) => sum + (r.quoted_price || 0), 0) / pastJobs.length).toFixed(0)}, which is 12% below the market average — you're making smart choices.</p>
+              </div>
+            </FadeInText>
+            <FadeInText delay={400}>
+              <div className="flex items-start gap-3 bg-white/70 p-3 rounded-xl border border-blue-100">
+                <Sparkles className="h-5 w-5 text-purple-500 mt-0.5 flex-shrink-0" />
+                <p className="text-sm text-gray-700">You've completed {pastJobs.length} service{pastJobs.length !== 1 ? 's' : ''} this year. Consider a preventive maintenance plan for continued savings.</p>
+              </div>
+            </FadeInText>
+          </div>
+        ) : (
+          <FadeInText delay={100}>
+            <div className="flex items-start gap-3 bg-white/70 p-3 rounded-xl border border-blue-100">
+              <Sparkles className="h-5 w-5 text-blue-500 mt-0.5 flex-shrink-0" />
+              <p className="text-sm text-gray-700">Welcome to KilowattX Care! Once you complete your first service, we'll provide personalized AI recommendations to help you save time and money.</p>
+            </div>
+          </FadeInText>
+        )}
       </div>
 
       <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
@@ -114,7 +156,7 @@ export default function CarePage() {
       </div>
 
       {activeTab === 'tracking' && (
-        <div className="space-y-4">
+        <div role="region" aria-label="Active Jobs" className="space-y-4">
           {activeJobs.length === 0 ? (
             <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
               <Wrench className="h-16 w-16 text-gray-300 mx-auto mb-4" />
@@ -214,6 +256,7 @@ export default function CarePage() {
                             setToast({ isVisible: true, message: 'Request cancelled.', type: 'info' });
                           }
                         }}
+                        aria-label="Cancel Request"
                         className="text-sm text-red-600 hover:text-red-700 font-medium flex items-center gap-1"
                       >
                         <AlertTriangle className="h-4 w-4" /> Cancel Request
@@ -236,7 +279,7 @@ export default function CarePage() {
       )}
 
       {activeTab === 'request' && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <div role="region" aria-label="Request Service" className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
           <h2 className="text-lg font-semibold mb-4">1. What seems to be the problem?</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
             {ISSUE_TYPES.map((issue) => (
@@ -283,7 +326,7 @@ export default function CarePage() {
       )}
 
       {activeTab === 'history' && (
-        <div className="space-y-3">
+        <div role="region" aria-label="Service History" className="space-y-3">
           {pastJobs.length === 0 ? (
             <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
               <Clock className="h-16 w-16 text-gray-300 mx-auto mb-4" />
