@@ -75,13 +75,49 @@ export default function DiscoverPage() {
   const [maxDistance, setMaxDistance] = useState(50);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'error' as 'success' | 'error' | 'info' });
 
-  const loadTechnicians = useCallback(() => {
+  const loadTechnicians = useCallback(async () => {
+    // If we have real location, try to fetch real technicians from GIS
+    if (userLocation) {
+      try {
+        const nearby = await getNearbyTechnicians(maxDistance);
+        if (nearby && nearby.length > 0) {
+          const realTechs: Technician[] = nearby.map((t) => ({
+            id: t.technician_id,
+            name: t.name,
+            skills: t.specialty ? t.specialty.split(',').map((s: string) => s.trim().toLowerCase()) : ['general'],
+            rating: t.rating,
+            reviews: t.total_jobs,
+            distance: t.distance_km,
+            verified: t.is_verified,
+            experience: Math.min(t.total_jobs, 15),
+            phone: t.phone,
+            lat: t.lat,
+            lng: t.lng,
+          }));
+          let filtered = realTechs;
+          if (serviceFilter !== 'all') {
+            filtered = filtered.filter((t) => t.skills.includes(serviceFilter));
+          }
+          filtered.sort((a, b) => {
+            switch (sortBy) {
+              case 'distance': return a.distance - b.distance;
+              case 'rating': return b.rating - a.rating;
+              case 'experience': return b.experience - a.experience;
+              default: return 0;
+            }
+          });
+          setTechnicians(filtered);
+          return;
+        }
+      } catch (err) {
+        console.warn('Failed to fetch real technicians, using demo data:', err);
+      }
+    }
+    // Fall back to demo data
     let filtered = [...MOCK_TECHNICIANS];
-
     if (serviceFilter !== 'all') {
       filtered = filtered.filter((t) => t.skills.includes(serviceFilter));
     }
-
     filtered.sort((a, b) => {
       switch (sortBy) {
         case 'distance': return a.distance - b.distance;
@@ -90,9 +126,8 @@ export default function DiscoverPage() {
         default: return 0;
       }
     });
-
     setTechnicians(filtered);
-  }, [serviceFilter, sortBy]);
+  }, [serviceFilter, sortBy, userLocation, getNearbyTechnicians, maxDistance]);
 
   useEffect(() => {
     loadTechnicians();
@@ -102,6 +137,7 @@ export default function DiscoverPage() {
     setLoadingLocation(true);
     try {
       await detectLocation();
+      setToast({ isVisible: true, message: 'Location detected! Finding nearby technicians...', type: 'success' });
     } catch {
       setToast({ isVisible: true, message: 'Could not detect your location. Please enter your address manually.', type: 'error' });
     } finally {
@@ -109,12 +145,20 @@ export default function DiscoverPage() {
     }
   };
 
+  // Reload technicians when user location changes
+  useEffect(() => {
+    if (userLocation) {
+      loadTechnicians();
+    }
+  }, [userLocation, loadTechnicians]);
+
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (manualAddress.trim()) {
       try {
         const results = await gisStore.forwardGeocode(manualAddress.trim());
         if (results.length > 0) {
+          setToast({ isVisible: true, message: `Found ${results.length} location(s). Loading technicians...`, type: 'success' });
           loadTechnicians();
         } else {
           setToast({ isVisible: true, message: 'Could not find that address. Please try a different search.', type: 'error' });

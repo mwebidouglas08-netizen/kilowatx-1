@@ -106,10 +106,10 @@ export default function Home() {
           <SlideUpText>
             <span className="inline-block bg-blue-50 text-blue-700 text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full mb-3 sm:mb-4 uppercase tracking-wider">The Complete Ecosystem</span>
           </SlideUpText>
-          <SlideUpText delay={0.1}>
+          <SlideUpText delay={100}>
             <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4 tracking-tight">One Platform. <br className="sm:hidden" /><span className="gradient-text">Every Energy Need.</span></h2>
           </SlideUpText>
-          <FadeInText delay={0.2}>
+          <FadeInText delay={200}>
             <p className="text-gray-600 text-sm sm:text-lg">From installation to investment, maintenance to monetization — KilowattX covers the entire solar lifecycle.</p>
           </FadeInText>
         </div>
@@ -244,12 +244,12 @@ export default function Home() {
             <SlideUpText>
               <span className="inline-block bg-emerald-500/20 text-emerald-300 text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full mb-3 sm:mb-4 uppercase tracking-wider border border-emerald-500/30">Our Impact</span>
             </SlideUpText>
-            <SlideUpText delay={0.1}>
+            <SlideUpText delay={100}>
               <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold mb-4 sm:mb-6 leading-tight">
                 Turning <span className="gradient-text">Sunlight</span> Into <br className="hidden sm:block" />Verifiable Wealth
               </h2>
             </SlideUpText>
-            <FadeInText delay={0.2}>
+            <FadeInText delay={200}>
               <p className="text-slate-300 text-sm sm:text-lg leading-relaxed mb-6 sm:mb-8">
                 Every kilowatt generated on KilowattX is tracked, verified, and monetized. From a single household solar panel to a 50kW community farm — we turn clean energy into a transparent, tradeable asset that benefits everyone.
               </p>
@@ -301,10 +301,10 @@ export default function Home() {
           <SlideUpText>
             <span className="inline-block bg-purple-50 text-purple-700 text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full mb-3 sm:mb-4 uppercase tracking-wider">How It Works</span>
           </SlideUpText>
-          <SlideUpText delay={0.1}>
+          <SlideUpText delay={100}>
             <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4 tracking-tight">From Panel to <span className="gradient-text">Profit</span></h2>
           </SlideUpText>
-          <FadeInText delay={0.2}>
+          <FadeInText delay={200}>
             <p className="text-gray-600 text-sm sm:text-lg">A seamless journey from installation to monetization, powered by blockchain transparency.</p>
           </FadeInText>
         </div>
@@ -349,12 +349,12 @@ export default function Home() {
               ))}
             </div>
           </FadeInText>
-          <SlideUpText delay={0.1}>
+          <SlideUpText delay={100}>
             <blockquote className="text-lg sm:text-2xl lg:text-3xl font-medium leading-relaxed mb-6 sm:mb-8 italic">
               "KilowattX transformed our solar business. We pooled resources with 12 other installers to buy panels at 22% below retail, and the Carbon Vault generated an extra $4,200 in revenue last quarter."
             </blockquote>
           </SlideUpText>
-          <FadeInText delay={0.2}>
+          <FadeInText delay={200}>
             <div className="flex items-center justify-center gap-3 sm:gap-4">
               <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center text-sm sm:text-xl font-bold">JM</div>
               <div className="text-left">
@@ -381,15 +381,15 @@ export default function Home() {
           <SlideUpText>
             <p className="text-emerald-200 text-[10px] sm:text-sm font-semibold uppercase tracking-widest mb-3 sm:mb-4">For Investors</p>
           </SlideUpText>
-          <SlideUpText delay={0.1}>
+          <SlideUpText delay={100}>
             <h2 className="text-xl sm:text-3xl lg:text-4xl font-extrabold mb-3 sm:mb-4">Back Africa's Clean Energy Transition</h2>
           </SlideUpText>
-          <FadeInText delay={0.2}>
+          <FadeInText delay={200}>
             <p className="text-emerald-100 text-sm sm:text-lg max-w-2xl mx-auto mb-6 sm:mb-8">
               600M+ Africans lack reliable power. KilowattX combines IoT, blockchain, and verified solar partnerships to solve this at scale.
             </p>
           </FadeInText>
-          <SlideUpText delay={0.3}>
+          <SlideUpText delay={300}>
             <Link href="/invest" className="inline-flex items-center gap-2 bg-white text-emerald-700 px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold hover:bg-emerald-50 transition shadow-2xl text-sm sm:text-base">
               View Investment Opportunities <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
             </Link>

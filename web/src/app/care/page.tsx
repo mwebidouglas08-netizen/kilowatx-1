@@ -202,6 +202,23 @@ export default function CarePage() {
                       </div>
                     </div>
                   )}
+
+                  {(req.status === 'pending' || req.status === 'quoted') && (
+                    <div className="mt-4 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm('Are you sure you want to cancel this request?')) {
+                            careStore.updateRequestStatus(req.id, 'cancelled');
+                            setToast({ isVisible: true, message: 'Request cancelled.', type: 'info' });
+                          }
+                        }}
+                        className="text-sm text-red-600 hover:text-red-700 font-medium flex items-center gap-1"
+                      >
+                        <AlertTriangle className="h-4 w-4" /> Cancel Request
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })
@@ -268,24 +285,48 @@ export default function CarePage() {
         <div className="space-y-3">
           {pastJobs.length === 0 ? (
             <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
-              <p className="text-gray-500">No past jobs yet.</p>
+              <Clock className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">No completed jobs yet</h3>
+              <p className="text-gray-500 mb-6">Your service history will appear here.</p>
+              <button type="button" onClick={() => setActiveTab('request')} className="bg-blue-600 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-blue-700 transition">
+                Request Your First Service
+              </button>
             </div>
           ) : (
-            pastJobs.map((req) => (
-              <div key={req.id} className="bg-white rounded-xl border border-gray-100 p-4 flex justify-between items-center">
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">{req.issue_icon}</span>
+            <>
+              <div className="bg-white rounded-2xl border border-gray-100 p-4 mb-4">
+                <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-medium text-gray-900">{req.issue_type}</p>
-                    <p className="text-xs text-gray-500">{req.technician_name} • {new Date(req.approved_at || req.created_at).toLocaleDateString()}</p>
+                    <p className="text-sm text-gray-500">Total Spent</p>
+                    <p className="text-2xl font-bold text-gray-900">${pastJobs.reduce((sum, r) => sum + (r.quoted_price || 0), 0).toFixed(2)}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm text-gray-500">Jobs Completed</p>
+                    <p className="text-2xl font-bold text-green-600">{pastJobs.length}</p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="font-bold text-green-600">${req.quoted_price}</p>
-                  <p className="text-xs text-gray-500">Paid</p>
-                </div>
               </div>
-            ))
+              {pastJobs.map((req) => (
+                <div key={req.id} className="bg-white rounded-xl border border-gray-100 p-4 flex justify-between items-center hover:shadow-md transition">
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl">{req.issue_icon}</span>
+                    <div>
+                      <p className="font-medium text-gray-900">{req.issue_type}</p>
+                      <p className="text-xs text-gray-500">{req.technician_name} • {new Date(req.approved_at || req.created_at).toLocaleDateString()}</p>
+                      {req.status === 'disputed' && (
+                        <span className="inline-flex items-center gap-1 text-xs text-red-600 mt-1">
+                          <AlertTriangle className="h-3 w-3" /> Disputed
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-green-600">${req.quoted_price}</p>
+                    <p className="text-xs text-gray-500">Paid</p>
+                  </div>
+                </div>
+              ))}
+            </>
           )}
         </div>
       )}
