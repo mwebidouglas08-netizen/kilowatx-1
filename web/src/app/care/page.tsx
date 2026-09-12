@@ -24,6 +24,7 @@ function getStatusBadge(status: ServiceRequest['status']) {
     completed: { label: 'Awaiting Your Approval', color: 'bg-indigo-100 text-indigo-800', icon: CheckCircle },
     approved: { label: 'Paid & Completed', color: 'bg-green-100 text-green-800', icon: CheckCircle },
     disputed: { label: 'Disputed', color: 'bg-red-100 text-red-800', icon: AlertTriangle },
+    cancelled: { label: 'Cancelled', color: 'bg-gray-100 text-gray-600', icon: AlertTriangle },
   };
   return map[status] || { label: status, color: 'bg-gray-100 text-gray-700', icon: Info };
 }
