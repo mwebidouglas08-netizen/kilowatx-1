@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Zap, TrendingUp, Leaf, RefreshCw, Shield, Smartphone, User, Home, MapPin, Phone, Mail, Droplets, Tv, Lightbulb, ChefHat, Edit3, LogOut, Bell, Wrench, Sun, Award, Calendar, FileText, HelpCircle, Brain } from "lucide-react";
+import { Zap, TrendingUp, Leaf, RefreshCw, Shield, Smartphone, User, Home, MapPin, Phone, Mail, Lightbulb, Edit3, LogOut, Bell, Wrench, Sun, Award, Calendar, FileText, HelpCircle, Brain } from "lucide-react";
 import { LiveUsageCard } from "@/components/dashboard/LiveUsageCard";
 import { CarbonSavingsCard } from "@/components/dashboard/CarbonSavingsCard";
 import { LowBalanceAlert } from "@/components/dashboard/LowBalanceAlert";
