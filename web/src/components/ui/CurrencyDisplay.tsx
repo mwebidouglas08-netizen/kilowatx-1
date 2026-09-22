@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { currencyStore, useCurrencyStore } from '@/lib/currencyStore';
+import { currencyStore, useCurrencyStore, type CurrencyCode } from '@/lib/currencyStore';
 
 interface CurrencyDisplayProps {
   amount: number;
-  fromCurrency?: string;
+  fromCurrency?: CurrencyCode;
   className?: string;
   showConversion?: boolean;
 }
@@ -12,14 +12,14 @@ interface CurrencyDisplayProps {
 export function CurrencyDisplay({ amount, fromCurrency = 'KES', className = '', showConversion = true }: CurrencyDisplayProps) {
   const { preferredCurrency } = useCurrencyStore();
   const [converted, setConverted] = useState(amount);
-  const [currency, setCurrency] = useState(fromCurrency);
+  const [currency, setCurrency] = useState<CurrencyCode>(fromCurrency);
 
   useEffect(() => {
     if (showConversion && fromCurrency !== preferredCurrency) {
-      currencyStore.convert(amount, fromCurrency, preferredCurrency).then(v => { setConverted(v); setCurrency(preferredCurrency); });
+      currencyStore.convert(amount, fromCurrency as CurrencyCode, preferredCurrency).then(v => { setConverted(v); setCurrency(preferredCurrency); });
     } else {
       setConverted(amount);
-      setCurrency(fromCurrency);
+      setCurrency(fromCurrency as CurrencyCode);
     }
   }, [amount, fromCurrency, preferredCurrency, showConversion]);
 
