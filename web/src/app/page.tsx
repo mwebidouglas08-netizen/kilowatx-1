@@ -1,7 +1,7 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Zap, Sun, Wrench, Leaf, Coins, Vote, Building2, Shield, ArrowRight, CheckCircle2, Phone, Mail, MapPin, Star, ChevronRight, BarChart3, Package, Users, Home, Globe } from 'lucide-react';
+import { Zap, Sun, Wrench, Leaf, Coins, Vote, Building2, Shield, ArrowRight, CheckCircle2, Phone, Mail, MapPin, Star, ChevronRight, BarChart3, Package, Users, Home as HomeIcon, Globe } from 'lucide-react';
 import { CountUp } from '@/components/TextAnimation';
 
 export default function Home() {
@@ -161,7 +161,7 @@ export default function Home() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="rounded-3xl overflow-hidden bg-slate-900 text-white p-8 flex flex-col justify-between min-h-[380px]">
             <div>
-              <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-3 py-1 rounded-full text-xs font-bold mb-4"><Home className="h-3 w-3" /> FOR HOUSEHOLDS</div>
+              <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-3 py-1 rounded-full text-xs font-bold mb-4"><HomeIcon className="h-3 w-3" /> FOR HOUSEHOLDS</div>
               <h3 className="text-3xl font-extrabold mb-3">Your Personal Home</h3>
               <p className="text-slate-300 text-base leading-relaxed">Create an account, track live energy use, bills, carbon savings, meter health, and get email updates on every milestone.</p>
               <ul className="mt-4 space-y-2 text-sm text-slate-200">
