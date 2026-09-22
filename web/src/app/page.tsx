@@ -1,18 +1,27 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Zap, Sun, Wrench, Leaf, Coins, Vote, Building2, Shield, ArrowRight, CheckCircle2, Phone, Mail, MapPin, Star, ChevronRight, BarChart3, Package, Users, Home as HomeIcon, Globe } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Zap, Sun, Wrench, Leaf, Coins, Vote, Building2, Shield, ArrowRight, CheckCircle2, Phone, Mail, MapPin, Star, ChevronRight, BarChart3, Package, Users, Home as HomeIcon, Globe, ArrowUp } from 'lucide-react';
 import { CountUp } from '@/components/TextAnimation';
 
 export default function Home() {
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 500);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
     <div className="flex flex-col items-center bg-gray-50">
       {/* ============ HERO ============ */}
       <section className="relative w-full min-h-[100dvh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <Image 
-            src="https://images.pexels.com/photos/15751120/pexels-photo-15751120.jpeg?auto=compress&cs=tinysrgb&w=800" 
-            alt="Engineer installing solar panels on rooftop in Africa" 
+            src="https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1"
+            alt="Solar panels on rooftop" 
             fill
             className="object-cover"
             priority
@@ -63,9 +72,24 @@ export default function Home() {
       <section className="w-full bg-white border-b border-gray-100 py-8">
         <div className="max-w-7xl mx-auto px-4">
           <p className="text-center text-xs font-semibold text-gray-400 uppercase tracking-widest mb-6">Trusted by leading solar companies & institutions</p>
-          <div className="flex flex-wrap justify-center items-center gap-x-10 gap-y-4 opacity-70">
-            {['M-KOPA', 'd.light', 'SunCulture', 'Davis & Shirtliff', 'PowerGen', 'Sun King', 'Plexus Energy'].map((name) => (
-              <span key={name} className="text-xl font-bold text-gray-600 tracking-tight">{name}</span>
+          <div className="flex flex-wrap justify-center items-center gap-x-10 gap-y-4">
+            {[
+              { name: 'M-KOPA', domain: 'm-kopa.com' },
+              { name: 'd.light', domain: 'dlight.com' },
+              { name: 'SunCulture', domain: 'sunculture.com' },
+              { name: 'Davis & Shirtliff', domain: 'davishirtliff.com' },
+              { name: 'PowerGen', domain: 'powergen.com' },
+              { name: 'Sun King', domain: 'sunking.com' },
+            ].map((co) => (
+              <div key={co.name} className="flex items-center gap-2 bg-gray-50 rounded-lg px-4 py-2 border border-gray-100">
+                <img
+                  src={`https://logo.clearbit.com/${co.domain}`}
+                  alt={`${co.name} logo`}
+                  className="h-6 w-auto object-contain"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
+                <span className="text-sm font-semibold text-gray-500">{co.name}</span>
+              </div>
             ))}
           </div>
         </div>
@@ -85,55 +109,55 @@ export default function Home() {
               icon: BarChart3, bgClass: 'bg-blue-600', title: 'Personal Energy Dashboard', 
               desc: 'Real-time, blockchain-verified consumption history, live usage tracking, and a tamper-proof audit trail.', 
               link: '/dashboard',
-              img: 'https://images.pexels.com/photos/1599819/pexels-photo-1599819.jpeg?auto=compress&cs=tinysrgb&w=800'
+              img: 'https://images.pexels.com/photos/5053740/pexels-photo-5053740.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
             { 
               icon: Sun, bgClass: 'bg-yellow-500', title: 'Solar Collaboration Hub', 
               desc: 'Connect with 102+ verified installers, co-invest in high-yield projects, and share leads to grow together.', 
               link: '/solar',
-              img: 'https://images.pexels.com/photos/9893727/pexels-photo-9893727.jpeg?auto=compress&cs=tinysrgb&w=800'
+              img: 'https://images.pexels.com/photos/2800193/pexels-photo-2800193.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
             { 
               icon: Wrench, bgClass: 'bg-indigo-600', title: 'KilowattX Care', 
               desc: 'Escrow-backed maintenance & repair. Verified technicians, transparent pricing, guaranteed workmanship.', 
               link: '/care',
-              img: 'https://images.pexels.com/photos/9799706/pexels-photo-9799706.jpeg?auto=compress&cs=tinysrgb&w=800'
+              img: 'https://images.pexels.com/photos/257736/pexels-photo-257736.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
             { 
               icon: Package, bgClass: 'bg-purple-600', title: 'B2B Bulk Buy', 
               desc: 'Pool purchasing power with other installers to unlock wholesale pricing on panels, inverters, and batteries.', 
               link: '/bulkbuy',
-              img: 'https://images.pexels.com/photos/6572421/pexels-photo-6572421.jpeg?auto=compress&cs=tinysrgb&w=800'
+              img: 'https://images.pexels.com/photos/4491881/pexels-photo-4491881.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
             { 
               icon: Leaf, bgClass: 'bg-green-600', title: 'Carbon Vault', 
               desc: 'Aggregate micro-contributions into tradeable carbon credits. Sell to corporates, earn Energy Cash.', 
               link: '/carbon',
-              img: 'https://images.pexels.com/photos/9799706/pexels-photo-9799706.jpeg?auto=compress&cs=tinysrgb&w=800'
+              img: 'https://images.pexels.com/photos/4148472/pexels-photo-4148472.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
             { 
               icon: Coins, bgClass: 'bg-amber-500', title: 'Fractional Solar NFTs', 
               desc: 'Tokenized solar infrastructure. Own a share of a solar farm and earn passive income from energy generated.', 
               link: '/nfts',
-              img: 'https://images.pexels.com/photos/4148472/pexels-photo-4148472.jpeg?auto=compress&cs=tinysrgb&w=800'
+              img: 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
             { 
               icon: Vote, bgClass: 'bg-rose-600', title: 'Community Energy DAOs', 
               desc: 'Pool resources, collectively own infrastructure, and govern local micro-grids via decentralized voting.', 
               link: '/dao',
-              img: 'https://images.pexels.com/photos/15751120/pexels-photo-15751120.jpeg?auto=compress&cs=tinysrgb&w=800'
+              img: 'https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
             { 
               icon: Building2, bgClass: 'bg-red-600', title: 'Utility Integration', 
               desc: 'Purchase electricity from providers like Kenya Power using stablecoins. Seamless, instant, transparent.', 
               link: '/utility',
-              img: 'https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=800'
+              img: 'https://images.pexels.com/photos/414839/pexels-photo-414839.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
             { 
               icon: Shield, bgClass: 'bg-emerald-600', title: 'Smart Metering & IoT', 
               desc: 'Tamper-proof IoT meters record data on-chain. Generate verifiable carbon credits automatically.', 
               link: '/dashboard',
-              img: 'https://images.pexels.com/photos/15751124/pexels-photo-15751124.jpeg?auto=compress&cs=tinysrgb&w=800'
+              img: 'https://images.pexels.com/photos/414860/pexels-photo-414860.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
           ].map((item, idx) => (
             <Link key={idx} href={item.link} className="group bg-white rounded-2xl overflow-hidden border border-gray-200 shadow-sm hover:shadow-lg transition-shadow duration-300">
@@ -229,7 +253,7 @@ export default function Home() {
       {/* ============ CTA SECTION ============ */}
       <section className="relative w-full py-24 overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <Image src="https://images.pexels.com/photos/15751131/pexels-photo-15751131.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Clean energy landscape" fill className="object-cover" />
+          <Image src="https://images.pexels.com/photos/1470171/pexels-photo-1470171.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1" alt="Solar panels landscape" fill className="object-cover" />
           <div className="absolute inset-0 bg-slate-900/85"></div>
         </div>
 
@@ -260,6 +284,17 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* ============ SCROLL TO TOP ============ */}
+      {showScrollTop && (
+        <button
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="fixed bottom-6 right-6 z-50 bg-blue-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition-all duration-300 hover:scale-110"
+          aria-label="Scroll to top"
+        >
+          <ArrowUp className="h-5 w-5" />
+        </button>
+      )}
 
       {/* ============ FOOTER ============ */}
       <footer className="bg-slate-900 text-slate-300 py-16 w-full">

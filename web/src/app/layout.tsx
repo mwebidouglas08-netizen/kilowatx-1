@@ -8,6 +8,7 @@ import { CookieBanner } from "@/components/CookieBanner";
 import { ChatBotWidget } from "@/components/ChatBot";
 import { InstallBanner } from "@/components/InstallBanner";
 import { SWRegister } from "@/components/SWRegister";
+import { PageLoader } from "@/components/ui/PageLoader";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={inter.className}>
         <Providers>
           <SWRegister />
+          <PageLoader />
           <Navbar />
           <main>{children}</main>
           <InstallBanner />
