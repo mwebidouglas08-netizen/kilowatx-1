@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
+import { adminMonitorStore } from './adminMonitorStore';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 export type RequestStatus = 'pending' | 'quoted' | 'accepted' | 'in_progress' | 'completed' | 'approved' | 'disputed' | 'cancelled';
@@ -245,6 +246,8 @@ export const careStore = {
       name: app.name,
       type: 'application_approved',
     });
+
+    adminMonitorStore.logEvent('technician_approved', 'success', 'Technician Approved', `${app.name}'s technician application has been approved.`, 'technician', appId, appId, app.name).catch(() => {});
   },
 
   async adminReject(appId: string, reason: string): Promise<void> {
@@ -269,6 +272,8 @@ export const careStore = {
         reason: reason,
       });
     }
+
+    adminMonitorStore.logEvent('technician_rejected', 'warning', 'Technician Rejected', `${app?.name || appId}'s technician application has been rejected. Reason: ${reason}`, 'technician', appId, appId, app?.name).catch(() => {});
   },
 
   async getTechnician(id: string): Promise<Technician | null> {

@@ -182,6 +182,42 @@ export const carbonVaultStore = {
     notify();
   },
 
+  retireCredit: async (
+    creditId: string,
+    tons: number,
+    retireeName: string,
+    retireeOrg: string,
+    reason: string,
+    standard: string
+  ) => {
+    const certId = `CRT-${Date.now()}`;
+    const record = {
+      id: `ret_${Date.now()}`,
+      creditId,
+      tonsRetired: tons,
+      retireeName,
+      retireeOrg,
+      reason,
+      certificateId: certId,
+      retiredAt: Date.now(),
+      registryReference: `${standard}-${certId}`,
+    };
+
+    if (typeof window !== 'undefined') {
+      try {
+        const key = 'kilowattx_carbon_retirements_local';
+        const raw = localStorage.getItem(key);
+        const list = raw ? JSON.parse(raw) : [];
+        list.unshift(record);
+        localStorage.setItem(key, JSON.stringify(list));
+      } catch {}
+    }
+
+    await fetchAll();
+    notify();
+    return record;
+  },
+
   advancePoolStage: async (poolId: string) => {
     if (!cachedState) return;
     const pool = cachedState.pools.find((p) => p.id === poolId);

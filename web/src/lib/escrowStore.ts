@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
+import { adminMonitorStore } from './adminMonitorStore';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 export type EscrowStatus = 'created' | 'funded' | 'held' | 'released' | 'refunded' | 'cancelled' | 'disputed';
@@ -150,6 +151,8 @@ export const escrowStore = {
       } as any).select() as unknown as Promise<any>
     ).catch(() => {});
 
+    adminMonitorStore.logEvent('escrow_created', 'info', 'Escrow Created', `Escrow of ${currency} ${amount.toFixed(2)} created by ${payerName} for payee ${payeeName}.`, 'escrow', tx.id, payerId, payerName).catch(() => {});
+
     notify();
     return tx;
   },
@@ -193,6 +196,8 @@ export const escrowStore = {
         created_at: now,
       } as any).select() as unknown as Promise<any>
     ).catch(() => {});
+
+    adminMonitorStore.logEvent('escrow_funded', 'success', 'Escrow Funded', `Escrow ${escrowId} funded with M-Pesa receipt ${mpesaReceipt}. Amount: ${tx.currency} ${tx.amount.toFixed(2)}.`, 'escrow', escrowId, tx.payer_id, tx.payer_name).catch(() => {});
 
     notify();
     return { ...tx, ...updates };
@@ -283,6 +288,8 @@ export const escrowStore = {
       ).catch(() => {});
     }
 
+    adminMonitorStore.logEvent('escrow_released', 'success', 'Escrow Released', `Escrow ${escrowId} released. ${tx.currency} ${tx.net_amount.toFixed(2)} paid to ${tx.payee_name} (after ${PLATFORM_FEE_PERCENT}% platform fee).`, 'escrow', escrowId, tx.payer_id, tx.payer_name).catch(() => {});
+
     notify();
     return { ...tx, ...updates };
   },
@@ -342,6 +349,8 @@ export const escrowStore = {
         supabase.from('notifications').insert(notif as any).select() as unknown as Promise<any>
       ).catch(() => {});
     }
+
+    adminMonitorStore.logEvent('escrow_refunded', 'warning', 'Escrow Refunded', `Escrow ${escrowId} refunded to ${tx.payer_name}. Amount: ${tx.currency} ${tx.amount.toFixed(2)}.${reason ? ` Reason: ${reason}` : ''}`, 'escrow', escrowId, tx.payer_id, tx.payer_name).catch(() => {});
 
     notify();
     return { ...tx, ...updates };

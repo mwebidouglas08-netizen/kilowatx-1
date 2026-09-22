@@ -146,14 +146,34 @@ export default function CarbonVaultPage() {
     setStats(carbonVaultStore.getTotalStats());
   };
 
-  const handleRetireCredit = () => {
+  const [retireCertModal, setRetireCertModal] = useState<{ certId: string; registryRef: string; tons: number; poolName: string; org: string } | null>(null);
+
+  const handleRetireCredit = async () => {
     if (!retireModal || retireTons <= 0 || !retireReason || !retireOrg) return;
-    const certId = `CRT-${Date.now()}`;
-    setToast({
-      isVisible: true,
-      message: `🌱 Successfully retired ${retireTons} tons! Certificate: ${certId}. Registry: ${retireModal.standard}-${certId}`,
-      type: 'success'
-    });
+    try {
+      const result = await carbonVaultStore.retireCredit(
+        retireModal.id,
+        retireTons,
+        retireOrg,
+        retireOrg,
+        retireReason,
+        retireModal.standard
+      );
+      setRetireCertModal({
+        certId: result.certificateId,
+        registryRef: result.registryReference,
+        tons: retireTons,
+        poolName: retireModal.poolName,
+        org: retireOrg,
+      });
+      setToast({
+        isVisible: true,
+        message: `Successfully retired ${retireTons} tons! Certificate: ${result.certificateId}`,
+        type: 'success'
+      });
+    } catch {
+      setToast({ isVisible: true, message: 'Failed to retire credits.', type: 'error' });
+    }
     setRetireModal(null);
     setRetireTons(1);
     setRetireReason('');
@@ -873,6 +893,50 @@ export default function CarbonVaultPage() {
               className="w-full bg-emerald-600 text-white py-3 rounded-xl font-medium hover:bg-emerald-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Retire Credits & Generate Certificate
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {/* Retirement Certificate Modal */}
+      {retireCertModal && (
+        <Modal isOpen={!!retireCertModal} onClose={() => setRetireCertModal(null)} title="Retirement Certificate">
+          <div className="p-6 max-w-md mx-auto">
+            <div className="text-center mb-6">
+              <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-emerald-100 mb-3">
+                <Leaf className="h-8 w-8 text-emerald-600" />
+              </div>
+              <h3 className="text-lg font-bold text-emerald-900">Carbon Retirement Certificate</h3>
+              <p className="text-sm text-gray-500 mt-1">Your credits have been permanently retired from circulation.</p>
+            </div>
+            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-emerald-600">Certificate ID</span>
+                <span className="font-mono font-bold text-emerald-800">{retireCertModal.certId}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-emerald-600">Registry Reference</span>
+                <span className="font-mono font-bold text-emerald-800">{retireCertModal.registryRef}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-emerald-600">Pool</span>
+                <span className="font-bold text-emerald-800">{retireCertModal.poolName}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-emerald-600">Tons Retired</span>
+                <span className="font-bold text-emerald-800">{retireCertModal.tons} tons</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-emerald-600">Organization</span>
+                <span className="font-bold text-emerald-800">{retireCertModal.org}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRetireCertModal(null)}
+              className="w-full mt-4 py-2.5 bg-emerald-600 text-white font-medium rounded-xl hover:bg-emerald-700 transition"
+            >
+              Done
             </button>
           </div>
         </Modal>

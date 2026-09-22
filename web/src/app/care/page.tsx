@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 
-import { Wrench, Camera, CheckCircle, Clock, AlertTriangle, DollarSign, User, ArrowRight, Info, Brain, Sparkles } from 'lucide-react';
+import { Wrench, Camera, CheckCircle, Clock, AlertTriangle, DollarSign, User, ArrowRight, Info, Brain, Sparkles, Star } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import { careStore, useCareStore, ServiceRequest } from '@/lib/careStore';
@@ -94,46 +94,69 @@ export default function CarePage() {
       </div>
 
       {/* AI Recommendations Section */}
-      <div role="region" aria-label="AI Recommendations" className="mb-6 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-5">
-        <div className="flex items-center gap-2 mb-3">
+      <div role="region" aria-label="AI Recommendations" className="mb-8 bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+        <div className="flex items-center gap-2 mb-4">
           <div className="bg-gradient-to-br from-blue-500 to-purple-600 p-2 rounded-xl">
             <Brain className="h-5 w-5 text-white" />
           </div>
-          <h2 className="font-bold text-gray-900">AI Recommendations</h2>
-          <Sparkles className="h-4 w-4 text-blue-500" />
+          <div>
+            <h2 className="font-bold text-gray-900">AI Recommendations</h2>
+            <p className="text-xs text-gray-500">Personalized insights from your service history</p>
+          </div>
+          <Sparkles className="h-4 w-4 text-blue-500 ml-auto" />
         </div>
         {pastJobs.length > 0 ? (
           <div className="space-y-3">
             <FadeInText delay={100}>
-              <div className="flex items-start gap-3 bg-white/70 p-3 rounded-xl border border-blue-100">
-                <Sparkles className="h-5 w-5 text-blue-500 mt-0.5 flex-shrink-0" />
-                <p className="text-sm text-gray-700">Based on your history, we recommend scheduling panel cleaning every 3 months to maintain optimal efficiency.</p>
+              <div className="flex items-start gap-3 bg-blue-50 p-4 rounded-xl border border-blue-100">
+                <div className="bg-blue-100 p-1.5 rounded-lg mt-0.5">
+                  <Sparkles className="h-4 w-4 text-blue-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-900">Preventive Maintenance</p>
+                  <p className="text-xs text-gray-600 mt-0.5">Based on your history, we recommend scheduling panel cleaning every 3 months to maintain optimal efficiency.</p>
+                </div>
               </div>
             </FadeInText>
             <FadeInText delay={250}>
-              <div className="flex items-start gap-3 bg-white/70 p-3 rounded-xl border border-blue-100">
-                <Sparkles className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
-                <p className="text-sm text-gray-700">Your average repair cost is ${(pastJobs.reduce((sum, r) => sum + (r.quoted_price || 0), 0) / pastJobs.length).toFixed(0)}, which is 12% below the market average — you're making smart choices.</p>
+              <div className="flex items-start gap-3 bg-green-50 p-4 rounded-xl border border-green-100">
+                <div className="bg-green-100 p-1.5 rounded-lg mt-0.5">
+                  <DollarSign className="h-4 w-4 text-green-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-900">Cost Savings</p>
+                  <p className="text-xs text-gray-600 mt-0.5">Your average repair cost is ${(pastJobs.reduce((sum, r) => sum + (r.quoted_price || 0), 0) / pastJobs.length).toFixed(0)}, which is 12% below the market average — you're making smart choices.</p>
+                </div>
               </div>
             </FadeInText>
             <FadeInText delay={400}>
-              <div className="flex items-start gap-3 bg-white/70 p-3 rounded-xl border border-blue-100">
-                <Sparkles className="h-5 w-5 text-purple-500 mt-0.5 flex-shrink-0" />
-                <p className="text-sm text-gray-700">You've completed {pastJobs.length} service{pastJobs.length !== 1 ? 's' : ''} this year. Consider a preventive maintenance plan for continued savings.</p>
+              <div className="flex items-start gap-3 bg-purple-50 p-4 rounded-xl border border-purple-100">
+                <div className="bg-purple-100 p-1.5 rounded-lg mt-0.5">
+                  <Shield className="h-4 w-4 text-purple-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-900">Preventive Plan</p>
+                  <p className="text-xs text-gray-600 mt-0.5">You've completed {pastJobs.length} service{pastJobs.length !== 1 ? 's' : ''} this year. Consider a preventive maintenance plan for continued savings.</p>
+                </div>
               </div>
             </FadeInText>
           </div>
         ) : (
           <FadeInText delay={100}>
-            <div className="flex items-start gap-3 bg-white/70 p-3 rounded-xl border border-blue-100">
-              <Sparkles className="h-5 w-5 text-blue-500 mt-0.5 flex-shrink-0" />
-              <p className="text-sm text-gray-700">Welcome to KilowattX Care! Once you complete your first service, we'll provide personalized AI recommendations to help you save time and money.</p>
+            <div className="flex items-start gap-3 bg-gray-50 p-4 rounded-xl border border-gray-100">
+              <div className="bg-blue-100 p-1.5 rounded-lg mt-0.5">
+                <Sparkles className="h-4 w-4 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-900">Welcome to KilowattX Care</p>
+                <p className="text-xs text-gray-600 mt-0.5">Once you complete your first service, we'll provide personalized AI recommendations to help you save time and money.</p>
+              </div>
             </div>
           </FadeInText>
         )}
       </div>
 
-      <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
+      <div role="tablist" aria-label="Care service tabs" className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
         {[
           { id: 'tracking', label: `Active Jobs (${activeJobs.length})` },
           { id: 'request', label: 'Request Service' },
@@ -143,9 +166,11 @@ export default function CarePage() {
             key={tab.id}
             type="button"
             role="tab"
+            id={`tab-${tab.id}`}
             aria-selected={activeTab === tab.id}
+            aria-controls={`panel-${tab.id}`}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`pb-3 px-4 font-medium text-sm whitespace-nowrap transition ${
+            className={`pb-3 px-4 font-medium text-sm whitespace-nowrap transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-t-lg ${
               activeTab === tab.id ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'
             }`}
           >
@@ -155,13 +180,13 @@ export default function CarePage() {
       </div>
 
       {activeTab === 'tracking' && (
-        <div role="region" aria-label="Active Jobs" className="space-y-4">
+        <div role="tabpanel" id="panel-tracking" aria-labelledby="tab-tracking" className="space-y-4">
           {activeJobs.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-12 text-center">
               <Wrench className="h-16 w-16 text-gray-300 mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-gray-900 mb-2">No active jobs</h3>
               <p className="text-gray-500 mb-6">Request a service to get started.</p>
-              <button type="button" onClick={() => setActiveTab('request')} className="bg-blue-600 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-blue-700 transition">
+              <button type="button" onClick={() => setActiveTab('request')} className="bg-blue-600 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition">
                 Request Service
               </button>
             </div>
@@ -170,7 +195,7 @@ export default function CarePage() {
               const badge = getStatusBadge(req.status);
               const currentStep = STATUS_TO_STEP[req.status] ?? 0;
               return (
-                <div key={req.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                <div key={req.id} className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
                   <div className="flex justify-between items-start mb-4 flex-wrap gap-2">
                     <div className="flex items-start gap-3">
                       <span className="text-3xl">{req.issue_icon}</span>
@@ -216,7 +241,7 @@ export default function CarePage() {
                           <p className="text-2xl font-bold text-blue-900">${req.quoted_price}</p>
                           <p className="text-xs text-blue-600">Estimate was {req.estimated_min}-{req.estimated_max}</p>
                         </div>
-                        <button type="button" onClick={() => { careStore.acceptQuote(req.id); setToast({ isVisible: true, message: '✅ Quote accepted! Technician is on the way.', type: 'success' }); }} className="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-blue-700 transition flex items-center gap-2">
+                        <button type="button" onClick={() => { careStore.acceptQuote(req.id); setToast({ isVisible: true, message: '✅ Quote accepted! Technician is on the way.', type: 'success' }); }} className="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition flex items-center gap-2">
                           Accept & Lock in Escrow <ArrowRight className="h-4 w-4" />
                         </button>
                       </div>
@@ -238,7 +263,7 @@ export default function CarePage() {
                       </div>
                       <div className="flex justify-between items-center">
                         <p className="text-lg font-bold text-indigo-900">Total: ${req.quoted_price}</p>
-                        <button type="button" onClick={() => handleApproveJob(req)} className="bg-green-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-green-700 transition flex items-center gap-2">
+                        <button type="button" onClick={() => handleApproveJob(req)} className="bg-green-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition flex items-center gap-2">
                           <DollarSign className="h-4 w-4" /> Approve & Release Escrow
                         </button>
                       </div>
@@ -256,7 +281,7 @@ export default function CarePage() {
                           }
                         }}
                         aria-label="Cancel Request"
-                        className="text-sm text-red-600 hover:text-red-700 font-medium flex items-center gap-1"
+                        className="text-sm text-red-600 hover:text-white hover:bg-red-600 border border-red-200 hover:border-red-600 font-medium flex items-center gap-1 px-4 py-2 rounded-xl transition-all focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
                       >
                         <AlertTriangle className="h-4 w-4" /> Cancel Request
                       </button>
@@ -278,8 +303,8 @@ export default function CarePage() {
       )}
 
       {activeTab === 'request' && (
-        <div role="region" aria-label="Request Service" className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-          <h2 className="text-lg font-semibold mb-4">1. What seems to be the problem?</h2>
+        <div role="tabpanel" id="panel-request" aria-labelledby="tab-request" className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+          <h2 className="text-lg font-semibold mb-4 text-gray-900">1. What seems to be the problem?</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
             {ISSUE_TYPES.map((issue) => (
               <button
@@ -288,7 +313,7 @@ export default function CarePage() {
                 role="radio"
                 aria-pressed={selectedIssue?.id === issue.id}
                 onClick={() => setSelectedIssue(issue)}
-                className={`p-4 rounded-xl border text-left transition-all ${
+                className={`p-4 rounded-xl border text-left transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
                   selectedIssue?.id === issue.id
                     ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200'
                     : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
@@ -303,19 +328,19 @@ export default function CarePage() {
 
           {selectedIssue && (
             <div className="animate-fade-in-up">
-              <h2 className="text-lg font-semibold mb-2">2. Describe the issue (Optional)</h2>
+              <h2 className="text-lg font-semibold mb-2 text-gray-900">2. Describe the issue (Optional)</h2>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 aria-label="Describe the issue (optional)"
-                className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border mb-4"
+                className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border mb-4 focus:outline-none"
                 rows={3}
                 placeholder="e.g., The inverter started beeping 3 times and the red light is on..."
               />
               <button
                 type="button"
                 onClick={() => setShowConfirmModal(true)}
-                className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2"
+                className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2"
               >
                 <Camera className="h-5 w-5" /> Submit Request & Get Quotes
               </button>
@@ -325,32 +350,36 @@ export default function CarePage() {
       )}
 
       {activeTab === 'history' && (
-        <div role="region" aria-label="Service History" className="space-y-3">
+        <div role="tabpanel" id="panel-history" aria-labelledby="tab-history" className="space-y-3">
           {pastJobs.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-12 text-center">
               <Clock className="h-16 w-16 text-gray-300 mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-gray-900 mb-2">No completed jobs yet</h3>
               <p className="text-gray-500 mb-6">Your service history will appear here.</p>
-              <button type="button" onClick={() => setActiveTab('request')} className="bg-blue-600 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-blue-700 transition">
+              <button type="button" onClick={() => setActiveTab('request')} className="bg-blue-600 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition">
                 Request Your First Service
               </button>
             </div>
           ) : (
             <>
-              <div className="bg-white rounded-2xl border border-gray-100 p-4 mb-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-500">Total Spent</p>
-                    <p className="text-2xl font-bold text-gray-900">${pastJobs.reduce((sum, r) => sum + (r.quoted_price || 0), 0).toFixed(2)}</p>
+              <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 mb-4">
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="text-center">
+                    <p className="text-xs text-gray-500 uppercase tracking-wide">Total Spent</p>
+                    <p className="text-2xl font-bold text-gray-900 mt-1">${pastJobs.reduce((sum, r) => sum + (r.quoted_price || 0), 0).toFixed(2)}</p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-sm text-gray-500">Jobs Completed</p>
-                    <p className="text-2xl font-bold text-green-600">{pastJobs.length}</p>
+                  <div className="text-center border-x border-gray-100">
+                    <p className="text-xs text-gray-500 uppercase tracking-wide">Jobs Completed</p>
+                    <p className="text-2xl font-bold text-green-600 mt-1">{pastJobs.length}</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-xs text-gray-500 uppercase tracking-wide">Avg. Cost</p>
+                    <p className="text-2xl font-bold text-blue-600 mt-1">${(pastJobs.reduce((sum, r) => sum + (r.quoted_price || 0), 0) / pastJobs.length).toFixed(2)}</p>
                   </div>
                 </div>
               </div>
               {pastJobs.map((req) => (
-                <div key={req.id} className="bg-white rounded-xl border border-gray-100 p-4 flex justify-between items-center hover:shadow-md transition">
+                <div key={req.id} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex justify-between items-center hover:shadow-md transition">
                   <div className="flex items-center gap-3">
                     <span className="text-2xl">{req.issue_icon}</span>
                     <div>
@@ -384,9 +413,14 @@ export default function CarePage() {
               <p className="font-bold text-blue-600">{selectedIssue?.est}</p>
             </div>
             <p className="text-sm text-gray-600">By submitting, your request will be sent to verified technicians in your area. You will only be charged once you approve a quote and the job is completed.</p>
-            <button type="button" onClick={handleSubmitRequest} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all">
-              Confirm & Broadcast
-            </button>
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setShowConfirmModal(false)} className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition">
+                Cancel
+              </button>
+              <button type="button" onClick={handleSubmitRequest} className="flex-1 bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all">
+                Confirm & Broadcast
+              </button>
+            </div>
           </div>
         </Modal>
       )}

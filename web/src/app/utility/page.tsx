@@ -4,11 +4,13 @@ import { Building2, Zap, CreditCard } from 'lucide-react';
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
 import { API_BASE_URL, API_V1 } from "@/lib/contracts";
+import { meterStore } from "@/lib/meterStore";
 import { useState } from 'react';
 
 export default function UtilityPage() {
   const [showPurchaseModal, setShowPurchaseModal] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isLinking, setIsLinking] = useState(false);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
   const handlePurchase = async () => {
@@ -66,8 +68,44 @@ export default function UtilityPage() {
               <label className="block text-sm font-medium text-gray-700">Meter Number</label>
               <input type="text" className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3" placeholder="e.g. 01234567890" />
             </div>
-            <button onClick={() => setToast({ isVisible: true, message: 'Meter linked to your wallet via Smart Contract!', type: 'success' })} className="w-full bg-slate-900 text-white py-3 px-4 rounded-xl font-medium hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10">
-              Link Meter
+            <button
+              onClick={async () => {
+                setIsLinking(true);
+                try {
+                  const meterInput = document.querySelector('input[placeholder="e.g. 01234567890"]') as HTMLInputElement | null;
+                  const selectInput = document.querySelector('select') as HTMLSelectElement | null;
+                  const meterNumber = meterInput?.value?.trim();
+                  const provider = selectInput?.value || 'Kenya Power (KPLC)';
+                  if (!meterNumber) {
+                    setToast({ isVisible: true, message: 'Please enter a meter number.', type: 'error' });
+                    return;
+                  }
+                  await meterStore.registerMeter(
+                    meterNumber,
+                    'default',
+                    'Household',
+                    'smart',
+                    provider.includes('Kenya') ? 'Kenya Power' : 'TANESCO',
+                    provider,
+                  );
+                  setToast({ isVisible: true, message: `Meter ${meterNumber} linked to your wallet via Smart Contract!`, type: 'success' });
+                } catch (err: any) {
+                  setToast({ isVisible: true, message: err.message || 'Failed to link meter.', type: 'error' });
+                } finally {
+                  setIsLinking(false);
+                }
+              }}
+              disabled={isLinking}
+              className="w-full bg-slate-900 text-white py-3 px-4 rounded-xl font-medium hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10 disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {isLinking ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+                  Linking...
+                </>
+              ) : (
+                'Link Meter'
+              )}
             </button>
           </div>
         </div>

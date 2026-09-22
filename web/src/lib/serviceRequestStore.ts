@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
+import { adminMonitorStore } from './adminMonitorStore';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 export type ServiceRequestStatus =
@@ -210,6 +211,8 @@ export const serviceRequestStore = {
       ).catch(() => {});
     }
 
+    adminMonitorStore.logEvent('service_request_created', 'info', 'Service Request Created', `New ${priority} priority ${issueType} request from ${customerName}.`, 'service_request', req.id, customerId, customerName).catch(() => {});
+
     notify();
     return req;
   },
@@ -281,6 +284,8 @@ export const serviceRequestStore = {
         supabase.from('notifications').insert(notif as any).select() as unknown as Promise<any>
       ).catch(() => {});
     }
+
+    adminMonitorStore.logEvent('quotation_submitted', 'info', 'Quotation Submitted', `${technicianName} submitted a quotation of KES ${amount.toFixed(2)} for service request ${serviceRequestId}.`, 'quotation', quotation.id, technicianId, technicianName).catch(() => {});
 
     notify();
     return quotation;
@@ -357,6 +362,8 @@ export const serviceRequestStore = {
         supabase.from('notifications').insert(notif as any).select() as unknown as Promise<any>
       ).catch(() => {});
     }
+
+    adminMonitorStore.logEvent('quotation_accepted', 'success', 'Quotation Accepted', `Quotation from ${quot.technician_name} (KES ${quot.amount.toFixed(2)}) accepted for service request ${quot.service_request_id}.`, 'quotation', quotationId, customerId).catch(() => {});
 
     notify();
     return { ...quot, status: 'accepted', responded_at: now, updated_at: now };

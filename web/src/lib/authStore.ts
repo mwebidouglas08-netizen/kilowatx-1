@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
+import { adminMonitorStore } from './adminMonitorStore';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 export type UserRole = 'household' | 'technician' | 'admin';
@@ -217,6 +218,7 @@ export const authStore = {
     } catch {}
 
     notify();
+    adminMonitorStore.logEvent('user_registered', 'info', 'User Registered', `New user ${name} (${email}) has been registered.`, 'user', userId, userId, name).catch(() => {});
     return user;
   },
 
@@ -237,6 +239,7 @@ export const authStore = {
     const session = await this.createSession(user.id);
     saveSessionToStorage(session);
     notify();
+    adminMonitorStore.logEvent('admin_action', 'info', 'User Login', `User ${user.name} (${email}) has logged in.`, 'user', user.id, user.id, user.name, { sub_type: 'user_login' }).catch(() => {});
     return user;
   },
 

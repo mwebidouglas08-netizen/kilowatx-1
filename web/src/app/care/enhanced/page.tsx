@@ -74,7 +74,7 @@ function QuotationCard({
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className={`rounded-xl border-2 p-4 transition-all ${
+    <div className={`rounded-xl border-2 p-5 transition-all ${
       selected ? 'border-green-500 bg-green-50' : isRecommended ? 'border-blue-400 bg-blue-50' : 'border-gray-200 bg-white'
     }`}>
       <div className="flex items-start justify-between mb-3">
@@ -102,7 +102,7 @@ function QuotationCard({
 
       {quot.breakdown?.length > 0 && (
         <div className="mb-3">
-          <button onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700">
+          <button onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded">
             {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
             Breakdown ({quot.breakdown.length} items)
           </button>
@@ -136,8 +136,9 @@ function QuotationCard({
 
       <button
         onClick={onSelect}
-        className={`w-full py-2 text-sm font-medium rounded-lg transition-colors ${
-          selected ? 'bg-green-600 text-white' : 'bg-slate-900 text-white hover:bg-slate-800'
+        aria-label={selected ? 'Selected' : 'Accept quotation'}
+        className={`w-full py-2.5 text-sm font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+          selected ? 'bg-green-600 text-white focus:ring-green-500' : 'bg-slate-900 text-white hover:bg-slate-800 focus:ring-slate-500'
         }`}
       >
         {selected ? 'Selected' : 'Accept Quotation'}
@@ -195,7 +196,7 @@ export default function EnhancedCarePage() {
     try {
       const req = await serviceRequestStore.createRequest(
         'current_user', 'You', '+254700000000',
-        -1.2921, 36.8219, address.trim(),
+        userLocation?.lat ?? -1.2921, userLocation?.lng ?? 36.8219, address.trim(),
         selectedIssue.label, description || selectedIssue.label, priority
       );
       // Store notes in the request if provided
@@ -214,7 +215,7 @@ export default function EnhancedCarePage() {
     } finally {
       setSubmitting(false);
     }
-  }, [selectedIssue, description, priority, address, notes]);
+  }, [selectedIssue, description, priority, address, notes, userLocation]);
 
   const handleAcceptQuotation = useCallback(async (quot: Quotation) => {
     try {
@@ -235,6 +236,7 @@ export default function EnhancedCarePage() {
         request.final_amount || 0
       );
       await escrowStore.fundEscrow(tx.id, 'MPESA-' + Date.now());
+      await escrowStore.holdFunds(tx.id);
       await serviceRequestStore.startJob(request.id, request.assigned_technician_id || '');
       setEscrowModal(false);
       setToast({ isVisible: true, message: 'Escrow funded! Job started.', type: 'success' });
@@ -300,7 +302,7 @@ export default function EnhancedCarePage() {
 
       {/* Location Prompt Banner */}
       {!userLocation && (
-        <div className="mb-6 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-4 sm:p-5">
+        <div className="mb-6 bg-white border border-gray-100 shadow-sm rounded-xl p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <div className="flex items-center gap-3 flex-1">
               <div className="bg-emerald-100 p-2.5 rounded-xl">
@@ -314,7 +316,8 @@ export default function EnhancedCarePage() {
             <button
               onClick={handleDetectLocation}
               disabled={detectingLocation}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-50"
+              aria-label="Detect location"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
             >
               {detectingLocation ? (
                 <>
@@ -332,20 +335,20 @@ export default function EnhancedCarePage() {
         </div>
       )}
       {userLocation && (
-        <div className="mb-6 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center gap-3">
+        <div className="mb-6 bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center gap-3">
           <MapPin className="h-5 w-5 text-emerald-600 flex-shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="text-xs text-emerald-700 font-medium">Location detected</p>
             <p className="text-sm text-gray-900 truncate">{userLocation.address}</p>
           </div>
-          <button onClick={() => setUserLocation(null)} className="text-gray-400 hover:text-gray-600 transition-colors">
+          <button onClick={() => setUserLocation(null)} aria-label="Remove location" className="text-gray-400 hover:text-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 rounded">
             <XCircle className="h-4 w-4" />
           </button>
         </div>
       )}
 
       {/* Flow Navigation */}
-      <div role="tablist" className="flex gap-1 overflow-x-auto pb-2 mb-6 border-b border-gray-200 -mx-4 px-4 sm:mx-0 sm:px-0">
+      <div role="tablist" aria-label="Service request flow" className="flex gap-1 overflow-x-auto pb-2 mb-6 border-b border-gray-200 -mx-4 px-4 sm:mx-0 sm:px-0">
         {([
           { id: 'history' as FlowStep, label: 'My Requests' },
           { id: 'create' as FlowStep, label: '+ New Request' },
@@ -353,9 +356,11 @@ export default function EnhancedCarePage() {
           <button
             key={t.id}
             role="tab"
+            id={`tab-${t.id}`}
             aria-selected={flowStep === t.id}
+            aria-controls={`panel-${t.id}`}
             onClick={() => { setFlowStep(t.id); if (t.id === 'history') setActiveRequestId(null); }}
-            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-t-lg ${
               flowStep === t.id ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
@@ -365,22 +370,22 @@ export default function EnhancedCarePage() {
         {activeRequestId && (
           <>
             {request?.status === 'open' && (
-              <button role="tab" aria-selected={flowStep === 'waiting'} onClick={() => setFlowStep('waiting')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'waiting' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
+              <button role="tab" id="tab-waiting" aria-selected={flowStep === 'waiting'} aria-controls="panel-waiting" onClick={() => setFlowStep('waiting')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-t-lg ${flowStep === 'waiting' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
                 Waiting
               </button>
             )}
             {(request?.status === 'quoted' || request?.status === 'open') && quotations.some((q) => q.status === 'pending') && (
-              <button role="tab" aria-selected={flowStep === 'quotations'} onClick={() => setFlowStep('quotations')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'quotations' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
+              <button role="tab" id="tab-quotations" aria-selected={flowStep === 'quotations'} aria-controls="panel-quotations" onClick={() => setFlowStep('quotations')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-t-lg ${flowStep === 'quotations' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
                 Quotations ({quotations.filter((q) => q.status === 'pending').length})
               </button>
             )}
             {['accepted', 'in_progress'].includes(request?.status || '') && (
-              <button role="tab" aria-selected={flowStep === 'tracking'} onClick={() => setFlowStep('tracking')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'tracking' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
+              <button role="tab" id="tab-tracking" aria-selected={flowStep === 'tracking'} aria-controls="panel-tracking" onClick={() => setFlowStep('tracking')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-t-lg ${flowStep === 'tracking' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
                 Tracking
               </button>
             )}
             {request?.status === 'completed' && (
-              <button role="tab" aria-selected={flowStep === 'review'} onClick={() => setFlowStep('review')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${flowStep === 'review' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
+              <button role="tab" id="tab-review" aria-selected={flowStep === 'review'} aria-controls="panel-review" onClick={() => setFlowStep('review')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-t-lg ${flowStep === 'review' ? 'border-slate-900 text-slate-900' : 'border-transparent text-gray-500'}`}>
                 Review
               </button>
             )}
@@ -390,10 +395,10 @@ export default function EnhancedCarePage() {
 
       {/* Create Request */}
       {flowStep === 'create' && (
-        <div className="space-y-4">
+        <div role="tabpanel" id="panel-create" aria-labelledby="tab-create" className="space-y-4">
           <h2 className="text-lg font-bold text-gray-900">Submit Service Request</h2>
 
-          <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
             <label className="text-sm font-medium text-gray-700 mb-2 block">Issue Type</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {ISSUE_TYPES.map((issue) => (
@@ -401,7 +406,7 @@ export default function EnhancedCarePage() {
                   key={issue.id}
                   onClick={() => setSelectedIssue(issue)}
                   aria-pressed={selectedIssue?.id === issue.id}
-                  className={`p-3 rounded-lg border-2 text-left transition-all ${
+                  className={`p-3 rounded-lg border-2 text-left transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
                     selectedIssue?.id === issue.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
                   }`}
                 >
@@ -413,7 +418,7 @@ export default function EnhancedCarePage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 space-y-4">
             <div>
               <label htmlFor="address" className="text-sm font-medium text-gray-700 mb-1 block">Location Address *</label>
               <input
@@ -422,7 +427,7 @@ export default function EnhancedCarePage() {
                 placeholder="e.g. Kilimani, Nairobi"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
             <div>
@@ -433,7 +438,7 @@ export default function EnhancedCarePage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={3}
-                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
               />
             </div>
             <div>
@@ -444,7 +449,7 @@ export default function EnhancedCarePage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={2}
-                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
               />
             </div>
             <div>
@@ -455,7 +460,7 @@ export default function EnhancedCarePage() {
                     key={p.value}
                     onClick={() => setPriority(p.value)}
                     aria-pressed={priority === p.value}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+                    className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
                       priority === p.value ? p.color + ' ring-2 ring-offset-1 ring-gray-300' : 'border-gray-200 text-gray-500 hover:bg-gray-50'
                     }`}
                   >
@@ -466,10 +471,17 @@ export default function EnhancedCarePage() {
             </div>
           </div>
 
+          {!userLocation && (
+            <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-sm text-yellow-800 flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+              <span>No location detected. Using default Nairobi coordinates. Enable location services for better technician matching.</span>
+            </div>
+          )}
           <button
             onClick={handleCreateRequest}
             disabled={!selectedIssue || !address.trim() || submitting}
-            className="w-full py-3 bg-slate-900 text-white font-medium rounded-xl hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+            aria-label="Submit service request"
+            className="w-full py-3 bg-slate-900 text-white font-medium rounded-xl hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
           >
             {submitting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             {submitting ? 'Submitting...' : 'Submit Request'}
@@ -479,7 +491,7 @@ export default function EnhancedCarePage() {
 
       {/* Waiting for Quotations */}
       {flowStep === 'waiting' && activeRequestId && requestLoading && (
-        <div className="text-center py-12">
+        <div role="tabpanel" id="panel-waiting" aria-labelledby="tab-waiting" className="text-center py-12">
           <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-gray-100 mb-4">
             <RefreshCw className="h-8 w-8 text-gray-400 animate-spin" />
           </div>
@@ -487,7 +499,7 @@ export default function EnhancedCarePage() {
         </div>
       )}
       {flowStep === 'waiting' && request && !requestLoading && (
-        <div className="text-center py-12">
+        <div role="tabpanel" id="panel-waiting" aria-labelledby="tab-waiting" className="text-center py-12">
           <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-yellow-50 mb-4">
             <Clock className="h-8 w-8 text-yellow-600 animate-pulse" />
           </div>
@@ -502,7 +514,8 @@ export default function EnhancedCarePage() {
           {quotations.filter((q) => q.status === 'pending').length > 0 && (
             <button
               onClick={() => setFlowStep('quotations')}
-              className="mt-4 block mx-auto px-6 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+              aria-label="View quotations"
+              className="mt-4 block mx-auto px-6 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
             >
               View Quotations
             </button>
@@ -520,7 +533,8 @@ export default function EnhancedCarePage() {
                   }
                 }
               }}
-              className="mt-2 block mx-auto px-6 py-2 border border-red-300 text-red-600 text-sm font-medium rounded-lg hover:bg-red-50 transition-colors"
+              aria-label="Cancel request"
+              className="mt-3 block mx-auto px-6 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
             >
               Cancel Request
             </button>
@@ -530,7 +544,7 @@ export default function EnhancedCarePage() {
 
       {/* Quotations with AI Analysis */}
       {flowStep === 'quotations' && activeRequestId && requestLoading && (
-        <div className="text-center py-12">
+        <div role="tabpanel" id="panel-quotations" aria-labelledby="tab-quotations" className="text-center py-12">
           <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-gray-100 mb-4">
             <RefreshCw className="h-8 w-8 text-gray-400 animate-spin" />
           </div>
@@ -538,7 +552,7 @@ export default function EnhancedCarePage() {
         </div>
       )}
       {flowStep === 'quotations' && request && !requestLoading && (
-        <div className="space-y-4">
+        <div role="tabpanel" id="panel-quotations" aria-labelledby="tab-quotations" className="space-y-4">
           <h2 className="text-lg font-bold text-gray-900">Quotations</h2>
 
           {aiAnalysis && (
@@ -585,7 +599,7 @@ export default function EnhancedCarePage() {
 
       {/* Job Tracking */}
       {flowStep === 'tracking' && activeRequestId && requestLoading && (
-        <div className="text-center py-12">
+        <div role="tabpanel" id="panel-tracking" aria-labelledby="tab-tracking" className="text-center py-12">
           <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-gray-100 mb-4">
             <RefreshCw className="h-8 w-8 text-gray-400 animate-spin" />
           </div>
@@ -593,10 +607,10 @@ export default function EnhancedCarePage() {
         </div>
       )}
       {flowStep === 'tracking' && request && !requestLoading && (
-        <div className="space-y-4">
+        <div role="tabpanel" id="panel-tracking" aria-labelledby="tab-tracking" className="space-y-4">
           <h2 className="text-lg font-bold text-gray-900">Track Job</h2>
 
-          <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
             <div className="flex items-center gap-3 mb-4">
               <div className="h-10 w-10 bg-purple-100 rounded-full flex items-center justify-center">
                 <User className="h-5 w-5 text-purple-600" />
@@ -648,7 +662,8 @@ export default function EnhancedCarePage() {
             {request.status === 'completed' && (
               <button
                 onClick={() => setRatingModal(true)}
-                className="w-full mt-4 py-2.5 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
+                aria-label="Approve and release payment"
+                className="w-full mt-4 py-2.5 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
               >
                 Approve & Release Payment
               </button>
@@ -659,7 +674,7 @@ export default function EnhancedCarePage() {
 
       {/* Review */}
       {flowStep === 'review' && activeRequestId && requestLoading && (
-        <div className="text-center py-12">
+        <div role="tabpanel" id="panel-review" aria-labelledby="tab-review" className="text-center py-12">
           <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-gray-100 mb-4">
             <RefreshCw className="h-8 w-8 text-gray-400 animate-spin" />
           </div>
@@ -667,7 +682,7 @@ export default function EnhancedCarePage() {
         </div>
       )}
       {flowStep === 'review' && request && !requestLoading && (
-        <div className="space-y-4">
+        <div role="tabpanel" id="panel-review" aria-labelledby="tab-review" className="space-y-4">
           <h2 className="text-lg font-bold text-gray-900">Job Complete</h2>
           <div className="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
             <CheckCircle className="h-12 w-12 text-green-600 mx-auto mb-3" />
@@ -677,7 +692,8 @@ export default function EnhancedCarePage() {
             </p>
             <button
               onClick={() => setRatingModal(true)}
-              className="mt-4 px-6 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800"
+              aria-label="Rate and review service"
+              className="mt-4 px-6 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 transition"
             >
               Rate & Review
             </button>
@@ -687,7 +703,7 @@ export default function EnhancedCarePage() {
 
       {/* Request History */}
       {flowStep === 'history' && (
-        <div className="space-y-3">
+        <div role="tabpanel" id="panel-history" aria-labelledby="tab-history" className="space-y-3">
           <h2 className="text-lg font-bold text-gray-900">Service History</h2>
           {loadingAll ? (
             <div className="space-y-3">
@@ -696,12 +712,13 @@ export default function EnhancedCarePage() {
               ))}
             </div>
           ) : allRequests.length === 0 ? (
-            <div className="text-center py-12">
+            <div className="text-center py-12 bg-white rounded-xl border border-gray-100 shadow-sm">
               <Wrench className="h-12 w-12 text-gray-300 mx-auto mb-3" />
               <p className="text-gray-500 text-sm">No service requests yet.</p>
               <button
                 onClick={() => setFlowStep('create')}
-                className="mt-3 px-6 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700"
+                aria-label="Create your first request"
+                className="mt-3 px-6 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition"
               >
                 Create Your First Request
               </button>
@@ -714,7 +731,7 @@ export default function EnhancedCarePage() {
                 <button
                   key={req.id}
                   onClick={() => handleViewRequest(req)}
-                  className="w-full text-left bg-white rounded-xl border border-gray-200 p-4 hover:shadow-sm transition-shadow"
+                  className="w-full text-left bg-white rounded-xl border border-gray-100 shadow-sm p-4 hover:shadow-md transition-shadow focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1 min-w-0">
@@ -752,7 +769,7 @@ export default function EnhancedCarePage() {
               Your payment of KES {(request?.final_amount || 0).toLocaleString()} will be held in escrow until the job is completed.
             </p>
           </div>
-          <div className="bg-gray-50 rounded-lg p-3 mb-4 text-sm space-y-1.5">
+          <div className="bg-gray-50 rounded-xl p-4 mb-4 text-sm space-y-2">
             <div className="flex justify-between">
               <span className="text-gray-500">Amount</span>
               <span className="font-semibold">KES {(request?.final_amount || 0).toLocaleString()}</span>
@@ -761,14 +778,15 @@ export default function EnhancedCarePage() {
               <span className="text-gray-500">Platform Fee (15%)</span>
               <span className="text-gray-700">KES {((request?.final_amount || 0) * 0.15).toFixed(0)}</span>
             </div>
-            <div className="flex justify-between border-t border-gray-200 pt-1.5">
+            <div className="flex justify-between border-t border-gray-200 pt-2">
               <span className="text-gray-500">Technician Receives</span>
               <span className="font-semibold text-green-600">KES {((request?.final_amount || 0) * 0.85).toFixed(0)}</span>
             </div>
           </div>
           <button
             onClick={handleFundEscrow}
-            className="w-full py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+            aria-label="Fund escrow and start job"
+            className="w-full py-3 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
           >
             Fund & Start Job
           </button>
@@ -781,7 +799,7 @@ export default function EnhancedCarePage() {
           <h3 className="text-lg font-bold text-gray-900 mb-4">Rate Service</h3>
           <div className="flex justify-center gap-2 mb-4">
             {[1, 2, 3, 4, 5].map((s) => (
-              <button key={s} onClick={() => setRating(s)} aria-label={`Rate ${s} star${s !== 1 ? 's' : ''}`}>
+              <button key={s} onClick={() => setRating(s)} aria-label={`Rate ${s} star${s !== 1 ? 's' : ''}`} className="focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2 rounded">
                 <Star className={`h-8 w-8 ${s <= rating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}`} />
               </button>
             ))}
@@ -791,11 +809,12 @@ export default function EnhancedCarePage() {
             value={review}
             onChange={(e) => setReview(e.target.value)}
             rows={3}
-            className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none mb-4"
+            className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none mb-4"
           />
           <button
             onClick={handleSubmitReview}
-            className="w-full py-2.5 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors"
+            aria-label="Submit review"
+            className="w-full py-3 bg-green-600 text-white font-medium rounded-xl hover:bg-green-700 transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
           >
             Submit Review
           </button>
