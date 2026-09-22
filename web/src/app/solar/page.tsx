@@ -36,11 +36,11 @@ export default function SolarHubPage() {
   const getFallbackImage = (idx: number) => {
     const fallbacks = [
       'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800',
-      'https://images.pexels.com/photos/9893727/pexels-photo-9893727.jpeg?auto=compress&cs=tinysrgb&w=800',
-      'https://images.pexels.com/photos/4148472/pexels-photo-4148472.jpeg?auto=compress&cs=tinysrgb&w=800',
-      'https://images.pexels.com/photos/15751120/pexels-photo-15751120.jpeg?auto=compress&cs=tinysrgb&w=800',
-      'https://images.pexels.com/photos/9799762/pexels-photo-9799762.jpeg?auto=compress&cs=tinysrgb&w=800',
-      'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800',
+      'https://images.pexels.com/photos/2800193/pexels-photo-2800193.jpeg?auto=compress&cs=tinysrgb&w=800',
+      'https://images.pexels.com/photos/1036936/pexels-photo-1036936.jpeg?auto=compress&cs=tinysrgb&w=800',
+      'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800',
+      'https://images.pexels.com/photos/1036936/pexels-photo-1036936.jpeg?auto=compress&cs=tinysrgb&w=800',
+      'https://images.pexels.com/photos/2800193/pexels-photo-2800193.jpeg?auto=compress&cs=tinysrgb&w=800',
     ];
     return fallbacks[idx % fallbacks.length];
   };
@@ -81,7 +81,7 @@ export default function SolarHubPage() {
     <div className="min-h-screen bg-gray-50">
       <div className="relative h-[50vh] min-h-[400px] w-full overflow-hidden">
         <Image 
-          src="https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800" 
+          src="https://images.pexels.com/photos/2800193/pexels-photo-2800193.jpeg?auto=compress&cs=tinysrgb&w=800" 
           alt="Aerial view of solar farm" 
           fill
           className="object-cover animate-ken-burns"
@@ -194,8 +194,8 @@ export default function SolarHubPage() {
               const percentRaised = Math.round((project.raisedAmount / project.targetAmount) * 100);
               const projectImages = [
                 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800',
-                'https://images.pexels.com/photos/4148472/pexels-photo-4148472.jpeg?auto=compress&cs=tinysrgb&w=800',
-                'https://images.pexels.com/photos/9799762/pexels-photo-9799762.jpeg?auto=compress&cs=tinysrgb&w=800',
+                'https://images.pexels.com/photos/1036936/pexels-photo-1036936.jpeg?auto=compress&cs=tinysrgb&w=800',
+                'https://images.pexels.com/photos/1036936/pexels-photo-1036936.jpeg?auto=compress&cs=tinysrgb&w=800',
               ];
               return (
                 <div key={project.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden card-premium">
@@ -239,7 +239,7 @@ export default function SolarHubPage() {
         {activeTab === 'referrals' && (
           <div className="max-w-3xl mx-auto pb-16 animate-fade-in-up">
             <div className="relative rounded-3xl overflow-hidden">
-              <Image src="https://images.pexels.com/photos/15751137/pexels-photo-15751137.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Business partnership" fill className="object-cover" />
+              <Image src="https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Business partnership" fill className="object-cover" />
               <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/90 via-blue-900/80 to-emerald-900/80"></div>
               <div className="relative z-10 p-8 sm:p-12 text-center text-white">
                 <Share2 className="h-16 w-16 mx-auto mb-4 text-yellow-400" />

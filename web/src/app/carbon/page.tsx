@@ -196,7 +196,7 @@ export default function CarbonVaultPage() {
       {/* Hero */}
       <div className="relative h-[60vh] min-h-[450px] w-full overflow-hidden">
         <img
-          src="https://images.pexels.com/photos/9799706/pexels-photo-9799706.jpeg?auto=compress&cs=tinysrgb&w=800"
+          src="https://images.pexels.com/photos/257736/pexels-photo-257736.jpeg?auto=compress&cs=tinysrgb&w=800"
           alt="Lush forest canopy"
           className="w-full h-full object-cover animate-ken-burns"
         />
@@ -338,7 +338,7 @@ export default function CarbonVaultPage() {
             {/* Revenue Breakdown */}
             <div className="relative rounded-2xl overflow-hidden">
               <img
-                src="https://images.pexels.com/photos/15751130/pexels-photo-15751130.jpeg?auto=compress&cs=tinysrgb&w=800"
+                src="https://images.pexels.com/photos/1470171/pexels-photo-1470171.jpeg?auto=compress&cs=tinysrgb&w=800"
                 alt="Earth from space"
                 className="absolute inset-0 w-full h-full object-cover"
               />
@@ -378,8 +378,8 @@ export default function CarbonVaultPage() {
             {store.pools.map((pool, idx) => {
               const poolImages = [
                 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800',
-                'https://images.pexels.com/photos/4148472/pexels-photo-4148472.jpeg?auto=compress&cs=tinysrgb&w=800',
-                'https://images.pexels.com/photos/9799762/pexels-photo-9799762.jpeg?auto=compress&cs=tinysrgb&w=800',
+                'https://images.pexels.com/photos/1036936/pexels-photo-1036936.jpeg?auto=compress&cs=tinysrgb&w=800',
+                'https://images.pexels.com/photos/1036936/pexels-photo-1036936.jpeg?auto=compress&cs=tinysrgb&w=800',
               ];
               return (
                 <div key={pool.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden card-premium">
@@ -524,7 +524,7 @@ export default function CarbonVaultPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {credits.map((credit) => (
-                <div key={credit.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition">
+                <div key={credit.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
                   <div className="flex items-start justify-between mb-4">
                     <div>
                       <h3 className="font-bold text-gray-900">{credit.poolName}</h3>

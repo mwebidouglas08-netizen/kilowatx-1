@@ -47,7 +47,7 @@ export default function TradingPage() {
   return (
     <div className="max-w-7xl mx-auto">
       <div className="relative h-48 sm:h-64 w-full overflow-hidden rounded-b-3xl">
-        <img src="https://images.pexels.com/photos/9893729/pexels-photo-9893729.jpeg?auto=compress&cs=tinysrgb&w=800" alt="P2P Energy" className="w-full h-full object-cover" />
+        <img src="https://images.pexels.com/photos/1470171/pexels-photo-1470171.jpeg?auto=compress&cs=tinysrgb&w=800" alt="P2P Energy" className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent"></div>
         <div className="absolute bottom-6 left-6 text-white animate-fade-in-up">
           <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><Users className="text-green-400" /> P2P Energy Trading</h1>

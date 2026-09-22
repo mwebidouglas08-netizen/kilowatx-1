@@ -71,7 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="apple-mobile-web-app-title" content="KilowattX" />
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
-      <body className={inter.className}>
+      <body className={inter.className} style={{ scrollBehavior: 'smooth' }}>
         <Providers>
           <SWRegister />
           <PageLoader />

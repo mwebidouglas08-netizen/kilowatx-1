@@ -117,3 +117,52 @@ body { overflow-x: hidden; }
 .animate-blink {
   animation: blink 0.8s step-end infinite;
 }
+
+/* Hero fade-in entrance animation */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fadeIn 1s ease-out forwards;
+}
+.animate-fade-in-delay-1 {
+  animation: fadeIn 1s ease-out 0.2s forwards;
+  opacity: 0;
+}
+.animate-fade-in-delay-2 {
+  animation: fadeIn 1s ease-out 0.4s forwards;
+  opacity: 0;
+}
+.animate-fade-in-delay-3 {
+  animation: fadeIn 1s ease-out 0.6s forwards;
+  opacity: 0;
+}
+
+/* Clean Trusted By logos */
+.trusted-logo {
+  filter: grayscale(100%);
+  opacity: 0.5;
+  transition: all 0.3s ease;
+}
+.trusted-logo:hover {
+  filter: grayscale(0%);
+  opacity: 1;
+}
+
+/* Smooth hover scale for interactive cards */
+.hover-lift {
+  transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.3s ease;
+}
+.hover-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.12);
+}
+
+/* Back to top button refined */
+.back-to-top {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.back-to-top:hover {
+  transform: translateY(-2px);
+}

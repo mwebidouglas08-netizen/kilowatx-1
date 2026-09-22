@@ -30,20 +30,20 @@ export default function Home() {
         </div>
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 text-center text-white pt-24 pb-12 sm:pt-20 sm:pb-16">
-          <div className="inline-flex items-center gap-2 bg-white/10 px-5 py-2 rounded-full text-sm font-medium mb-8">
+          <div className="inline-flex items-center gap-2 bg-white/10 px-5 py-2 rounded-full text-sm font-medium mb-8 animate-fade-in">
             <span className="w-2 h-2 bg-emerald-400 rounded-full"></span>
             <span>Powering 102+ Verified Solar Partners Across East Africa</span>
           </div>
           
-          <h1 className="text-3xl sm:text-5xl lg:text-7xl font-extrabold mb-6 leading-[1.15] tracking-tight">
+          <h1 className="text-3xl sm:text-5xl lg:text-7xl font-extrabold mb-6 leading-[1.15] tracking-tight animate-fade-in">
             Decentralizing Energy Access Across Africa
           </h1>
           
-          <p className="text-base sm:text-xl text-slate-200 max-w-3xl mx-auto mb-10 leading-relaxed px-2">
+          <p className="text-base sm:text-xl text-slate-200 max-w-3xl mx-auto mb-10 leading-relaxed px-2 animate-fade-in-delay-1">
             KilowattX combines IoT smart metering, blockchain transparency, and a collaborative solar partner network to turn clean energy into a verifiable, tradeable, and inclusive asset.
           </p>
           
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center animate-fade-in-delay-2">
             <Link href="/dashboard" className="group bg-white text-slate-900 px-8 py-4 rounded-xl font-bold hover:bg-slate-100 transition-all duration-300 shadow-lg flex items-center justify-center gap-2 text-base">
               Launch Dashboard <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
             </Link>
@@ -53,7 +53,7 @@ export default function Home() {
           </div>
           <p className="text-slate-400 text-xs mt-3">Households: create your personal home &bull; Technicians: onboard via KYC & start earning</p>
 
-          <div className="mt-16 grid grid-cols-3 gap-4 max-w-3xl mx-auto">
+          <div className="mt-16 grid grid-cols-3 gap-4 max-w-3xl mx-auto animate-fade-in-delay-3">
             {[
               { value: '102+', label: 'Solar Partners' },
               { value: '150MW', label: 'Capacity Tracked' },
@@ -69,10 +69,10 @@ export default function Home() {
       </section>
 
       {/* ============ TRUSTED BY ============ */}
-      <section className="w-full bg-white border-b border-gray-100 py-8">
+      <section className="w-full bg-white border-b border-gray-100 py-10">
         <div className="max-w-7xl mx-auto px-4">
-          <p className="text-center text-xs font-semibold text-gray-400 uppercase tracking-widest mb-6">Trusted by leading solar companies & institutions</p>
-          <div className="flex flex-wrap justify-center items-center gap-x-10 gap-y-4">
+          <p className="text-center text-xs font-semibold text-gray-400 uppercase tracking-widest mb-8">Trusted by leading solar companies & institutions</p>
+          <div className="flex flex-wrap justify-center items-center gap-x-12 gap-y-6">
             {[
               { name: 'M-KOPA', domain: 'm-kopa.com' },
               { name: 'd.light', domain: 'dlight.com' },
@@ -81,11 +81,11 @@ export default function Home() {
               { name: 'PowerGen', domain: 'powergen.com' },
               { name: 'Sun King', domain: 'sunking.com' },
             ].map((co) => (
-              <div key={co.name} className="flex items-center gap-2 bg-gray-50 rounded-lg px-4 py-2 border border-gray-100">
+              <div key={co.name} className="flex items-center gap-2.5 bg-gray-50/80 rounded-xl px-5 py-2.5 border border-gray-100 hover:bg-white hover:shadow-sm transition-all duration-300">
                 <img
                   src={`https://logo.clearbit.com/${co.domain}`}
                   alt={`${co.name} logo`}
-                  className="h-6 w-auto object-contain"
+                  className="h-7 w-auto object-contain trusted-logo"
                   onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                 />
                 <span className="text-sm font-semibold text-gray-500">{co.name}</span>
@@ -133,13 +133,13 @@ export default function Home() {
               icon: Leaf, bgClass: 'bg-green-600', title: 'Carbon Vault', 
               desc: 'Aggregate micro-contributions into tradeable carbon credits. Sell to corporates, earn Energy Cash.', 
               link: '/carbon',
-              img: 'https://images.pexels.com/photos/4148472/pexels-photo-4148472.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
+              img: 'https://images.pexels.com/photos/1036936/pexels-photo-1036936.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
             { 
               icon: Coins, bgClass: 'bg-amber-500', title: 'Fractional Solar NFTs', 
               desc: 'Tokenized solar infrastructure. Own a share of a solar farm and earn passive income from energy generated.', 
               link: '/nfts',
-              img: 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
+              img: 'https://images.pexels.com/photos/2800193/pexels-photo-2800193.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
             { 
               icon: Vote, bgClass: 'bg-rose-600', title: 'Community Energy DAOs', 
@@ -151,7 +151,7 @@ export default function Home() {
               icon: Building2, bgClass: 'bg-red-600', title: 'Utility Integration', 
               desc: 'Purchase electricity from providers like Kenya Power using stablecoins. Seamless, instant, transparent.', 
               link: '/utility',
-              img: 'https://images.pexels.com/photos/414839/pexels-photo-414839.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
+              img: 'https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
             { 
               icon: Shield, bgClass: 'bg-emerald-600', title: 'Smart Metering & IoT', 
@@ -160,7 +160,7 @@ export default function Home() {
               img: 'https://images.pexels.com/photos/414860/pexels-photo-414860.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
           ].map((item, idx) => (
-            <Link key={idx} href={item.link} className="group bg-white rounded-2xl overflow-hidden border border-gray-200 shadow-sm hover:shadow-lg transition-shadow duration-300">
+            <Link key={idx} href={item.link} className="group bg-white rounded-2xl overflow-hidden border border-gray-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
               <div className="relative h-48 overflow-hidden">
                 <Image src={item.img} alt={item.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent"></div>
@@ -289,7 +289,7 @@ export default function Home() {
       {showScrollTop && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed bottom-6 right-6 z-50 bg-blue-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition-all duration-300 hover:scale-110"
+          className="fixed bottom-8 right-8 z-50 bg-white text-slate-900 p-3.5 rounded-full shadow-lg hover:shadow-xl border border-gray-200 transition-all duration-300 hover:-translate-y-1 back-to-top"
           aria-label="Scroll to top"
         >
           <ArrowUp className="h-5 w-5" />
