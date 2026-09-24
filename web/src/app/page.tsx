@@ -18,20 +18,22 @@ export default function Home() {
     <div className="flex flex-col items-center bg-gray-50">
       {/* ============ HERO ============ */}
       <section className="relative w-full min-h-[100dvh] flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 z-0 bg-slate-900">
           <Image 
             src="https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800"
             alt="Solar panels under blue sky" 
             fill
             className="object-cover"
             priority
+            sizes="100vw"
+            unoptimized
           />
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-slate-900/75 to-blue-900/60"></div>
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/85 via-slate-900/70 to-blue-900/50"></div>
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(59,130,246,0.15),_transparent_60%)]"></div>
         </div>
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 text-center text-white pt-20 sm:pt-24 pb-12 sm:pb-16">
-          <div className="inline-flex items-center gap-2 bg-emerald-500/20 border border-emerald-400/30 px-5 py-2 rounded-full text-sm font-medium mb-8 animate-fade-in backdrop-blur-sm">
+          <div className="inline-flex items-center gap-2 bg-emerald-500/20 border border-emerald-400/30 px-5 py-2 rounded-full text-sm font-medium mb-8 animate-fade-in backdrop-blur-sm shadow-lg shadow-emerald-900/20">
             <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
             <span>Powering 102+ Verified Solar Partners Across East Africa</span>
           </div>

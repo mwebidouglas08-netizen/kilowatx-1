@@ -172,8 +172,9 @@ export default function EnhancedCarePage() {
   const [techSpecialtyFilter, setTechSpecialtyFilter] = useState('all');
 
   // Location state
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; address?: string } | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; address?: string; accuracy?: number; city?: string; region?: string; country?: string; street?: string; postalCode?: string } | null>(null);
   const [detectingLocation, setDetectingLocation] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
 
   // AI Analysis
   const aiAnalysis = useAIAnalysis(quotations.filter((q) => q.status === 'pending'), request?.issue_type || '');
@@ -280,15 +281,28 @@ export default function EnhancedCarePage() {
 
   const handleDetectLocation = useCallback(async () => {
     setDetectingLocation(true);
+    setLocationError(null);
     try {
       const loc = await gisStore.getUserLocation();
       if (loc) {
         const addr = await gisStore.reverseGeocode(loc.lat, loc.lng);
-        setUserLocation({ lat: loc.lat, lng: loc.lng, address: addr?.formatted || `${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}` });
-        setToast({ isVisible: true, message: 'Location detected successfully!', type: 'success' });
+        setUserLocation({
+          lat: loc.lat,
+          lng: loc.lng,
+          address: addr?.formatted || `${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}`,
+          accuracy: loc.accuracy,
+          city: addr?.city,
+          region: addr?.region,
+          country: addr?.country,
+          street: addr?.street,
+          postalCode: addr?.postalCode,
+        });
+        setToast({ isVisible: true, message: `Location found: ${addr?.formatted?.slice(0, 60) || 'your current position'}`, type: 'success' });
       }
-    } catch {
-      setToast({ isVisible: true, message: 'Could not detect location. Please enter your address manually.', type: 'error' });
+    } catch (err: any) {
+      const msg = err?.message || 'Could not detect location. Please enter your address manually.';
+      setLocationError(msg);
+      setToast({ isVisible: true, message: msg, type: 'error' });
     } finally {
       setDetectingLocation(false);
     }
@@ -322,39 +336,68 @@ export default function EnhancedCarePage() {
               </div>
               <div>
                 <h3 className="font-semibold text-gray-900 text-sm">Share your location to find nearby technicians</h3>
-                <p className="text-xs text-gray-500 mt-0.5">We'll match you with the best verified professionals in your area.</p>
+                <p className="text-xs text-gray-500 mt-0.5">We use your real GPS position to match you with the closest verified professionals.</p>
               </div>
             </div>
             <button
               onClick={handleDetectLocation}
               disabled={detectingLocation}
-              aria-label="Detect location"
+              aria-label="Detect my precise location"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
             >
               {detectingLocation ? (
                 <>
                   <RefreshCw className="h-4 w-4 animate-spin" />
-                  Detecting...
+                  Locating you...
                 </>
               ) : (
                 <>
                   <MapPin className="h-4 w-4" />
-                  Detect Location
+                  Detect My Location
                 </>
               )}
             </button>
           </div>
+          {locationError && (
+            <p className="text-xs text-red-600 mt-3 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{locationError}</p>
+          )}
+          <p className="text-[11px] text-gray-400 mt-3">Your browser will ask for permission. We only use your location to find nearby technicians — never stored without your request.</p>
         </div>
       )}
       {userLocation && (
-        <div className="mb-6 bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center gap-3">
-          <MapPin className="h-5 w-5 text-emerald-600 flex-shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-xs text-emerald-700 font-medium">Location detected</p>
-            <p className="text-sm text-gray-900 truncate">{userLocation.address}</p>
+        <div className="mb-6 bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+          <div className="flex items-start gap-3">
+            <div className="bg-emerald-100 p-2 rounded-lg flex-shrink-0">
+              <MapPin className="h-5 w-5 text-emerald-600" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-emerald-700 font-semibold flex items-center gap-1.5">
+                <CheckCircle className="h-3.5 w-3.5" /> Your precise location
+              </p>
+              <p className="text-sm text-gray-900 mt-1 leading-snug">{userLocation.address}</p>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {userLocation.street && <span className="text-[11px] bg-white border border-emerald-100 text-gray-600 px-2 py-0.5 rounded-full">{userLocation.street}</span>}
+                {userLocation.city && <span className="text-[11px] bg-white border border-emerald-100 text-gray-600 px-2 py-0.5 rounded-full">{userLocation.city}</span>}
+                {userLocation.region && <span className="text-[11px] bg-white border border-emerald-100 text-gray-600 px-2 py-0.5 rounded-full">{userLocation.region}</span>}
+                {userLocation.country && <span className="text-[11px] bg-white border border-emerald-100 text-gray-600 px-2 py-0.5 rounded-full">{userLocation.country}</span>}
+                {userLocation.postalCode && <span className="text-[11px] bg-white border border-emerald-100 text-gray-600 px-2 py-0.5 rounded-full">{userLocation.postalCode}</span>}
+              </div>
+              <p className="text-[11px] text-gray-400 mt-2 font-mono">
+                {userLocation.lat.toFixed(6)}, {userLocation.lng.toFixed(6)}
+                {userLocation.accuracy != null && <span> · ±{Math.round(userLocation.accuracy)}m accuracy</span>}
+                <span> · High-accuracy GPS</span>
+              </p>
+            </div>
+            <button onClick={() => { setUserLocation(null); setLocationError(null); }} aria-label="Clear location" className="text-gray-400 hover:text-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 rounded p-1">
+              <XCircle className="h-5 w-5" />
+            </button>
           </div>
-          <button onClick={() => setUserLocation(null)} aria-label="Remove location" className="text-gray-400 hover:text-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 rounded">
-            <XCircle className="h-4 w-4" />
+          <button
+            onClick={handleDetectLocation}
+            disabled={detectingLocation}
+            className="mt-3 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 text-xs text-emerald-700 hover:text-emerald-800 font-medium bg-white border border-emerald-200 px-3 py-1.5 rounded-lg hover:bg-emerald-50 transition-colors disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${detectingLocation ? 'animate-spin' : ''}`} /> Re-detect location
           </button>
         </div>
       )}
@@ -557,9 +600,9 @@ export default function EnhancedCarePage() {
           </div>
 
           {!userLocation && (
-            <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-sm text-yellow-800 flex items-start gap-2">
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-800 flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>No location detected. Using default Nairobi coordinates. Enable location services for better technician matching.</span>
+              <span>No precise location yet — we will use your entered address and Nairobi as fallback. Tap <strong>Detect My Location</strong> above for accurate nearby matching.</span>
             </div>
           )}
           <button
