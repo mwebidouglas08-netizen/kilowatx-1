@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Zap, Sun, Wrench, Leaf, Coins, Vote, Building2, Shield, ArrowRight, CheckCircle2, Phone, Mail, MapPin, Star, ChevronRight, BarChart3, Package, Users, Home as HomeIcon, Globe, ArrowUp, Play, Award, Battery, ShoppingBag } from 'lucide-react';
+import { Zap, Sun, Wrench, Leaf, Coins, Vote, Building2, Shield, ArrowRight, CheckCircle2, Phone, Mail, MapPin, Star, ChevronRight, BarChart3, Package, Users, Home as HomeIcon, Globe, ArrowUp, Award } from 'lucide-react';
 
 /* Hero background: cross-fade + ken-burns like Sunking video hero */
 const HERO_SLIDES = [
@@ -71,25 +71,24 @@ export default function Home() {
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white pt-24 pb-16 sm:pt-28 sm:pb-20">
           <p className="text-xs sm:text-sm font-semibold tracking-[0.2em] uppercase text-solar-flare-start mb-4 animate-fade-in">
-            Reliable · Verified · Inclusive — East Africa
+            Decentralized Energy · East Africa
           </p>
 
-          {/* Sunking-style: large, warm, human */}
           <h1 className="text-4xl sm:text-5xl lg:text-[4.5rem] font-extrabold leading-[0.95] tracking-tighter animate-fade-in">
-            Affordable Solar Power<br />
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-solar-flare-start to-solar-flare-end">in Kenya</span>
+            Decentralizing Energy<br />
+            <span className="bg-clip-text text-transparent bg-gradient-to-r from-solar-flare-start to-solar-flare-end">Access Across Africa</span>
           </h1>
 
           <p className="text-base sm:text-lg text-white/80 max-w-2xl mx-auto mt-5 leading-relaxed animate-fade-in-delay-1">
-            Connect to reliable, stress-free solar — from lanterne to multi-kilowatt systems. Installation, warranty and after-sales care included.
+            IoT smart metering, blockchain transparency, and a collaborative solar partner network — turning clean energy into a verifiable, tradeable, and inclusive asset.
           </p>
 
-          {/* Sunking triple-badges */}
+          {/* Trust badges — KilowattX proof points */}
           <div className="mt-6 flex flex-wrap justify-center gap-3 sm:gap-4 animate-fade-in-delay-1">
             {[
-              "Kenya's most trusted provider",
-              'Installation, warranty & after-sales included',
-              'Pay outright or EasyBuy instalments',
+              "Kenya's most trusted energy platform",
+              'Installation, metering & warranty included',
+              'Pay via M-Pesa or stablecoins',
             ].map((b) => (
               <span key={b} className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white/90 bg-white/10 backdrop-blur-sm border border-white/15 px-3 py-1.5 rounded-full">
                 <CheckCircle2 className="h-3.5 w-3.5 text-solar-flare-start shrink-0" /> {b}
@@ -260,41 +259,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ============ SOLAR PRODUCTS STRIP — Sunking: Our Solar Products (alternating image/text) ============ */}
-      <section className="w-full bg-cloud-white py-16 sm:py-24">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
-            <p className="text-sm font-semibold tracking-widest uppercase text-solar-flare-start mb-3">Our Solar Products</p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-graphite">Solutions for every need</h2>
-            <p className="text-gray-500 mt-3 text-base">From lanterns to inverter systems — reliable, affordable, warrantied.</p>
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
-            {[
-              { title: 'Solar Lanterns', desc: 'Portable lighting, phone charging, music & radio — perfect for on-the-go.', img: 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800', href: '/bulkbuy', cta: 'Browse our range' },
-              { title: 'Solar Home Systems', desc: 'Light your home, charge phones, power TVs and fans with ultra-affordable systems.', img: 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800', href: '/bulkbuy', cta: 'Browse our range' },
-              { title: 'Solar Inverter Systems', desc: 'Complete AC solar + storage for homes and businesses — up to multi-kW.', img: 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800', href: '/bulkbuy', cta: 'Browse our range' },
-            ].map((p) => (
-              <div key={p.title} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-md hover:-translate-y-1 transition-all duration-300">
-                <div className="relative h-56 overflow-hidden">
-                  <Image src={p.img} alt={p.title} fill className="object-cover" unoptimized sizes="(max-width: 1024px) 100vw, 33vw" />
-                </div>
-                <div className="p-6">
-                  <h3 className="text-lg font-bold text-graphite">{p.title}</h3>
-                  <p className="text-sm text-gray-500 mt-1.5 leading-relaxed">{p.desc}</p>
-                  <Link href={p.href} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-solar-flare-end hover:text-solar-flare-start transition-colors">
-                    {p.cta} <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-8 text-center">
-            <Link href="/bulkbuy" className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-white border border-gray-200 text-graphite font-semibold text-sm hover:border-solar-flare-start/30 hover:bg-solar-flare-start/5 transition-colors">
-              <ShoppingBag className="h-4 w-4" /> Explore all products
-            </Link>
-          </div>
-        </div>
-      </section>
+
 
       {/* ============ DUAL PORTALS ============ */}
       <section className="w-full bg-white py-16 sm:py-20">
