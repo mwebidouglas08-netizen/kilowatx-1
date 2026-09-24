@@ -4,16 +4,11 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Zap, Sun, Wrench, Leaf, Coins, Vote, Building2, Shield, ArrowRight, CheckCircle2, Phone, Mail, MapPin, Star, ChevronRight, BarChart3, Package, Users, Home as HomeIcon, Globe, ArrowUp, Award } from 'lucide-react';
 
-/* Hero background: cross-fade + ken-burns like Sunking video hero */
-const HERO_SLIDES = [
-  { src: 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1', alt: 'Solar panels under blue sky' },
-  { src: 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800', alt: 'Technician carrying solar panel on rooftop' },
-  { src: 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800', alt: 'Technician securing solar panel' },
-];
+/* Hero: single real HD image + real HD video — no AI animation */
+const HERO_POSTER = 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1';
 
 export default function Home() {
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [heroIndex, setHeroIndex] = useState(0);
 
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > 500);
@@ -21,46 +16,35 @@ export default function Home() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  /* Auto-rotate hero like Sunking carousel */
-  useEffect(() => {
-    const t = setInterval(() => setHeroIndex((p) => (p + 1) % HERO_SLIDES.length), 5000);
-    return () => clearInterval(t);
-  }, []);
-
   return (
     <div className="flex flex-col items-center bg-cloud-white">
-      {/* ============ HERO — Video-like cross-fade background (Sunking style) ============ */}
+      {/* ============ HERO — Real HD image + real HD video (Kenyan solar) ============ */}
       <section className="relative w-full min-h-[90vh] flex items-center justify-center overflow-hidden bg-deep-night">
-        {/* Video + image cross-fade background — Sunking video hero */}
         <div className="absolute inset-0 z-0">
-          {/* Looping muted HD video — real solar footage */}
+          {/* Real HD image — static fallback, clearly visible */}
+          <Image
+            src={HERO_POSTER}
+            alt="Solar panels under bright Kenyan sun"
+            fill
+            className="object-cover"
+            priority
+            sizes="100vw"
+            unoptimized
+          />
+          {/* Real HD video — solar installation, Nairobi context (poster = same HD image) */}
           <video
             autoPlay
             muted
             loop
             playsInline
             preload="auto"
-            poster="https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1"
+            poster={HERO_POSTER}
             className="absolute inset-0 w-full h-full object-cover"
           >
             <source src="https://videos.pexels.com/video-files/18069234/18069234-uhd_1440_1440_24fps.mp4" type="video/mp4" />
           </video>
-          {/* Cross-fading HD images on top of video for interchanging animation */}
-          {HERO_SLIDES.map((slide, i) => (
-            <div key={slide.src} className={`absolute inset-0 transition-opacity duration-[1500ms] ease-in-out ${heroIndex === i ? 'opacity-70' : 'opacity-0'}`}>
-              <Image
-                src={slide.src}
-                alt={slide.alt}
-                fill
-                className="object-cover"
-                priority={i === 0}
-                sizes="100vw"
-                unoptimized
-              />
-            </div>
-          ))}
-          <div className="absolute inset-0 bg-gradient-to-t from-deep-night via-deep-night/60 to-deep-night/25"></div>
-          <div className="absolute inset-0 bg-gradient-to-r from-deep-night/50 via-transparent to-transparent"></div>
+          <div className="absolute inset-0 bg-gradient-to-t from-deep-night via-deep-night/65 to-deep-night/20"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-deep-night/55 via-transparent to-transparent"></div>
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(255,200,55,0.08),_transparent_60%)]"></div>
         </div>
 
@@ -83,15 +67,15 @@ export default function Home() {
             IoT smart metering, blockchain transparency, and a collaborative solar partner network — turning clean energy into a verifiable, tradeable, and inclusive asset.
           </p>
 
-          {/* Trust badges — KilowattX proof points */}
+          {/* Core KilowattX capabilities */}
           <div className="mt-6 flex flex-wrap justify-center gap-3 sm:gap-4 animate-fade-in-delay-1">
             {[
-              "Kenya's most trusted energy platform",
-              'Installation, metering & warranty included',
-              'Pay via M-Pesa or stablecoins',
-            ].map((b) => (
-              <span key={b} className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white/90 bg-white/10 backdrop-blur-sm border border-white/15 px-3 py-1.5 rounded-full">
-                <CheckCircle2 className="h-3.5 w-3.5 text-solar-flare-start shrink-0" /> {b}
+              { label: 'Verified technicians & GIS matching', icon: Wrench },
+              { label: 'IoT metering & carbon vault', icon: BarChart3 },
+              { label: 'Escrow, bulk buy & DAO governance', icon: Shield },
+            ].map((item) => (
+              <span key={item.label} className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white/90 bg-white/10 backdrop-blur-sm border border-white/15 px-3 py-1.5 rounded-full">
+                <item.icon className="h-3.5 w-3.5 text-solar-flare-start shrink-0" /> {item.label}
               </span>
             ))}
           </div>
@@ -104,10 +88,10 @@ export default function Home() {
               Shop Solar Solutions <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
             </Link>
             <Link
-              href="/solar"
+              href="/bulkbuy"
               className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-white font-semibold hover:bg-white/15 hover:border-white/30 transition-all duration-300 text-sm sm:text-base min-w-[200px] focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night"
             >
-              Find Your Nearest Shop
+              <Package className="h-4 w-4" /> Explore Bulk Buy
             </Link>
           </div>
 
@@ -116,18 +100,6 @@ export default function Home() {
             <span className="underline underline-offset-4 group-hover/link:text-solar-flare-start">Find verified pros near you</span>
             <ArrowRight className="h-3.5 w-3.5 group-hover/link:translate-x-0.5 transition-transform" />
           </Link>
-
-          {/* Hero dot indicators — Sunking carousel control */}
-          <div className="mt-8 flex justify-center gap-2">
-            {HERO_SLIDES.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setHeroIndex(i)}
-                aria-label={`Go to slide ${i + 1}`}
-                className={`h-1.5 rounded-full transition-all duration-500 ${heroIndex === i ? 'w-8 bg-solar-flare-start' : 'w-3 bg-white/30 hover:bg-white/50'}`}
-              />
-            ))}
-          </div>
 
           {/* Mini stats row — Sunking: MW / projects / staff */}
           <div className="mt-10 flex flex-wrap justify-center gap-8 sm:gap-12 animate-fade-in-delay-3">
