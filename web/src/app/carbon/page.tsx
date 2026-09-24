@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from 'react';
 
 import { Leaf, TrendingUp, DollarSign, Users, Factory, CheckCircle, Clock, Package, Zap, TreePine, Plus, Globe2, FileText, Shield, ArrowRightLeft, BadgeCheck, History, AlertCircle } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { CurrencyDisplay } from '@/components/ui/CurrencyDisplay';
 import { Toast } from '@/components/ui/Toast';
 import { carbonVaultStore, useCarbonVaultStore, KWH_TO_CO2_FACTOR, CarbonPool, VerificationStage } from '@/lib/carbonVaultStore';
 import Link from 'next/link';
@@ -303,7 +304,7 @@ export default function CarbonVaultPage() {
                       <div className="flex justify-between items-start mb-3 flex-wrap gap-2">
                         <div>
                           <h3 className="font-bold text-gray-900">{pool.name}</h3>
-                          <p className="text-xs text-gray-500">{pool.totalCo2Tons.toFixed(2)} tons CO₂ • ${pool.pricePerTon}/ton</p>
+                          <p className="text-xs text-gray-500">{pool.totalCo2Tons.toFixed(2)} tons CO₂ · <CurrencyDisplay amount={pool.pricePerTon} fromCurrency="USD" />/ton</p>
                         </div>
                         {pool.stage !== 'sold' && (
                           <button

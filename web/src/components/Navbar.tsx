@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { Zap, Menu, X, Wallet, ChevronDown, User, Home, Sun, Wrench, Leaf, Package, Shield, Globe, TrendingUp, BarChart3, Coins, Vote } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAccount, useDisconnect, useConnect } from 'wagmi';
+import { CurrencySelector } from '@/components/ui/CurrencySelector';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -30,8 +31,12 @@ export function Navbar() {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) setShowConnect(false);
       if (moreRef.current && !moreRef.current.contains(e.target as Node)) setShowMore(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setShowConnect(false); setShowMore(false); setIsOpen(false); }
+    };
     document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', onKey); };
   }, []);
 
   useEffect(() => { setIsOpen(false); }, [pathname]);
@@ -91,7 +96,10 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => setShowMore(!showMore)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors"
+                  aria-label="More options"
+                  aria-expanded={showMore}
+                  aria-haspopup="menu"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   More <ChevronDown className={`h-4 w-4 transition-transform ${showMore ? 'rotate-180' : ''}`} />
                 </button>
@@ -115,6 +123,7 @@ export function Navbar() {
             </div>
 
             <div className="hidden lg:flex items-center gap-3">
+              <CurrencySelector compact />
               <Link href="/login" className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-blue-600 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors">
                 <User className="h-4 w-4" /> Login
               </Link>
@@ -129,7 +138,10 @@ export function Navbar() {
                   <button
                     type="button"
                     onClick={() => setShowConnect(!showConnect)}
-                    className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex items-center gap-2"
+                    aria-label="Connect wallet"
+                    aria-expanded={showConnect}
+                    aria-haspopup="menu"
+                    className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <Wallet className="h-4 w-4" /> Connect
                     <ChevronDown className={`h-4 w-4 transition-transform ${showConnect ? 'rotate-180' : ''}`} />
@@ -149,7 +161,7 @@ export function Navbar() {
               </div>
             </div>
 
-            <button type="button" onClick={() => setIsOpen(!isOpen)} className="lg:hidden p-2 text-gray-600 hover:text-gray-900">
+            <button type="button" onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Close menu' : 'Open menu'} aria-expanded={isOpen} aria-controls="mobile-menu" className="lg:hidden p-2 text-gray-600 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg">
               {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
           </div>
@@ -157,17 +169,21 @@ export function Navbar() {
       </nav>
 
       {isOpen && (
-        <div className="fixed inset-0 z-[55] bg-white lg:hidden overflow-y-auto">
+        <div id="mobile-menu" className="fixed inset-0 z-[55] bg-white lg:hidden overflow-y-auto">
           <div className="flex items-center justify-between h-16 px-4 border-b border-gray-100">
             <Link href="/" className="flex items-center gap-2" onClick={() => setIsOpen(false)}>
               <div className="bg-blue-600 p-1.5 rounded-lg"><Zap className="h-5 w-5 text-white" /></div>
               <span className="text-xl font-bold text-gray-900">KilowattX</span>
             </Link>
-            <button type="button" onClick={() => setIsOpen(false)} className="p-2 text-gray-600">
+            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close menu" className="p-2 text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg">
               <X className="h-6 w-6" />
             </button>
           </div>
           <div className="p-4 space-y-1">
+            <div className="px-4 py-2 flex items-center justify-between">
+              <span className="text-sm font-medium text-gray-500">Currency</span>
+              <CurrencySelector compact />
+            </div>
             <Link href="/login" onClick={() => setIsOpen(false)} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-50 text-blue-600 font-semibold text-base">
               <User className="h-5 w-5" /> Login / Sign Up
             </Link>
@@ -208,17 +224,19 @@ export function Navbar() {
                   <button type="button" onClick={() => { disconnect(); setIsOpen(false); }} className="text-xs text-red-500 font-semibold ml-auto">Disconnect</button>
                 </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    connectors.forEach((c) => { connect({ connector: c }); });
-                    setIsOpen(false);
-                  }}
-                  disabled={isPending}
-                  className="w-full bg-blue-600 text-white px-4 py-3 rounded-xl font-semibold text-base flex items-center justify-center gap-2"
-                >
-                  <Wallet className="h-5 w-5" /> {isPending ? 'Connecting...' : 'Connect Wallet'}
-                </button>
+                <div className="space-y-2">
+                  {connectors.map((c) => (
+                    <button
+                      key={c.uid}
+                      type="button"
+                      onClick={() => { connect({ connector: c }); setIsOpen(false); }}
+                      disabled={isPending}
+                      className="w-full bg-blue-600 text-white px-4 py-3 rounded-xl font-semibold text-base flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      <Wallet className="h-5 w-5" /> {c.name}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
           </div>

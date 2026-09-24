@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Shield, Users, CheckCircle, XCircle, FileText, LogOut, AlertTriangle, Search, Trash2, Mail, Star, MapPin, Phone, Globe,
+  Shield, Users, CheckCircle, XCircle, X, FileText, LogOut, AlertTriangle, Search, Trash2, Mail, Star, MapPin, Phone, Globe,
   Briefcase, Wrench, DollarSign, Activity, Sun, Plus, Edit3, Eye, Ban, Send, Image as ImageIcon, Building2, Settings, Bell, TrendingUp, Clock, Filter, RefreshCw, UserPlus, Zap, Award, Home
 } from 'lucide-react';
 import { isAuthenticated, logout } from '@/lib/adminAuth';
@@ -45,6 +45,10 @@ export default function AdminDashboard() {
   const [solarImagePreview, setSolarImagePreview] = useState<string>('');
   const [jobStatusFilter, setJobStatusFilter] = useState<string>('all');
   const [broadcastMsg, setBroadcastMsg] = useState('');
+  const [showAddTechModal, setShowAddTechModal] = useState(false);
+  const [techForm, setTechForm] = useState({ name: '', email: '', phone: '', specialty: '', mpesa_number: '', rating: 5, city: '', location_lat: '', location_lng: '', location_address: '' });
+  const [techSubmitting, setTechSubmitting] = useState(false);
+  const [techError, setTechError] = useState('');
 
   useEffect(() => { if (!isAuthenticated()) router.push('/admin/login'); }, [router]);
 
@@ -156,6 +160,40 @@ export default function AdminDashboard() {
       setToast({ isVisible: true, message: 'Solar company onboarded', type: 'success' });
     }
     setSolarModal(null); setSolarForm({}); setSolarImagePreview('');
+  };
+
+  const handleAddTechnician = async () => {
+    setTechError('');
+    if (!techForm.name.trim() || !techForm.email.trim() || !techForm.phone.trim() || !techForm.specialty || !techForm.mpesa_number.trim()) {
+      setTechError('Please fill in all required fields (name, email, phone, specialty, M-Pesa).');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(techForm.email)) {
+      setTechError('Please enter a valid email address.');
+      return;
+    }
+    setTechSubmitting(true);
+    try {
+      await careStore.adminCreateTechnician({
+        name: techForm.name.trim(),
+        email: techForm.email.trim(),
+        phone: techForm.phone.trim(),
+        specialty: techForm.specialty,
+        mpesa_number: techForm.mpesa_number.trim(),
+        rating: techForm.rating,
+        city: techForm.city.trim() || undefined,
+        location_lat: techForm.location_lat ? parseFloat(techForm.location_lat) : undefined,
+        location_lng: techForm.location_lng ? parseFloat(techForm.location_lng) : undefined,
+        location_address: techForm.location_address.trim() || undefined,
+      });
+      setShowAddTechModal(false);
+      setTechForm({ name: '', email: '', phone: '', specialty: '', mpesa_number: '', rating: 5, city: '', location_lat: '', location_lng: '', location_address: '' });
+      setToast({ isVisible: true, message: 'Technician onboarded successfully! They are now visible to customers.', type: 'success' });
+    } catch (err: any) {
+      setTechError(err?.message || 'Failed to onboard technician.');
+    } finally {
+      setTechSubmitting(false);
+    }
   };
 
   if (!isAuthenticated()) return null;
@@ -352,7 +390,16 @@ export default function AdminDashboard() {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="p-6 border-b border-gray-100 flex justify-between items-center">
               <h2 className="font-bold flex items-center gap-2"><Wrench className="h-4 w-4" /> All Technicians ({filteredTechs.length})</h2>
-              <span className="text-xs text-gray-500">{technicians.length} total • {technicians.filter(t=>t.rating>0).length} rated</span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-gray-500 hidden sm:inline">{technicians.length} total • {technicians.filter(t=>t.rating>0).length} rated</span>
+                <button
+                  type="button"
+                  onClick={() => setShowAddTechModal(true)}
+                  className="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <Plus className="h-4 w-4" /> Add Technician
+                </button>
+              </div>
             </div>
             {filteredTechs.length === 0 ? <div className="p-12 text-center text-gray-500 text-sm">No technicians found.</div> : (
               <div className="overflow-x-auto">
@@ -667,6 +714,89 @@ export default function AdminDashboard() {
             <button onClick={handleSaveSolar} className="w-full bg-yellow-500 text-slate-900 py-3 rounded-xl font-bold hover:bg-yellow-400 flex items-center justify-center gap-2"><Plus className="h-4 w-4" /> {solarModal && solarModal !== '__new__' ? 'Save Changes' : 'Onboard Company'}</button>
           </div>
         </Modal>
+      )}
+
+      {showAddTechModal && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setShowAddTechModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-2xl">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900">Onboard New Technician</h3>
+                <p className="text-xs text-gray-500 mt-0.5">Manually add a verified technician — they will appear immediately in service requests</p>
+              </div>
+              <button type="button" onClick={() => setShowAddTechModal(false)} className="p-2 hover:bg-gray-100 rounded-xl transition-colors"><X className="h-5 w-5 text-gray-400" /></button>
+            </div>
+            <div className="p-6 space-y-4">
+              {techError && <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">{techError}</div>}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Full Name *</label>
+                  <input value={techForm.name} onChange={(e) => setTechForm({ ...techForm, name: e.target.value })} placeholder="John Kamau" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Email *</label>
+                  <input type="email" value={techForm.email} onChange={(e) => setTechForm({ ...techForm, email: e.target.value })} placeholder="john@example.com" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Phone *</label>
+                  <input value={techForm.phone} onChange={(e) => setTechForm({ ...techForm, phone: e.target.value })} placeholder="+254712345678" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">M-Pesa Number *</label>
+                  <input value={techForm.mpesa_number} onChange={(e) => setTechForm({ ...techForm, mpesa_number: e.target.value })} placeholder="254712345678" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Specialty *</label>
+                  <select value={techForm.specialty} onChange={(e) => setTechForm({ ...techForm, specialty: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+                    <option value="">Select specialty</option>
+                    <option value="Inverter Repair">Inverter Repair</option>
+                    <option value="Panel Cleaning">Panel Cleaning</option>
+                    <option value="Battery Maintenance">Battery Maintenance</option>
+                    <option value="Wiring & Installation">Wiring & Installation</option>
+                    <option value="All Systems">All Systems</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Rating</label>
+                  <select value={techForm.rating} onChange={(e) => setTechForm({ ...techForm, rating: parseFloat(e.target.value) })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+                    <option value={5}>5.0 — Excellent</option>
+                    <option value={4.5}>4.5 — Very Good</option>
+                    <option value={4}>4.0 — Good</option>
+                    <option value={3.5}>3.5 — Average</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">City / Area</label>
+                <input value={techForm.city} onChange={(e) => setTechForm({ ...techForm, city: e.target.value })} placeholder="Nairobi, Westlands" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+              </div>
+              <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
+                <p className="text-xs font-semibold text-blue-700 mb-2">Service Location (for GIS matching)</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-gray-500 mb-1">Latitude</label>
+                    <input value={techForm.location_lat} onChange={(e) => setTechForm({ ...techForm, location_lat: e.target.value })} placeholder="-1.2921" className="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-gray-500 mb-1">Longitude</label>
+                    <input value={techForm.location_lng} onChange={(e) => setTechForm({ ...techForm, location_lng: e.target.value })} placeholder="36.8219" className="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <label className="block text-xs text-gray-500 mb-1">Address</label>
+                  <input value={techForm.location_address} onChange={(e) => setTechForm({ ...techForm, location_address: e.target.value })} placeholder="123 Moi Avenue, Nairobi" className="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+                </div>
+                <p className="text-[11px] text-gray-400 mt-2">If left empty, technician will still appear but without distance-based matching. Use Detect Location on the customer side for proximity.</p>
+              </div>
+            </div>
+            <div className="sticky bottom-0 bg-white border-t border-gray-100 px-6 py-4 flex gap-3 rounded-b-2xl">
+              <button type="button" onClick={() => setShowAddTechModal(false)} className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">Cancel</button>
+              <button type="button" onClick={handleAddTechnician} disabled={techSubmitting} className="flex-1 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2">
+                {techSubmitting ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Adding...</> : 'Add Technician'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <Toast message={toast.message} type={toast.type} isVisible={toast.isVisible} onClose={() => setToast((prev) => ({ ...prev, isVisible: false }))} />

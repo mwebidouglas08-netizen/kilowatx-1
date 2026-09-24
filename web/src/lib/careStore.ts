@@ -296,6 +296,77 @@ export const careStore = {
     }
   },
 
+  async adminCreateTechnician(data: {
+    name: string;
+    email: string;
+    phone: string;
+    specialty: string;
+    mpesa_number: string;
+    rating?: number;
+    city?: string;
+    location_lat?: number;
+    location_lng?: number;
+    location_address?: string;
+  }): Promise<string> {
+    const id = `tech_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const now = new Date().toISOString();
+
+    // Insert into technicians as approved
+    const { error: techErr } = await supabase.from('technicians').insert({
+      id,
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      specialty: data.specialty,
+      mpesa_number: data.mpesa_number,
+      rating: data.rating ?? 5.0,
+      total_jobs: 0,
+      earnings: 0,
+      status: 'approved',
+      created_at: now,
+    });
+    if (techErr) throw techErr;
+
+    // Also create an application record for audit trail
+    try {
+      await supabase.from('technician_applications').insert({
+        id,
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        specialty: data.specialty,
+        mpesa_number: data.mpesa_number,
+        id_document_name: 'admin-onboarded',
+        cert_document_name: 'admin-onboarded',
+        status: 'approved',
+        submitted_at: now,
+        reviewed_at: now,
+      });
+    } catch {}
+
+    // Store location if provided
+    if (data.location_lat != null && data.location_lng != null) {
+      try {
+        const { error: locErr } = await supabase.from('technician_locations').insert({
+          id: `loc_${id}`,
+          technician_id: id,
+          lat: data.location_lat,
+          lng: data.location_lng,
+          address: data.location_address || data.city || '',
+          city: data.city || '',
+          country: 'Kenya',
+          is_active: true,
+          last_updated: now,
+        });
+        if (locErr && locErr.code !== '42P01') console.warn('Location insert:', locErr.message);
+      } catch {}
+    }
+
+    adminMonitorStore.logEvent('technician_approved', 'success', 'Technician Onboarded', `Admin manually onboarded technician ${data.name} (${data.specialty})`, 'technician', id, id, data.name).catch(() => {});
+
+    return id;
+  },
+
   async deleteTechnician(id: string): Promise<void> {
     const { error } = await supabase.from('technicians').delete().eq('id', id);
     if (error) throw error;

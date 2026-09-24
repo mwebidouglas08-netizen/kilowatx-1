@@ -161,22 +161,34 @@ export const currencyStore = {
       return 1 / reverseFrom.rate;
     }
 
+    console.warn(`No conversion rate found for ${from} -> ${to}, returning 1`);
     return 1;
   },
 
   async convert(amount: number, from: CurrencyCode, to: CurrencyCode): Promise<number> {
     const rate = await this.getRate(from, to);
-    return Math.round(amount * rate * 100) / 100;
+    const targetInfo = this.getCurrencyInfo(to);
+    const decimals = targetInfo?.decimals ?? 2;
+    const factor = Math.pow(10, decimals);
+    return Math.round(amount * rate * factor) / factor;
   },
 
   formatCurrency(amount: number, code: CurrencyCode): string {
     const info = this.getCurrencyInfo(code);
     if (!info) return `${amount.toFixed(2)} ${code}`;
-    const formatted = amount.toLocaleString(undefined, {
-      minimumFractionDigits: info.decimals,
-      maximumFractionDigits: info.decimals,
-    });
-    return `${info.symbol}${formatted}`;
+    try {
+      const formatted = new Intl.NumberFormat('en-KE', {
+        minimumFractionDigits: info.decimals,
+        maximumFractionDigits: info.decimals,
+      }).format(amount);
+      return `${info.symbol}${formatted}`;
+    } catch {
+      const formatted = amount.toLocaleString('en-KE', {
+        minimumFractionDigits: info.decimals,
+        maximumFractionDigits: info.decimals,
+      });
+      return `${info.symbol}${formatted}`;
+    }
   },
 
   async storeRate(from: CurrencyCode, to: CurrencyCode, rate: number): Promise<void> {
@@ -218,11 +230,13 @@ export const currencyStore = {
         if (idx >= 0) rates[idx] = rateEntry;
         else rates.push(rateEntry);
         saveRatesCache(rates);
+        notify();
+        return;
       } else {
         throw err;
       }
     }
-    localStorage.removeItem(RATES_CACHE_KEY);
+    saveRatesCache([rateEntry, ...FALLBACK_RATES.filter(r => !(r.from_currency === from && r.to_currency === to))]);
     notify();
   },
 

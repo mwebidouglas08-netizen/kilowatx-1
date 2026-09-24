@@ -7,6 +7,7 @@ import { Toast } from '@/components/ui/Toast';
 import { bulkBuyStore, useBulkBuyStore, ProcurementPool } from '@/lib/bulkBuyStore';
 import Link from 'next/link';
 import { FadeInText } from '@/components/TextAnimation';
+import { CurrencyDisplay } from '@/components/ui/CurrencyDisplay';
 
 interface ProductCatalogue {
   id: string;
@@ -245,16 +246,16 @@ export default function BulkBuyPage() {
                 <div className="bg-gray-50 rounded-xl p-4 mb-4 grid grid-cols-3 gap-4 text-center">
                   <div>
                     <p className="text-xs text-gray-500">Retail Price</p>
-                    <p className="text-sm font-semibold text-gray-400 line-through">${pool.retailPricePerUnit}</p>
+                    <p className="text-sm font-semibold text-gray-400 line-through"><CurrencyDisplay amount={pool.retailPricePerUnit} fromCurrency="USD" /></p>
                   </div>
                   <div>
                     <p className="text-xs text-blue-600 font-semibold">Wholesale Price</p>
-                    <p className="text-xl font-bold text-blue-700">${pool.wholesalePricePerUnit}</p>
+                    <p className="text-xl font-bold text-blue-700"><CurrencyDisplay amount={pool.wholesalePricePerUnit} fromCurrency="USD" /></p>
                   </div>
                   <div>
                     <p className="text-xs text-green-600 font-semibold">You Save</p>
                     <p className="text-xl font-bold text-green-700 flex items-center justify-center gap-1">
-                      <TrendingDown className="h-4 w-4" /> ${savingsPerUnit}/unit
+                      <TrendingDown className="h-4 w-4" /> <CurrencyDisplay amount={savingsPerUnit} fromCurrency="USD" />/unit
                     </p>
                   </div>
                 </div>
@@ -415,7 +416,7 @@ export default function BulkBuyPage() {
                       ))}
                     </div>
                     <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-100">
-                      <p className="text-lg font-bold text-gray-900">${product.retailPrice}</p>
+                      <p className="text-lg font-bold text-gray-900"><CurrencyDisplay amount={product.retailPrice} fromCurrency="USD" /></p>
                       <button
                         type="button"
                         onClick={() => setToast({ isVisible: true, message: `${product.name} added to comparison. Join a pool to get wholesale pricing!`, type: 'info' })}

@@ -3,7 +3,8 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   Wrench, MapPin, Clock, CheckCircle, XCircle, Star, ArrowRight,
   Shield, AlertTriangle, Send, FileText,
-  ChevronDown, ChevronUp, User, RefreshCw, Lock
+  ChevronDown, ChevronUp, User, RefreshCw, Lock,
+  Phone, Award, Search, Users
 } from 'lucide-react';
 import { serviceRequestStore, useServiceRequest, type ServiceRequestV2, type Quotation, type Priority } from '@/lib/serviceRequestStore';
 import { useAIAnalysis } from '@/lib/aiAnalysisStore';
@@ -11,6 +12,7 @@ import { escrowStore } from '@/lib/escrowStore';
 import { Toast } from '@/components/ui/Toast';
 import { Modal } from '@/components/ui/Modal';
 import { gisStore } from '@/lib/gisStore';
+import { useRealtimeTechnicians } from '@/lib/careStore';
 
 type FlowStep = 'create' | 'waiting' | 'quotations' | 'escrow' | 'tracking' | 'review' | 'history';
 
@@ -166,6 +168,8 @@ export default function EnhancedCarePage() {
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [techSearch, setTechSearch] = useState('');
+  const [techSpecialtyFilter, setTechSpecialtyFilter] = useState('all');
 
   // Location state
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; address?: string } | null>(null);
@@ -173,6 +177,14 @@ export default function EnhancedCarePage() {
 
   // AI Analysis
   const aiAnalysis = useAIAnalysis(quotations.filter((q) => q.status === 'pending'), request?.issue_type || '');
+
+  const allTechnicians = useRealtimeTechnicians();
+  const filteredTechs = allTechnicians.filter((t) => {
+    if (t.status !== 'approved') return false;
+    if (techSpecialtyFilter !== 'all' && t.specialty !== techSpecialtyFilter) return false;
+    if (techSearch && !`${t.name} ${t.specialty} ${t.email}`.toLowerCase().includes(techSearch.toLowerCase())) return false;
+    return true;
+  });
 
   useEffect(() => {
     setLoadingAll(true);
@@ -416,6 +428,79 @@ export default function EnhancedCarePage() {
                 </button>
               ))}
             </div>
+            <p className="text-[11px] text-gray-400 mt-3">Prices shown in KES · Use the currency selector in the navbar to convert</p>
+          </div>
+
+          {/* Browse Available Technicians */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-bold text-gray-900 flex items-center gap-2">
+                <Users className="h-5 w-5 text-blue-600" /> Available Technicians
+                <span className="text-xs font-normal text-gray-500">({filteredTechs.length} verified)</span>
+              </h3>
+            </div>
+            
+            {/* Search + Filter */}
+            <div className="flex flex-col sm:flex-row gap-2 mb-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <input
+                  value={techSearch}
+                  onChange={(e) => setTechSearch(e.target.value)}
+                  placeholder="Search by name or specialty..."
+                  className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                />
+              </div>
+              <select
+                value={techSpecialtyFilter}
+                onChange={(e) => setTechSpecialtyFilter(e.target.value)}
+                className="px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white sm:w-48"
+              >
+                <option value="all">All Specialties</option>
+                <option value="Inverter Repair">Inverter Repair</option>
+                <option value="Panel Cleaning">Panel Cleaning</option>
+                <option value="Battery Maintenance">Battery Maintenance</option>
+                <option value="Wiring & Installation">Wiring & Installation</option>
+                <option value="All Systems">All Systems</option>
+              </select>
+            </div>
+
+            {/* Technician Grid */}
+            {filteredTechs.length === 0 ? (
+              <div className="bg-gray-50 border border-gray-100 rounded-xl p-6 text-center">
+                <Wrench className="h-8 w-8 text-gray-300 mx-auto mb-2" />
+                <p className="text-sm text-gray-500">No technicians found. Try adjusting your search or check back soon.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {filteredTechs.slice(0, 6).map((tech) => (
+                  <div key={tech.id} className="bg-white rounded-xl border border-gray-100 p-4 hover:shadow-md hover:border-blue-100 transition-all">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm">
+                          {tech.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-sm text-gray-900">{tech.name}</p>
+                          <p className="text-xs text-gray-500">{tech.specialty}</p>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 text-[11px] font-bold px-2 py-1 rounded-full">
+                        <CheckCircle className="h-3 w-3" /> Verified
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 mt-3 text-xs text-gray-500">
+                      <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" /> {tech.rating.toFixed(1)}</span>
+                      <span className="flex items-center gap-1"><Award className="h-3.5 w-3.5" /> {tech.total_jobs} jobs</span>
+                      {tech.phone && <span className="flex items-center gap-1"><Phone className="h-3.5 w-3.5" /> {tech.phone.slice(0, 6)}***</span>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {filteredTechs.length > 6 && (
+              <p className="text-xs text-center text-gray-400 mt-2">Showing 6 of {filteredTechs.length} technicians</p>
+            )}
           </div>
 
           <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 space-y-4">

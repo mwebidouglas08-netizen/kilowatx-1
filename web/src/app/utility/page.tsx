@@ -1,5 +1,6 @@
 'use client';
 import { Building2, Zap, CreditCard } from 'lucide-react';
+import { CurrencyConverter } from '@/components/ui/CurrencyConverter';
 
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
@@ -142,6 +143,10 @@ export default function UtilityPage() {
           </button>
         </Modal>
       )}
+
+      <div className="mt-8">
+        <CurrencyConverter defaultAmount={1000} defaultFrom="KES" defaultTo="USD" />
+      </div>
 
       <Toast message={toast.message} type={toast.type} isVisible={toast.isVisible} onClose={() => setToast(prev => ({...prev, isVisible: false}))} />
     </div>
