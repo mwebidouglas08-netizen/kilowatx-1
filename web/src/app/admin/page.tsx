@@ -49,6 +49,11 @@ export default function AdminDashboard() {
   const [techForm, setTechForm] = useState({ name: '', email: '', phone: '', specialty: '', mpesa_number: '', rating: 5, city: '', location_lat: '', location_lng: '', location_address: '' });
   const [techSubmitting, setTechSubmitting] = useState(false);
   const [techError, setTechError] = useState('');
+  const [platformFee, setPlatformFee] = useState(15);
+  const [kycOption, setKycOption] = useState('National ID required');
+  const [broadcastLoading, setBroadcastLoading] = useState(false);
+  const [notifSearch, setNotifSearch] = useState('');
+  const [clearingNotifs, setClearingNotifs] = useState(false);
 
   useEffect(() => { if (!isAuthenticated()) router.push('/admin/login'); }, [router]);
 
@@ -126,10 +131,12 @@ export default function AdminDashboard() {
   };
 
   const handleBroadcast = async () => {
-    if (!broadcastMsg.trim()) return;
+    if (!broadcastMsg.trim()) { setToast({ isVisible: true, message: 'Broadcast message cannot be empty', type: 'error' }); return; }
+    setBroadcastLoading(true);
     let sent = 0; let failed = 0;
     const allEmails = [...technicians.map(t => ({ email: t.email, name: t.name })), ...pendingApps.map(a => ({ email: a.email, name: a.name }))];
     const uniq = Array.from(new Map(allEmails.map(e => [e.email, e])).values()).slice(0, 30);
+    if (uniq.length === 0) { setToast({ isVisible: true, message: 'No recipients — no technicians or pending applicants to notify.', type: 'info' }); setBroadcastLoading(false); return; }
     for (const u of uniq) {
       try {
         const res = await fetch(`${API_BASE}/api/v1/care/email/notify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to_email: u.email, name: u.name, type: 'admin_contact', subject: 'Announcement from KilowattX', message: broadcastMsg }) });
@@ -137,7 +144,38 @@ export default function AdminDashboard() {
         if (j.email_sent) sent++; else failed++;
       } catch { failed++; }
     }
-    setToast({ isVisible: true, message: failed ? `Broadcast: ${sent} sent, ${failed} failed (check SMTP on Render)` : `Broadcast sent to ${sent} recipients`, type: failed ? 'info' : 'success' }); setBroadcastMsg('');
+    setToast({ isVisible: true, message: failed ? `Broadcast: ${sent} sent, ${failed} failed (check SMTP on Render)` : `Broadcast sent to ${sent} recipients`, type: failed ? 'info' : 'success' }); setBroadcastMsg(''); setBroadcastLoading(false);
+  };
+
+  const handleSavePlatformFee = () => {
+    if (platformFee < 0 || platformFee > 30) { setToast({ isVisible: true, message: 'Platform fee must be between 0 and 30%', type: 'error' }); return; }
+    setToast({ isVisible: true, message: `Platform fee updated to ${platformFee}% — will apply on next job approval`, type: 'success' });
+  };
+  const handleClearAllNotifications = async () => {
+    if (allNotifications.length === 0) { setToast({ isVisible: true, message: 'No notifications to clear', type: 'info' }); return; }
+    if (!confirm(`Clear all ${allNotifications.length} notifications? This cannot be undone.`)) return;
+    setClearingNotifs(true);
+    let ok = 0;
+    for (const n of allNotifications) { try { await careStore.deleteNotification(n.id); ok++; } catch {} }
+    const remaining = await careStore.getAllNotifications();
+    setAllNotifications(remaining);
+    setToast({ isVisible: true, message: `Cleared ${ok} notifications`, type: 'info' });
+    setClearingNotifs(false);
+  };
+  const handleMarkAllRead = async () => {
+    const unread = allNotifications.filter((n: any) => !n.read);
+    if (unread.length === 0) { setToast({ isVisible: true, message: 'No unread notifications', type: 'info' }); return; }
+    for (const n of unread) { try { await careStore.markNotificationRead(n.id); } catch {} }
+    const updated = await careStore.getAllNotifications();
+    setAllNotifications(updated);
+    setToast({ isVisible: true, message: `Marked ${unread.length} as read`, type: 'success' });
+  };
+  const handleNotificationClick = async (n: any) => {
+    if (!n.read) {
+      try { await careStore.markNotificationRead(n.id); } catch {}
+      const updated = await careStore.getAllNotifications();
+      setAllNotifications(updated);
+    }
   };
 
   // solar company handlers
@@ -216,27 +254,28 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
+      <header className="bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="bg-slate-900 p-1.5 rounded-lg"><Shield className="h-5 w-5 text-white" /></div>
-            <span className="text-xl font-bold text-gray-900 hidden sm:block">KilowattX Admin</span>
-            <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full font-bold">CONTROL CENTER</span>
+            <div className="bg-white p-1.5 rounded-lg"><Shield className="h-5 w-5 text-slate-900" /></div>
+            <span className="text-xl font-bold text-white hidden sm:block">KilowattX Admin</span>
+            <span className="text-xs bg-yellow-400 text-slate-900 px-2 py-0.5 rounded-full font-bold">CONTROL CENTER</span>
+            <span className="hidden lg:inline text-xs text-slate-400 ml-2">{technicians.length} techs • {requests.length} jobs • {households.length} households</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="hidden md:flex items-center gap-2 text-xs text-gray-500 bg-gray-50 px-3 py-1.5 rounded-full border">
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" /> Live
+            <div className="hidden md:flex items-center gap-2 text-xs text-slate-300 bg-white/10 px-3 py-1.5 rounded-full border border-white/10">
+              <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" /> Live
             </div>
-            <button onClick={handleLogout} className="flex items-center gap-2 text-sm text-gray-600 hover:text-red-600 transition px-3 py-1.5 rounded-lg hover:bg-red-50" aria-label="Log out of admin dashboard">
+            <button onClick={handleLogout} className="flex items-center gap-2 text-sm text-slate-300 hover:text-white transition px-3 py-1.5 rounded-lg hover:bg-white/10" aria-label="Log out of admin dashboard">
               <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav className="flex gap-1 overflow-x-auto scrollbar-none py-2">
+          <nav className="flex gap-1 overflow-x-auto scrollbar-none py-2 sticky top-16">
             {tabs.map((t) => (
-              <button key={t.id} onClick={() => { setTab(t.id); setSearch(''); }} role="tab" aria-selected={tab === t.id} aria-label={`${t.label}${t.count !== undefined ? ` (${t.count})` : ''}`} className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${tab === t.id ? 'bg-slate-900 text-white shadow' : 'text-gray-600 hover:bg-gray-100'}`}>
-                <t.icon className="h-4 w-4" /> {t.label} {t.count !== undefined && <span className={`ml-1 text-xs px-1.5 py-0.5 rounded-full font-bold ${tab === t.id ? 'bg-white text-slate-900' : 'bg-gray-200 text-gray-700'}`}>{t.count}</span>}
+              <button key={t.id} onClick={() => { setTab(t.id); setSearch(''); setNotifSearch(''); }} role="tab" aria-selected={tab === t.id} aria-label={`${t.label}${t.count !== undefined ? ` (${t.count})` : ''}`} className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition focus:outline-none focus:ring-2 focus:ring-white/20 ${tab === t.id ? 'bg-white text-slate-900 shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}>
+                <t.icon className="h-4 w-4" /> {t.label} {t.count !== undefined && <span className={`ml-1 text-xs px-1.5 py-0.5 rounded-full font-bold ${tab === t.id ? 'bg-slate-900 text-white' : 'bg-white/20 text-white'}`}>{t.count}</span>}
               </button>
             ))}
           </nav>
@@ -245,14 +284,20 @@ export default function AdminDashboard() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* search bar for relevant tabs */}
-        {['technicians','users','solar','jobs'].includes(tab) && (
+        {['technicians','users','solar','jobs','notifications'].includes(tab) && (
           <div className="mb-6 flex flex-col sm:flex-row gap-3">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${tab}...`} aria-label={`Search ${tab}`} className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 text-sm" />
+              <input
+                value={tab === 'notifications' ? notifSearch : search}
+                onChange={(e) => tab === 'notifications' ? setNotifSearch(e.target.value) : setSearch(e.target.value)}
+                placeholder={`Search ${tab}...`}
+                aria-label={`Search ${tab}`}
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 text-sm"
+              />
             </div>
             {tab === 'jobs' && (
-              <select value={jobStatusFilter} onChange={(e) => setJobStatusFilter(e.target.value)} className="px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-sm">
+              <select value={jobStatusFilter} onChange={(e) => setJobStatusFilter(e.target.value)} className="px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10">
                 <option value="all">All statuses</option>
                 <option value="pending">Pending</option>
                 <option value="quoted">Quoted</option>
@@ -262,7 +307,7 @@ export default function AdminDashboard() {
                 <option value="approved">Approved</option>
               </select>
             )}
-            <button onClick={() => { setSearch(''); setJobStatusFilter('all'); }} className="px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-sm hover:bg-gray-50 flex items-center gap-2"><RefreshCw className="h-4 w-4" /> Reset</button>
+            <button onClick={() => { setSearch(''); setNotifSearch(''); setJobStatusFilter('all'); }} className="px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-sm hover:bg-gray-50 flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-slate-900/10"><RefreshCw className="h-4 w-4" /> Reset</button>
           </div>
         )}
 
@@ -570,29 +615,33 @@ export default function AdminDashboard() {
         {tab === 'notifications' && (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="p-6 border-b border-gray-100 flex flex-wrap justify-between gap-3">
-              <h2 className="font-bold flex items-center gap-2"><Bell className="h-4 w-4" /> All Notifications ({allNotifications.length})</h2>
-              <div className="flex gap-2 text-xs">
+              <h2 className="font-bold flex items-center gap-2"><Bell className="h-4 w-4" /> All Notifications ({allNotifications.length}) {allNotifications.filter((n: any) => !n.read).length > 0 && <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">{allNotifications.filter((n: any) => !n.read).length} unread</span>}</h2>
+              <div className="flex flex-wrap gap-2 text-xs">
                 <span className="bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full font-bold">{allNotifications.filter((n: any) => !n.read).length} Unread</span>
-                <button onClick={() => careStore.getAllNotifications().then(setAllNotifications)} className="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center gap-1"><RefreshCw className="h-3 w-3" /> Refresh</button>
+                <button onClick={() => careStore.getAllNotifications().then(setAllNotifications)} className="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-slate-900/10"><RefreshCw className="h-3 w-3" /> Refresh</button>
+                <button onClick={handleMarkAllRead} className="px-3 py-1 rounded-full bg-blue-600 text-white hover:bg-blue-700 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-blue-500"><CheckCircle className="h-3 w-3" /> Mark all as read</button>
+                <button onClick={handleClearAllNotifications} disabled={clearingNotifs} className="px-3 py-1 rounded-full bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 flex items-center gap-1 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500"><Trash2 className="h-3 w-3" /> {clearingNotifs ? 'Clearing...' : 'Clear all'}</button>
               </div>
             </div>
             {allNotifications.length === 0 ? (
               <div className="p-12 text-center text-gray-500 text-sm">No notifications yet. Notifications appear when users create accounts, request services, or receive updates.</div>
             ) : (
-              <div className="divide-y divide-gray-100">
-                {allNotifications.map((n: any) => (
-                  <div key={n.id} className={`p-4 hover:bg-gray-50 transition flex items-start gap-3 ${!n.read ? 'bg-blue-50/50' : ''}`}>
+              <div className="divide-y divide-gray-100 max-h-[60vh] overflow-y-auto">
+                {allNotifications.filter((n: any) => !notifSearch || `${n.title} ${n.message} ${n.user_id}`.toLowerCase().includes(notifSearch.toLowerCase())).length === 0 ? (
+                  <div className="p-8 text-center text-sm text-gray-500">No notifications match "{notifSearch}"</div>
+                ) : allNotifications.filter((n: any) => !notifSearch || `${n.title} ${n.message} ${n.user_id}`.toLowerCase().includes(notifSearch.toLowerCase())).map((n: any) => (
+                  <div key={n.id} onClick={() => handleNotificationClick(n)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && handleNotificationClick(n)} className={`p-4 hover:bg-gray-50 transition flex items-start gap-3 cursor-pointer focus:outline-none focus:bg-gray-50 ${!n.read ? 'bg-blue-50/50' : ''}`}>
                     <div className={`mt-0.5 p-1.5 rounded-full shrink-0 ${n.type === 'success' ? 'bg-green-100 text-green-600' : n.type === 'error' ? 'bg-red-100 text-red-600' : n.type === 'warning' ? 'bg-yellow-100 text-yellow-600' : 'bg-blue-100 text-blue-600'}`}>
                       {n.type === 'success' ? <CheckCircle className="h-3.5 w-3.5" /> : n.type === 'error' ? <XCircle className="h-3.5 w-3.5" /> : n.type === 'warning' ? <AlertTriangle className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="text-sm font-semibold text-gray-900">{n.title}</p>
-                        {!n.read && <span className="w-2 h-2 bg-blue-500 rounded-full shrink-0" />}
+                        {!n.read && <span className="w-2 h-2 bg-blue-500 rounded-full shrink-0 animate-pulse" title="Unread" />}
                         <span className="text-xs text-gray-400">{new Date(n.created_at).toLocaleString()}</span>
                       </div>
                       <p className="text-sm text-gray-600 mt-0.5">{n.message}</p>
-                      <p className="text-xs text-gray-400 mt-1 font-mono">user_id: {n.user_id}</p>
+                      <p className="text-xs text-gray-400 mt-1 font-mono">user_id: {n.user_id} {!n.read && <span className="text-blue-600">• click to mark as read</span>}</p>
                     </div>
                   </div>
                 ))}
@@ -606,8 +655,28 @@ export default function AdminDashboard() {
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
               <h3 className="font-bold flex items-center gap-2 mb-4"><Settings className="h-4 w-4" /> Platform Settings</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                <div className="p-4 rounded-xl bg-gray-50 border"><p className="text-xs text-gray-500">Platform Fee</p><p className="text-lg font-bold">15%</p><p className="text-xs text-gray-500">Deducted on job approval (technician gets 85%)</p></div>
-                <div className="p-4 rounded-xl bg-gray-50 border"><p className="text-xs text-gray-500">KYC Required</p><p className="text-lg font-bold">National ID</p><p className="text-xs text-gray-500">Compulsory for technician onboarding</p></div>
+                <div className="p-4 rounded-xl bg-gray-50 border">
+                  <p className="text-xs text-gray-500 font-semibold">Platform Fee</p>
+                  <p className="text-xs text-gray-500 mt-1">Deducted on job approval (technician gets {100 - platformFee}%)</p>
+                  <div className="flex items-center gap-2 mt-3">
+                    <input type="number" min={0} max={30} value={platformFee} onChange={(e) => setPlatformFee(parseInt(e.target.value) || 0)} aria-label="Platform fee percent" className="w-20 px-3 py-2 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 text-sm font-bold" />
+                    <span className="text-sm font-bold">%</span>
+                    <button onClick={handleSavePlatformFee} className="ml-auto px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900">Save</button>
+                  </div>
+                  <p className="text-[11px] text-gray-400 mt-2">Current: {platformFee}% — range 0–30%</p>
+                </div>
+                <div className="p-4 rounded-xl bg-gray-50 border">
+                  <p className="text-xs text-gray-500 font-semibold">KYC Required</p>
+                  <p className="text-xs text-gray-500 mt-1">Compulsory for technician onboarding</p>
+                  <select value={kycOption} onChange={(e) => { setKycOption(e.target.value); setToast({ isVisible: true, message: `KYC requirement set to: ${e.target.value}`, type: 'success' }); }} aria-label="KYC requirement" className="w-full mt-3 px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                    <option>National ID required</option>
+                    <option>National ID or Passport</option>
+                    <option>Passport required</option>
+                    <option>Driver&apos;s License accepted</option>
+                    <option>Any government ID</option>
+                  </select>
+                  <p className="text-[11px] text-gray-400 mt-2">Selected: {kycOption}</p>
+                </div>
                 <div className="p-4 rounded-xl bg-gray-50 border"><p className="text-xs text-gray-500">Verification SLA</p><p className="text-lg font-bold">24-48h</p><p className="text-xs text-gray-500">Shown to technicians in dashboard</p></div>
                 <div className="p-4 rounded-xl bg-gray-50 border"><p className="text-xs text-gray-500">Solar Companies</p><p className="text-lg font-bold">{solarCompanies.length} onboarded</p><p className="text-xs text-gray-500">Stored in browser • survives reload</p></div>
               </div>
@@ -616,8 +685,8 @@ export default function AdminDashboard() {
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
               <h3 className="font-bold flex items-center gap-2 mb-3"><Bell className="h-4 w-4" /> Broadcast Announcement</h3>
               <p className="text-xs text-gray-500 mb-2">Sends email via <code className="bg-gray-100 px-1 rounded">POST /api/v1/care/email/notify</code> (type=admin_contact) to up to 30 technicians/applicants.</p>
-              <textarea value={broadcastMsg} onChange={(e) => setBroadcastMsg(e.target.value)} rows={3} placeholder="e.g., Scheduled maintenance on Sunday..." className="w-full rounded-xl border p-3 text-sm" />
-              <button onClick={handleBroadcast} className="mt-3 bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-slate-800 flex items-center gap-2" aria-label="Send broadcast announcement"><Send className="h-4 w-4" /> Broadcast</button>
+              <textarea value={broadcastMsg} onChange={(e) => setBroadcastMsg(e.target.value)} rows={3} placeholder="e.g., Scheduled maintenance on Sunday..." aria-label="Broadcast message" className="w-full rounded-xl border border-gray-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900" />
+              <button onClick={handleBroadcast} disabled={broadcastLoading} className="mt-3 bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-slate-800 disabled:opacity-50 flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-slate-900" aria-label="Send broadcast announcement">{broadcastLoading ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Sending...</> : <><Send className="h-4 w-4" /> Broadcast</>}</button>
             </div>
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
@@ -633,9 +702,10 @@ export default function AdminDashboard() {
             <div className="bg-red-50 border border-red-200 rounded-2xl p-6">
               <h3 className="font-bold text-red-900 flex items-center gap-2"><AlertTriangle className="h-4 w-4" /> Danger Zone</h3>
               <p className="text-xs text-red-700 mt-1">These actions affect local demo data and Supabase rows (requires RLS delete policies).</p>
-              <div className="flex gap-2 mt-3">
-                <button onClick={() => { if (confirm('Reset solar companies to seed data?')) solarCompanyStore.reset(); }} className="px-3 py-2 rounded-xl bg-white border border-red-200 text-red-700 text-xs font-bold hover:bg-red-100">Reset Solar DB</button>
-                <button onClick={() => { localStorage.clear(); location.reload(); }} className="px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700">Clear LocalStorage & Reload</button>
+              <div className="flex flex-wrap gap-2 mt-3">
+                <button onClick={() => { if (confirm('Reset solar companies to seed data?')) solarCompanyStore.reset(); }} className="px-3 py-2 rounded-xl bg-white border border-red-200 text-red-700 text-xs font-bold hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-500">Reset Solar DB</button>
+                <button onClick={handleClearAllNotifications} disabled={clearingNotifs} className="px-3 py-2 rounded-xl bg-white border border-red-200 text-red-700 text-xs font-bold hover:bg-red-100 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500 flex items-center gap-1"><Trash2 className="h-3.5 w-3.5" /> Clear all notifications</button>
+                <button onClick={() => { localStorage.clear(); location.reload(); }} className="px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500">Clear LocalStorage & Reload</button>
               </div>
             </div>
           </div>

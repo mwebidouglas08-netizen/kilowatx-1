@@ -130,7 +130,7 @@ export const gisStore = {
               reject(new Error('An unknown error occurred while getting location.'));
           }
         },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 }
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
       );
     });
   },
@@ -149,7 +149,7 @@ export const gisStore = {
       (error) => {
         if (errorCallback) errorCallback(error);
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
     );
   },
 
@@ -183,6 +183,17 @@ export const gisStore = {
       return result;
     } catch {
       return { formatted: `${lat.toFixed(6)}, ${lng.toFixed(6)}` };
+    }
+  },
+
+  async reverseGeocodeDetailed(lat: number, lng: number): Promise<{ address: Address; raw: any }> {
+    const addr = await this.reverseGeocode(lat, lng);
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`, { headers: { Accept: 'application/json' } });
+      const raw = await res.json();
+      return { address: addr, raw };
+    } catch {
+      return { address: addr, raw: null };
     }
   },
 
@@ -518,21 +529,28 @@ export function useRealtimeTechnicianLocations() {
 
 export function useGisStore() {
   const [userLocation, setUserLocation] = useState<Location | null>(null);
+  const [address, setAddress] = useState<Address | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const detectLocation = async () => {
-    setLoading(true);
+    setLoading(true); setError(null);
     try {
       const loc = await gisStore.getUserLocation();
       setUserLocation(loc);
-    } catch {}
-    setLoading(false);
+      const addr = await gisStore.reverseGeocode(loc.lat, loc.lng);
+      setAddress(addr);
+      return { location: loc, address: addr };
+    } catch (err: any) {
+      setError(err.message || 'Failed to detect location');
+      throw err;
+    } finally { setLoading(false); }
   };
 
-  const getNearbyTechnicians = async (radius: number = 50) => {
+  const getNearbyTechnicians = async (radius: number = 50, skills?: string[]) => {
     if (!userLocation) return [];
-    return gisStore.findNearbyTechnicians(userLocation.lat, userLocation.lng, radius);
+    return gisStore.findNearbyTechnicians(userLocation.lat, userLocation.lng, radius, skills);
   };
 
-  return { userLocation, loading, detectLocation, getNearbyTechnicians };
+  return { userLocation, address, loading, error, detectLocation, getNearbyTechnicians };
 }

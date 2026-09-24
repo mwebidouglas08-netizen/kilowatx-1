@@ -238,12 +238,12 @@ export default function CarbonVaultPage() {
           <div className="bg-white p-5 rounded-xl">
             <DollarSign className="h-6 w-6 text-blue-600 mb-2" />
             <p className="text-xs text-gray-500">Revenue Generated</p>
-            <p className="text-2xl font-extrabold text-gray-900">${stats.revenue.toFixed(0)}</p>
+            <p className="text-2xl font-extrabold text-gray-900"><CurrencyDisplay amount={stats.revenue} fromCurrency="USD" /></p>
           </div>
           <div className="bg-white p-5 rounded-xl">
             <Users className="h-6 w-6 text-purple-600 mb-2" />
             <p className="text-xs text-gray-500">Paid to Users (75%)</p>
-            <p className="text-2xl font-extrabold text-green-600">${stats.distributed.toFixed(0)}</p>
+            <p className="text-2xl font-extrabold text-green-600"><CurrencyDisplay amount={stats.distributed} fromCurrency="USD" /></p>
           </div>
           <div className="bg-white p-5 rounded-xl">
             <Shield className="h-6 w-6 text-emerald-600 mb-2" />
@@ -305,6 +305,7 @@ export default function CarbonVaultPage() {
                         <div>
                           <h3 className="font-bold text-gray-900">{pool.name}</h3>
                           <p className="text-xs text-gray-500">{pool.totalCo2Tons.toFixed(2)} tons CO₂ · <CurrencyDisplay amount={pool.pricePerTon} fromCurrency="USD" />/ton</p>
+
                         </div>
                         {pool.stage !== 'sold' && (
                           <button
@@ -354,14 +355,14 @@ export default function CarbonVaultPage() {
                       <span className="text-sm">Users (75%)</span>
                       <span className="text-xs bg-emerald-500/30 text-emerald-300 px-2 py-0.5 rounded-full">Energy Cash</span>
                     </div>
-                    <p className="text-2xl font-extrabold text-emerald-400">${stats.distributed.toFixed(2)}</p>
+                    <p className="text-2xl font-extrabold text-emerald-400"><CurrencyDisplay amount={stats.distributed} fromCurrency="USD" /></p>
                   </div>
                   <div className="glass-dark rounded-xl p-4">
                     <div className="flex justify-between items-center mb-2">
                       <span className="text-sm">KilowattX (25%)</span>
                       <span className="text-xs bg-white/10 px-2 py-0.5 rounded-full">Platform Fee</span>
                     </div>
-                    <p className="text-2xl font-extrabold">${(stats.revenue - stats.distributed).toFixed(2)}</p>
+                    <p className="text-2xl font-extrabold"><CurrencyDisplay amount={stats.revenue - stats.distributed} fromCurrency="USD" /></p>
                   </div>
                   <div className="glass-dark rounded-xl p-4">
                     <p className="text-xs opacity-80 mb-1">Conversion Formula</p>
@@ -397,7 +398,7 @@ export default function CarbonVaultPage() {
                   </div>
 
                   <div className="p-6">
-                    <div className="grid grid-cols-3 gap-3 mb-4 text-center">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 text-center">
                       <div className="bg-gray-50 rounded-lg p-3">
                         <p className="text-xs text-gray-500">Total kWh</p>
                         <p className="text-lg font-bold text-gray-900">{(pool.totalKwh / 1000).toFixed(1)}M</p>
@@ -408,7 +409,7 @@ export default function CarbonVaultPage() {
                       </div>
                       <div className="bg-blue-50 rounded-lg p-3">
                         <p className="text-xs text-gray-500">Price/Ton</p>
-                        <p className="text-lg font-bold text-blue-700">${pool.pricePerTon}</p>
+                        <p className="text-lg font-bold text-blue-700"><CurrencyDisplay amount={pool.pricePerTon} fromCurrency="USD" /></p>
                       </div>
                     </div>
 
@@ -471,8 +472,8 @@ export default function CarbonVaultPage() {
                 <p className="text-gray-500">Advance a pool to &quot;Credits Issued&quot; stage to enable corporate purchases.</p>
               </div>
             ) : (
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <table className="w-full">
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden overflow-x-auto">
+                <table className="w-full min-w-[640px]">
                   <thead className="bg-gray-50 border-b border-gray-100">
                     <tr>
                       <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Corporate Buyer</th>
@@ -489,7 +490,7 @@ export default function CarbonVaultPage() {
                         <td className="px-6 py-4 text-sm text-gray-600">{b.industry}</td>
                         <td className="px-6 py-4 text-sm text-gray-600">{b.poolName}</td>
                         <td className="px-6 py-4 font-semibold text-green-600">{b.tonsPurchased}</td>
-                        <td className="px-6 py-4 font-bold text-gray-900">${b.totalPrice.toFixed(2)}</td>
+                        <td className="px-6 py-4 font-bold text-gray-900"><CurrencyDisplay amount={b.totalPrice} fromCurrency="USD" /></td>
                       </tr>
                     ))}
                   </tbody>
@@ -543,7 +544,7 @@ export default function CarbonVaultPage() {
                     </div>
                     <div className="bg-blue-50 rounded-lg p-3 text-center">
                       <p className="text-xs text-blue-600">Price/Ton</p>
-                      <p className="text-lg font-bold text-blue-700">${credit.pricePerTon}</p>
+                      <p className="text-lg font-bold text-blue-700"><CurrencyDisplay amount={credit.pricePerTon} fromCurrency="USD" /></p>
                     </div>
                   </div>
 
@@ -702,17 +703,17 @@ export default function CarbonVaultPage() {
                     </div>
                     <div className="text-right">
                       <p className="text-xs text-gray-500">Total Revenue</p>
-                      <p className="text-xl font-bold text-gray-900">${rev.totalRevenue.toFixed(2)}</p>
+                      <p className="text-xl font-bold text-gray-900"><CurrencyDisplay amount={rev.totalRevenue} fromCurrency="USD" /></p>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-green-50 border border-green-100 rounded-xl p-4">
                       <div className="flex justify-between items-center mb-1">
                         <span className="text-sm font-medium text-green-700">User Share (75%)</span>
                         <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Cash Out</span>
                       </div>
-                      <p className="text-2xl font-extrabold text-green-700">${rev.userShare.toFixed(2)}</p>
+                      <p className="text-2xl font-extrabold text-green-700"><CurrencyDisplay amount={rev.userShare} fromCurrency="USD" /></p>
                       <p className="text-xs text-green-600 mt-1">{rev.recipients} contributors paid</p>
                     </div>
                     <div className="bg-gray-50 border border-gray-100 rounded-xl p-4">
@@ -720,7 +721,7 @@ export default function CarbonVaultPage() {
                         <span className="text-sm font-medium text-gray-700">Platform Fee (25%)</span>
                         <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">KilowattX</span>
                       </div>
-                      <p className="text-2xl font-extrabold text-gray-900">${rev.platformShare.toFixed(2)}</p>
+                      <p className="text-2xl font-extrabold text-gray-900"><CurrencyDisplay amount={rev.platformShare} fromCurrency="USD" /></p>
                       <p className="text-xs text-gray-500 mt-1">Platform operations</p>
                     </div>
                   </div>
@@ -768,7 +769,7 @@ export default function CarbonVaultPage() {
                   <strong className="text-green-900">{(contribKwh * KWH_TO_CO2_FACTOR).toFixed(3)} tons CO₂</strong>
                 </p>
                 <p className="text-green-700 text-xs mt-1">
-                  Potential revenue share: ~${((contribKwh * KWH_TO_CO2_FACTOR) * 15 * 0.75).toFixed(2)} (when pool sells at $15/ton)
+                  Potential revenue share: ~<CurrencyDisplay amount={(contribKwh * KWH_TO_CO2_FACTOR) * 15 * 0.75} fromCurrency="USD" /> (when pool sells at <CurrencyDisplay amount={15} fromCurrency="USD" />/ton)
                 </p>
               </div>
             </div>
@@ -787,7 +788,7 @@ export default function CarbonVaultPage() {
               <p className="text-sm text-gray-500">Pool:</p>
               <p className="font-bold text-gray-900">{buyModal.name}</p>
               <p className="text-sm text-gray-500 mt-2">Available:</p>
-              <p className="font-bold text-green-700">{buyModal.totalCo2Tons.toFixed(2)} tons @ ${buyModal.pricePerTon}/ton</p>
+              <p className="font-bold text-green-700">{buyModal.totalCo2Tons.toFixed(2)} tons @ <CurrencyDisplay amount={buyModal.pricePerTon} fromCurrency="USD" />/ton</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Company Name</label>
@@ -825,7 +826,7 @@ export default function CarbonVaultPage() {
                 className="w-full rounded-xl border-gray-200 shadow-sm focus:border-green-500 focus:ring-green-500 p-3 border"
               />
               <p className="text-sm text-gray-600 mt-2">
-                Total: <span className="font-bold text-gray-900">${(buyTons * buyModal.pricePerTon).toFixed(2)}</span>
+                Total: <span className="font-bold text-gray-900"><CurrencyDisplay amount={buyTons * buyModal.pricePerTon} fromCurrency="USD" /></span>
               </p>
             </div>
             <button type="button" onClick={handleBuyCredits} className="w-full bg-green-600 text-white py-3 rounded-xl font-medium hover:bg-green-700 transition">
@@ -845,7 +846,7 @@ export default function CarbonVaultPage() {
                 <span className="font-bold text-emerald-800">{retireModal.poolName}</span>
               </div>
               <p className="text-sm text-emerald-700">
-                Available: {retireModal.tonsAvailable} tons @ ${retireModal.pricePerTon}/ton • {retireModal.standard}
+                Available: {retireModal.tonsAvailable} tons @ <CurrencyDisplay amount={retireModal.pricePerTon} fromCurrency="USD" />/ton • {retireModal.standard}
               </p>
             </div>
             <div>
@@ -870,7 +871,7 @@ export default function CarbonVaultPage() {
                 className="w-full rounded-xl border-gray-200 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 p-3 border"
               />
               <p className="text-xs text-gray-500 mt-1">
-                Cost: <span className="font-bold text-gray-900">${(retireTons * retireModal.pricePerTon).toFixed(2)}</span>
+                Cost: <span className="font-bold text-gray-900"><CurrencyDisplay amount={retireTons * retireModal.pricePerTon} fromCurrency="USD" /></span>
               </p>
             </div>
             <div>

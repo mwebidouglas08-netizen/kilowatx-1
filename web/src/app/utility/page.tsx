@@ -7,11 +7,15 @@ import { Toast } from "@/components/ui/Toast";
 import { API_BASE_URL, API_V1 } from "@/lib/contracts";
 import { meterStore } from "@/lib/meterStore";
 import { useState } from 'react';
+import { CurrencyDisplay } from '@/components/ui/CurrencyDisplay';
 
 export default function UtilityPage() {
   const [showPurchaseModal, setShowPurchaseModal] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isLinking, setIsLinking] = useState(false);
+  const [meterNumberInput, setMeterNumberInput] = useState('');
+  const [providerInput, setProviderInput] = useState('Kenya Power (KPLC)');
+  const [amountKes, setAmountKes] = useState(1000);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
 
   const handlePurchase = async () => {
@@ -59,26 +63,28 @@ export default function UtilityPage() {
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2"><Zap className="h-5 w-5 text-yellow-500" /> Link Prepaid Meter</h2>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Utility Provider</label>
-              <select className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3">
+              <label htmlFor="utility-provider" className="block text-sm font-medium text-gray-700">Utility Provider</label>
+              <select id="utility-provider" value={providerInput} onChange={(e) => setProviderInput(e.target.value)} className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:text-sm border p-3 focus:outline-none">
                 <option>Kenya Power (KPLC)</option>
                 <option>Tanzania Electric (TANESCO)</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Meter Number</label>
-              <input type="text" className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3" placeholder="e.g. 01234567890" />
+              <label htmlFor="meter-number" className="block text-sm font-medium text-gray-700">Meter Number</label>
+              <input id="meter-number" type="text" value={meterNumberInput} onChange={(e) => setMeterNumberInput(e.target.value)} className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:text-sm border p-3 focus:outline-none" placeholder="e.g. 01234567890" aria-label="Meter number" />
             </div>
             <button
               onClick={async () => {
                 setIsLinking(true);
                 try {
-                  const meterInput = document.querySelector('input[placeholder="e.g. 01234567890"]') as HTMLInputElement | null;
-                  const selectInput = document.querySelector('select') as HTMLSelectElement | null;
-                  const meterNumber = meterInput?.value?.trim();
-                  const provider = selectInput?.value || 'Kenya Power (KPLC)';
+                  const meterNumber = meterNumberInput.trim();
+                  const provider = providerInput;
                   if (!meterNumber) {
                     setToast({ isVisible: true, message: 'Please enter a meter number.', type: 'error' });
+                    return;
+                  }
+                  if (!/^[0-9]{8,20}$/.test(meterNumber)) {
+                    setToast({ isVisible: true, message: 'Meter number must be 8-20 digits.', type: 'error' });
                     return;
                   }
                   await meterStore.registerMeter(
@@ -90,6 +96,7 @@ export default function UtilityPage() {
                     provider,
                   );
                   setToast({ isVisible: true, message: `Meter ${meterNumber} linked to your wallet via Smart Contract!`, type: 'success' });
+                  setMeterNumberInput('');
                 } catch (err: any) {
                   setToast({ isVisible: true, message: err.message || 'Failed to link meter.', type: 'error' });
                 } finally {
@@ -97,7 +104,8 @@ export default function UtilityPage() {
                 }
               }}
               disabled={isLinking}
-              className="w-full bg-slate-900 text-white py-3 px-4 rounded-xl font-medium hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10 disabled:opacity-50 flex items-center justify-center gap-2"
+              aria-label={isLinking ? 'Linking meter' : 'Link meter'}
+              className="w-full bg-slate-900 text-white py-3 px-4 rounded-xl font-medium hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10 disabled:opacity-50 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
             >
               {isLinking ? (
                 <>
@@ -115,20 +123,20 @@ export default function UtilityPage() {
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2"><CreditCard className="h-5 w-5 text-blue-500" /> Buy Utility Tokens</h2>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Linked Meter</label>
-              <select className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3">
+              <label htmlFor="linked-meter" className="block text-sm font-medium text-gray-700">Linked Meter</label>
+              <select id="linked-meter" className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:text-sm border p-3 focus:outline-none">
                 <option>Kenya Power - 01234567890</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Amount (KES)</label>
-              <input type="number" defaultValue={1000} className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-3" placeholder="e.g. 1000" />
+              <label htmlFor="amount-kes" className="block text-sm font-medium text-gray-700">Amount (KES)</label>
+              <input id="amount-kes" type="number" value={amountKes} onChange={(e) => setAmountKes(Math.max(100, Number(e.target.value) || 0))} min={100} step={100} className="mt-1 block w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:text-sm border p-3 focus:outline-none" placeholder="e.g. 1000" aria-label="Amount in KES" />
             </div>
             <div className="bg-gray-50 p-4 rounded-xl flex justify-between text-sm border border-gray-100">
               <span className="text-gray-600">You pay:</span>
-              <span className="font-bold text-gray-900">~$7.80 USDC</span>
+              <span className="font-bold text-gray-900"><CurrencyDisplay amount={amountKes / 128} fromCurrency="USD" /> USDC</span>
             </div>
-            <button onClick={() => setShowPurchaseModal(true)} className="w-full bg-blue-600 text-white py-3 px-4 rounded-xl font-medium hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20">
+            <button onClick={() => setShowPurchaseModal(true)} aria-label="Purchase token" className="w-full bg-blue-600 text-white py-3 px-4 rounded-xl font-medium hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
               Purchase Token
             </button>
           </div>
@@ -137,9 +145,9 @@ export default function UtilityPage() {
 
       {showPurchaseModal && (
         <Modal isOpen={showPurchaseModal} onClose={() => !isProcessing && setShowPurchaseModal(false)} title="Confirm Utility Purchase">
-          <p className="text-gray-600 mb-4">You are about to purchase a Kenya Power prepaid token for 1000 KES. This will trigger a real M-Pesa STK push and API call to the utility provider.</p>
-          <button onClick={handlePurchase} disabled={isProcessing} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all disabled:opacity-50">
-            {isProcessing ? 'Connecting to Backend...' : 'Confirm & Pay via M-Pesa'}
+          <p className="text-gray-600 mb-4">You are about to purchase a Kenya Power prepaid token for {amountKes.toLocaleString()} KES (~<CurrencyDisplay amount={amountKes / 128} fromCurrency="USD" />). This will trigger a real M-Pesa STK push and API call to the utility provider.</p>
+          <button onClick={handlePurchase} disabled={isProcessing} aria-label={isProcessing ? 'Processing payment' : 'Confirm and pay via M-Pesa'} className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-all disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center justify-center gap-2">
+            {isProcessing ? (<><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" /> Connecting to Backend...</>) : 'Confirm & Pay via M-Pesa'}
           </button>
         </Modal>
       )}

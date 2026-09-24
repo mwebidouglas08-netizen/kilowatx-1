@@ -19,9 +19,9 @@ export default function Home() {
       {/* ============ HERO ============ */}
       <section className="relative w-full min-h-[100dvh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0 bg-slate-900">
-          <Image 
+          <Image
             src="https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800"
-            alt="Solar panels under blue sky" 
+            alt="Solar panels under blue sky"
             fill
             className="object-cover"
             priority
@@ -37,16 +37,16 @@ export default function Home() {
             <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
             <span>Powering 102+ Verified Solar Partners Across East Africa</span>
           </div>
-          
+
           <h1 className="text-3xl sm:text-5xl lg:text-7xl font-extrabold mb-6 leading-[1.15] tracking-tight animate-fade-in">
             Decentralizing Energy<br />
             <span className="bg-gradient-to-r from-emerald-300 via-blue-300 to-cyan-300 bg-clip-text text-transparent">Access Across Africa</span>
           </h1>
-          
+
           <p className="text-base sm:text-xl text-slate-200 max-w-3xl mx-auto mb-8 leading-relaxed px-2 animate-fade-in-delay-1">
             IoT smart metering, blockchain transparency, and a collaborative solar partner network — turning clean energy into a verifiable, tradeable, and inclusive asset for every household.
           </p>
-          
+
           <div className="flex flex-col items-center gap-3 animate-fade-in-delay-2">
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
               <Link href="/dashboard" className="group bg-white text-slate-900 px-8 py-4 rounded-xl font-bold hover:bg-slate-100 transition-all duration-300 shadow-xl shadow-white/10 flex items-center justify-center gap-2 text-base min-w-[200px] focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-slate-900">
@@ -115,57 +115,57 @@ export default function Home() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {[
-            { 
-              icon: BarChart3, bgClass: 'bg-blue-600', title: 'Personal Energy Dashboard', 
-              desc: 'Real-time, blockchain-verified consumption history, live usage tracking, and a tamper-proof audit trail.', 
+            {
+              icon: BarChart3, bgClass: 'bg-blue-600', title: 'Personal Energy Dashboard',
+              desc: 'Real-time, blockchain-verified consumption history, live usage tracking, and a tamper-proof audit trail.',
               link: '/dashboard',
               img: 'https://images.pexels.com/photos/1599819/pexels-photo-1599819.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
-            { 
-              icon: Sun, bgClass: 'bg-yellow-500', title: 'Solar Collaboration Hub', 
-              desc: 'Connect with 102+ verified installers, co-invest in high-yield projects, and share leads to grow together.', 
+            {
+              icon: Sun, bgClass: 'bg-yellow-500', title: 'Solar Collaboration Hub',
+              desc: 'Connect with 102+ verified installers, co-invest in high-yield projects, and share leads to grow together.',
               link: '/solar',
               img: 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
-            { 
-              icon: Wrench, bgClass: 'bg-indigo-600', title: 'KilowattX Care', 
-              desc: 'Escrow-backed maintenance & repair. Verified technicians, transparent pricing, guaranteed workmanship.', 
+            {
+              icon: Wrench, bgClass: 'bg-indigo-600', title: 'KilowattX Care',
+              desc: 'Escrow-backed maintenance & repair. Verified technicians, transparent pricing, guaranteed workmanship.',
               link: '/care',
               img: 'https://images.pexels.com/photos/257736/pexels-photo-257736.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
-            { 
-              icon: Package, bgClass: 'bg-purple-600', title: 'B2B Bulk Buy', 
-              desc: 'Pool purchasing power with other installers to unlock wholesale pricing on panels, inverters, and batteries.', 
+            {
+              icon: Package, bgClass: 'bg-purple-600', title: 'B2B Bulk Buy',
+              desc: 'Pool purchasing power with other installers to unlock wholesale pricing on panels, inverters, and batteries.',
               link: '/bulkbuy',
               img: 'https://images.pexels.com/photos/9799727/pexels-photo-9799727.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
-            { 
-              icon: Leaf, bgClass: 'bg-green-600', title: 'Carbon Vault', 
-              desc: 'Aggregate micro-contributions into tradeable carbon credits. Sell to corporates, earn Energy Cash.', 
+            {
+              icon: Leaf, bgClass: 'bg-green-600', title: 'Carbon Vault',
+              desc: 'Aggregate micro-contributions into tradeable carbon credits. Sell to corporates, earn Energy Cash.',
               link: '/carbon',
               img: 'https://images.pexels.com/photos/1036936/pexels-photo-1036936.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
-            { 
-              icon: Coins, bgClass: 'bg-amber-500', title: 'Fractional Solar NFTs', 
-              desc: 'Tokenized solar infrastructure. Own a share of a solar farm and earn passive income from energy generated.', 
+            {
+              icon: Coins, bgClass: 'bg-amber-500', title: 'Fractional Solar NFTs',
+              desc: 'Tokenized solar infrastructure. Own a share of a solar farm and earn passive income from energy generated.',
               link: '/nfts',
               img: 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
-            { 
-              icon: Vote, bgClass: 'bg-rose-600', title: 'Community Energy DAOs', 
-              desc: 'Pool resources, collectively own infrastructure, and govern local micro-grids via decentralized voting.', 
+            {
+              icon: Vote, bgClass: 'bg-rose-600', title: 'Community Energy DAOs',
+              desc: 'Pool resources, collectively own infrastructure, and govern local micro-grids via decentralized voting.',
               link: '/dao',
               img: 'https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
-            { 
-              icon: Building2, bgClass: 'bg-red-600', title: 'Utility Integration', 
-              desc: 'Purchase electricity from providers like Kenya Power using stablecoins. Seamless, instant, transparent.', 
+            {
+              icon: Building2, bgClass: 'bg-red-600', title: 'Utility Integration',
+              desc: 'Purchase electricity from providers like Kenya Power using stablecoins. Seamless, instant, transparent.',
               link: '/utility',
               img: 'https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },
-            { 
-              icon: Shield, bgClass: 'bg-emerald-600', title: 'Smart Metering & IoT', 
-              desc: 'Tamper-proof IoT meters record data on-chain. Generate verifiable carbon credits automatically.', 
+            {
+              icon: Shield, bgClass: 'bg-emerald-600', title: 'Smart Metering & IoT',
+              desc: 'Tamper-proof IoT meters record data on-chain. Generate verifiable carbon credits automatically.',
               link: '/dashboard',
               img: 'https://images.pexels.com/photos/414860/pexels-photo-414860.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
             },

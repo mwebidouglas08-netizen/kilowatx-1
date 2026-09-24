@@ -170,6 +170,10 @@ export default function EnhancedCarePage() {
   const [submitting, setSubmitting] = useState(false);
   const [techSearch, setTechSearch] = useState('');
   const [techSpecialtyFilter, setTechSpecialtyFilter] = useState('all');
+  const [gisResults, setGisResults] = useState<any[]>([]);
+  const [gisSearching, setGisSearching] = useState(false);
+  const [gisRadius, setGisRadius] = useState(20);
+  const [gisSearched, setGisSearched] = useState(false);
 
   // Location state
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; address?: string; accuracy?: number; city?: string; region?: string; country?: string; street?: string; postalCode?: string } | null>(null);
@@ -307,6 +311,29 @@ export default function EnhancedCarePage() {
       setDetectingLocation(false);
     }
   }, []);
+
+  const handleFindNearbyTechs = async () => {
+    if (!userLocation) {
+      setToast({ isVisible: true, message: 'Please detect your location first.', type: 'error' });
+      return;
+    }
+    setGisSearching(true);
+    setGisSearched(true);
+    try {
+      const skills = selectedIssue ? [selectedIssue.label] : undefined;
+      const results = await gisStore.findNearbyTechnicians(userLocation.lat, userLocation.lng, gisRadius, skills);
+      setGisResults(results);
+      if (results.length === 0) {
+        setToast({ isVisible: true, message: 'No technicians found within ' + gisRadius + 'km. Try increasing the radius.', type: 'info' });
+      } else {
+        setToast({ isVisible: true, message: `Found ${results.length} technician(s) within ${gisRadius}km — ranked by distance & skill match.`, type: 'success' });
+      }
+    } catch (err: any) {
+      setToast({ isVisible: true, message: err.message || 'Search failed', type: 'error' });
+    } finally {
+      setGisSearching(false);
+    }
+  };
 
   const handleViewRequest = useCallback((req: ServiceRequestV2) => {
     setActiveRequestId(req.id);
@@ -544,6 +571,58 @@ export default function EnhancedCarePage() {
             {filteredTechs.length > 6 && (
               <p className="text-xs text-center text-gray-400 mt-2">Showing 6 of {filteredTechs.length} technicians</p>
             )}
+            {/* GIS Manual Nearby Search */}
+            <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4 sm:p-5">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="bg-blue-600 p-1.5 rounded-lg"><MapPin className="h-4 w-4 text-white" /></div>
+                <h4 className="font-bold text-sm text-gray-900">Find Nearby Technicians (GIS)</h4>
+                <span className="text-[11px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">Real GPS</span>
+              </div>
+              <p className="text-xs text-gray-500 mb-3">Uses your precise GPS + Haversine distance + skill matching to rank verified technicians.</p>
+              <div className="flex flex-col sm:flex-row gap-2 mb-3">
+                <div className="flex items-center gap-2 flex-1">
+                  <label className="text-xs font-medium text-gray-600 whitespace-nowrap">Radius:</label>
+                  <select value={gisRadius} onChange={(e) => setGisRadius(Number(e.target.value))} className="flex-1 px-3 py-2 rounded-lg border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value={5}>5 km</option>
+                    <option value={10}>10 km</option>
+                    <option value={20}>20 km</option>
+                    <option value={50}>50 km</option>
+                    <option value={100}>100 km</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleFindNearbyTechs}
+                  disabled={!userLocation || gisSearching}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  {gisSearching ? <><RefreshCw className="h-4 w-4 animate-spin" /> Searching...</> : <><Search className="h-4 w-4" /> Find Nearby Technicians</>}
+                </button>
+              </div>
+              {!userLocation && <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Detect your location first to enable GIS search.</p>}
+              {gisSearched && gisResults.length > 0 && (
+                <div className="space-y-2 mt-3">
+                  {gisResults.map((tech: any) => (
+                    <div key={tech.technician_id} className="bg-white rounded-xl border border-gray-100 p-3 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xs">{tech.name.charAt(0).toUpperCase()}</div>
+                        <div>
+                          <p className="font-semibold text-sm text-gray-900">{tech.name}</p>
+                          <p className="text-xs text-gray-500">{tech.specialty} · {tech.distance_km > 0 ? `${tech.distance_km} km away` : 'Nearby'} · {tech.rating.toFixed(1)}★ · {tech.total_jobs} jobs</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs font-bold text-blue-600">{(tech.rank_score * 100).toFixed(0)}% match</p>
+                        <p className="text-[10px] text-gray-400">Skill {(tech.skills_match_score * 100).toFixed(0)}%</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {gisSearched && gisResults.length === 0 && userLocation && !gisSearching && (
+                <p className="text-sm text-gray-500 text-center py-3 bg-white rounded-xl border border-gray-100 mt-3">No technicians within {gisRadius}km. Try a larger radius or different specialty.</p>
+              )}
+            </div>
           </div>
 
           <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 space-y-4">

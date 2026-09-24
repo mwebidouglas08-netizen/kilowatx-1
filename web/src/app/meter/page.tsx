@@ -235,6 +235,30 @@ export default function MeterPage() {
         )}
       </div>
 
+      {/* No Meter Empty State */}
+      {!activeMeter && !metersLoading && (
+        <div className="bg-white rounded-xl border border-dashed border-gray-300 p-8 sm:p-12 text-center mb-6">
+          <div className="mx-auto w-14 h-14 bg-blue-50 rounded-2xl flex items-center justify-center mb-4">
+            <Zap className="h-7 w-7 text-blue-500" />
+          </div>
+          <h3 className="text-base font-semibold text-gray-900">No meter linked yet</h3>
+          <p className="text-sm text-gray-500 mt-1 max-w-sm mx-auto">Link your KPLC prepaid meter above to start monitoring consumption, health, and AI insights.</p>
+        </div>
+      )}
+
+      {/* Loading skeleton for meter status */}
+      {metersLoading && !activeMeter && (
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5 mb-6 shadow-sm animate-pulse">
+          <div className="h-5 bg-gray-100 rounded w-1/3 mb-4" />
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-16 bg-gray-100 rounded-lg" />
+            ))}
+          </div>
+          <div className="h-20 bg-gray-100 rounded-lg" />
+        </div>
+      )}
+
       {/* Meter Status */}
       {activeMeter && (
         <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5 mb-6 shadow-sm">
@@ -248,7 +272,7 @@ export default function MeterPage() {
                 onClick={handleSyncKPLC}
                 aria-label={syncing ? 'Syncing' : 'Sync with KPLC'}
                 disabled={syncing}
-                className="px-3 py-1.5 bg-blue-50 text-blue-700 text-xs font-medium rounded-lg hover:bg-blue-100 disabled:opacity-50 transition-colors flex items-center gap-1.5"
+                className="px-3 py-1.5 bg-blue-50 text-blue-700 text-xs font-medium rounded-lg hover:bg-blue-100 disabled:opacity-50 transition-colors flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
                 {syncing ? 'Syncing...' : 'Sync with KPLC'}
@@ -256,7 +280,7 @@ export default function MeterPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
             <div className="p-3 rounded-lg bg-gray-50 border border-gray-100">
               <p className="text-[10px] text-gray-500 uppercase tracking-wide">Status</p>
               <div className="flex items-center gap-1.5 mt-1">
@@ -367,10 +391,19 @@ export default function MeterPage() {
             </div>
 
             {readingsLoading ? (
-              <div className="h-48 animate-pulse bg-gray-100 rounded-lg" />
+              <div className="h-48 animate-pulse bg-gray-100 rounded-lg" aria-label="Loading readings" />
             ) : consumptionData.length === 0 ? (
-              <div className="h-48 flex items-center justify-center text-gray-400 text-sm">
-                No readings yet. Record or sync a reading to see history.
+              <div className="h-48 flex flex-col items-center justify-center text-center p-4">
+                <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center mb-3">
+                  <BarChart3 className="h-6 w-6 text-blue-400" />
+                </div>
+                <p className="text-sm font-medium text-gray-700">No readings yet</p>
+                <p className="text-xs text-gray-500 mt-1 max-w-xs">Sync with KPLC or wait for your smart meter to record consumption.</p>
+                {activeMeter && (
+                  <button onClick={handleSyncKPLC} disabled={syncing} className="mt-3 text-xs bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center gap-1.5">
+                    <RefreshCw className={`h-3 w-3 ${syncing ? 'animate-spin' : ''}`} /> Sync Now
+                  </button>
+                )}
               </div>
             ) : (
               <div className="h-48 flex items-end gap-1">
@@ -396,7 +429,7 @@ export default function MeterPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-white rounded-lg border border-gray-200 p-3">
               <p className="text-[10px] text-gray-500 uppercase">Total</p>
               <p className="text-lg font-bold text-gray-900">{totalConsumption.toFixed(1)} kWh</p>

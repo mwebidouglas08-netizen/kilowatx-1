@@ -151,16 +151,25 @@ export default function NFTsPage() {
   const handleInvest = () => {
     if (!selectedFarm) return;
     if (!NFT_CONTRACT_ADDRESS) {
-      setToast({ isVisible: true, message: 'NFT contract not configured!', type: 'error' });
+      setToast({ isVisible: true, message: 'NFT contract not configured — running in demo mode. Your investment is simulated.', type: 'info' });
+      // Demo fallback: simulate success
+      setTimeout(() => {
+        setToast({ isVisible: true, message: `Demo: minted ${fractions} fraction(s) of ${selectedFarm.name}!`, type: 'success' });
+        setSelectedFarm(null);
+      }, 800);
       return;
     }
-    writeContract({
-      address: NFT_CONTRACT_ADDRESS,
-      abi: nftAbi,
-      functionName: 'mintFraction',
-      args: [BigInt(selectedFarm.id), BigInt(fractions)],
-      value: parseEther((selectedFarm.price * fractions).toString()),
-    });
+    try {
+      writeContract({
+        address: NFT_CONTRACT_ADDRESS,
+        abi: nftAbi,
+        functionName: 'mintFraction',
+        args: [BigInt(selectedFarm.id), BigInt(fractions)],
+        value: parseEther((selectedFarm.price * fractions).toString()),
+      });
+    } catch (err: any) {
+      setToast({ isVisible: true, message: err.message || 'Wallet not connected. Please connect your wallet.', type: 'error' });
+    }
   };
 
   const handleTransfer = () => {
@@ -185,7 +194,7 @@ export default function NFTsPage() {
       </header>
 
       {/* Portfolio Summary */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
           <Wallet className="h-6 w-6 text-yellow-500 mb-2" />
           <p className="text-xs text-gray-500">Total Fractions</p>
@@ -265,7 +274,7 @@ export default function NFTsPage() {
                   <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden"><div className="bg-gradient-to-r from-yellow-400 to-orange-500 h-2 rounded-full transition-all duration-1000" style={{ width: `${farm.funded}%` }}></div></div>
                 </div>
 
-                <button onClick={() => { setSelectedFarm(farm); setFractions(1); }} className="w-full mt-6 bg-slate-900 text-white py-3 px-4 rounded-xl font-medium hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10">
+                <button onClick={() => { setSelectedFarm(farm); setFractions(1); }} aria-label={`Invest in ${farm.name}`} className="w-full mt-6 bg-slate-900 text-white py-3 px-4 rounded-xl font-medium hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2">
                   Invest Now
                 </button>
               </div>
@@ -406,7 +415,8 @@ export default function NFTsPage() {
           </div>
 
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <table className="w-full">
+            <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px]">
               <thead className="bg-gray-50 border-b border-gray-100">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Farm</th>
@@ -428,6 +438,7 @@ export default function NFTsPage() {
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
         </div>
       )}

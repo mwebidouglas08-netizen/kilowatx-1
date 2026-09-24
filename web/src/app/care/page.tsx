@@ -81,15 +81,41 @@ export default function CarePage() {
 
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-8">
-      <div className="mb-8">
-        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-3" aria-label="KilowattX Care">
-          <Wrench className="text-blue-600 h-8 w-8" /> KilowattX Care
-        </h1>
-        <p className="text-gray-600 mt-2">Verified, escrow-backed solar maintenance. Trust the process, protect your payment.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link href="/care/technician" className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-full hover:bg-slate-800 transition">
-            🔧 Switch to Technician Portal →
-          </Link>
+      {/* Gradient Hero Banner */}
+      <div className="relative overflow-hidden rounded-2xl p-6 sm:p-8 mb-8">
+        <div className="absolute inset-0">
+          <img
+            src="https://images.pexels.com/photos/257736/pexels-photo-257736.jpeg?auto=compress&cs=tinysrgb&w=800"
+            alt=""
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-slate-900/70" />
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-900/20 to-slate-900/40" />
+        </div>
+        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-bold text-white flex items-center gap-3" aria-label="KilowattX Care">
+              <span className="bg-white/15 backdrop-blur p-2 rounded-xl border border-white/20">
+                <Wrench className="text-white h-7 w-7" />
+              </span>
+              KilowattX Care
+            </h1>
+            <p className="text-slate-200 mt-3 max-w-xl text-sm sm:text-base">
+              Verified, escrow-backed solar maintenance. Trust the process, protect your payment.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link href="/care/technician" className="text-xs bg-white text-slate-900 px-3.5 py-1.5 rounded-full font-semibold hover:bg-slate-100 transition focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-slate-900">
+                🔧 Switch to Technician Portal →
+              </Link>
+              <Link href="/care/enhanced" className="text-xs bg-white/15 backdrop-blur border border-white/20 text-white px-3.5 py-1.5 rounded-full font-semibold hover:bg-white/25 transition focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-slate-900">
+                ✨ Go to Enhanced Care →
+              </Link>
+            </div>
+          </div>
+          <div className="hidden sm:flex items-center gap-2 text-xs text-white/80 bg-white/10 backdrop-blur px-3 py-2 rounded-xl border border-white/20 self-start sm:self-center">
+            <Shield className="h-4 w-4 text-emerald-300" />
+            <span className="font-medium">Escrow Protected</span>
+          </div>
         </div>
       </div>
 
@@ -156,7 +182,7 @@ export default function CarePage() {
         )}
       </div>
 
-      <div role="tablist" aria-label="Care service tabs" className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
+      <div role="tablist" aria-label="Care service tabs" className="flex gap-2 p-1 bg-gray-100 rounded-xl mb-6 overflow-x-auto">
         {[
           { id: 'tracking', label: `Active Jobs (${activeJobs.length})` },
           { id: 'request', label: 'Request Service' },
@@ -170,8 +196,8 @@ export default function CarePage() {
             aria-selected={activeTab === tab.id}
             aria-controls={`panel-${tab.id}`}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`pb-3 px-4 font-medium text-sm whitespace-nowrap transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-t-lg ${
-              activeTab === tab.id ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+              activeTab === tab.id ? 'bg-white shadow-sm text-slate-900' : 'text-gray-500 hover:text-gray-700'
             }`}
           >
             {tab.label}
@@ -216,32 +242,52 @@ export default function CarePage() {
 
                   {req.description && <p className="text-sm text-gray-600 mb-4 italic">"{req.description}"</p>}
 
+                  {/* Improved Progress Stepper — connected dots with labels below */}
                   <div className="relative my-6">
-                    <div className="absolute top-4 left-0 right-0 h-1 bg-gray-100 -z-0" />
-                    <div className="absolute top-4 left-0 h-1 bg-blue-600 -z-0 transition-all duration-500" style={{ width: `${(currentStep / (STEPS.length - 1)) * 100}%` }} />
-                    <div className="flex justify-between relative z-10">
-                      {STEPS.map((step, idx) => (
-                        <div key={step} className="flex flex-col items-center">
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                            idx <= currentStep ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500'
-                          }`}>
-                            {idx < currentStep ? <CheckCircle className="h-5 w-5" /> : idx + 1}
+                    <div className="flex justify-between items-start relative">
+                      {/* base track line */}
+                      <div className="absolute top-4 left-4 right-4 h-1 bg-gray-100 rounded-full" />
+                      {/* progress fill */}
+                      <div
+                        className="absolute top-4 left-4 h-1 bg-gradient-to-r from-blue-600 to-emerald-500 rounded-full transition-all duration-500"
+                        style={{ width: `calc(${(currentStep / (STEPS.length - 1)) * 100}% - 2rem * ${(currentStep / (STEPS.length - 1))} )`, maxWidth: 'calc(100% - 2rem)' }}
+                      />
+                      {STEPS.map((step, idx) => {
+                        const isDone = idx < currentStep;
+                        const isActive = idx === currentStep;
+                        const isUpcoming = idx > currentStep;
+                        return (
+                          <div key={step} className="flex flex-col items-center relative z-10 flex-1">
+                            <div
+                              className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all border-2 ${
+                                isDone
+                                  ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
+                                  : isActive
+                                  ? 'bg-blue-600 border-blue-600 text-white ring-4 ring-blue-100 shadow-md'
+                                  : 'bg-white border-gray-200 text-gray-400'
+                              }`}
+                              aria-current={isActive ? 'step' : undefined}
+                            >
+                              {isDone ? <CheckCircle className="h-5 w-5" /> : idx + 1}
+                            </div>
+                            <span className={`text-[10px] sm:text-xs mt-2 font-medium text-center max-w-[60px] sm:max-w-[80px] leading-tight ${isActive ? 'text-slate-900' : isDone ? 'text-emerald-700' : 'text-gray-500'}`}>
+                              {step}
+                            </span>
                           </div>
-                          <span className="text-[10px] mt-1 text-gray-600 font-medium text-center max-w-[60px]">{step}</span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
 
                   {req.status === 'quoted' && req.quoted_price && (
                     <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 mt-4">
-                      <div className="flex justify-between items-center mb-3">
+                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <div>
-                          <p className="text-xs text-blue-700 font-semibold uppercase">Technician Quote</p>
+                          <p className="text-xs text-blue-700 font-semibold uppercase tracking-wide">Technician Quote</p>
                           <p className="text-2xl font-bold text-blue-900">${req.quoted_price}</p>
-                          <p className="text-xs text-blue-600">Estimate was {req.estimated_min}-{req.estimated_max}</p>
+                          <p className="text-xs text-blue-600">Estimate was ${req.estimated_min} - ${req.estimated_max}</p>
                         </div>
-                        <button type="button" onClick={() => { careStore.acceptQuote(req.id); setToast({ isVisible: true, message: '✅ Quote accepted! Technician is on the way.', type: 'success' }); }} className="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition flex items-center gap-2">
+                        <button type="button" onClick={() => { careStore.acceptQuote(req.id); setToast({ isVisible: true, message: '✅ Quote accepted! Technician is on the way.', type: 'success' }); }} className="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition flex items-center gap-2 whitespace-nowrap">
                           Accept & Lock in Escrow <ArrowRight className="h-4 w-4" />
                         </button>
                       </div>
@@ -261,7 +307,7 @@ export default function CarePage() {
                           <div className="aspect-video bg-green-100 rounded-lg flex items-center justify-center text-green-600 text-xs">✅ {req.after_photo || 'Completed'}</div>
                         </div>
                       </div>
-                      <div className="flex justify-between items-center">
+                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <p className="text-lg font-bold text-indigo-900">Total: ${req.quoted_price}</p>
                         <button type="button" onClick={() => handleApproveJob(req)} className="bg-green-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition flex items-center gap-2">
                           <DollarSign className="h-4 w-4" /> Approve & Release Escrow
@@ -303,49 +349,61 @@ export default function CarePage() {
       )}
 
       {activeTab === 'request' && (
-        <div role="tabpanel" id="panel-request" aria-labelledby="tab-request" className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-          <h2 className="text-lg font-semibold mb-4 text-gray-900">1. What seems to be the problem?</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
-            {ISSUE_TYPES.map((issue) => (
-              <button
-                key={issue.id}
-                type="button"
-                role="radio"
-                aria-pressed={selectedIssue?.id === issue.id}
-                onClick={() => setSelectedIssue(issue)}
-                className={`p-4 rounded-xl border text-left transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                  selectedIssue?.id === issue.id
-                    ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200'
-                    : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
-                }`}
-              >
-                <span className="text-2xl mb-2 block">{issue.icon}</span>
-                <span className="font-medium text-gray-900 text-sm">{issue.label}</span>
-                <span className="text-xs text-gray-500 block mt-1">Est: {issue.est}</span>
-              </button>
-            ))}
-          </div>
-
-          {selectedIssue && (
-            <div className="animate-fade-in-up">
-              <h2 className="text-lg font-semibold mb-2 text-gray-900">2. Describe the issue (Optional)</h2>
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                aria-label="Describe the issue (optional)"
-                className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border mb-4 focus:outline-none"
-                rows={3}
-                placeholder="e.g., The inverter started beeping 3 times and the red light is on..."
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmModal(true)}
-                className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2"
-              >
-                <Camera className="h-5 w-5" /> Submit Request & Get Quotes
-              </button>
+        <div role="tabpanel" id="panel-request" aria-labelledby="tab-request" className="space-y-4">
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 sm:p-7">
+            <h2 className="text-lg font-semibold mb-1 text-gray-900">1. What seems to be the problem?</h2>
+            <p className="text-xs text-gray-500 mb-4">Select the issue that best matches your situation. You’ll get an instant estimate.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
+              {ISSUE_TYPES.map((issue) => (
+                <button
+                  key={issue.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selectedIssue?.id === issue.id}
+                  aria-pressed={selectedIssue?.id === issue.id}
+                  onClick={() => setSelectedIssue(issue)}
+                  className={`p-4 rounded-xl border text-left transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                    selectedIssue?.id === issue.id
+                      ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200 shadow-sm'
+                      : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
+                  }`}
+                >
+                  <span className="text-2xl mb-2 block">{issue.icon}</span>
+                  <span className="font-medium text-gray-900 text-sm">{issue.label}</span>
+                  <span className="text-xs text-gray-500 block mt-1">Est: {issue.est}</span>
+                </button>
+              ))}
             </div>
-          )}
+
+            {selectedIssue && (
+              <div className="animate-fade-in-up border-t border-gray-100 pt-6">
+                <h2 className="text-lg font-semibold mb-1 text-gray-900">2. Describe the issue</h2>
+                <p className="text-xs text-gray-500 mb-3">Optional — helps technicians quote accurately. Be specific about symptoms, sounds, or error lights.</p>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  aria-label="Describe the issue (optional)"
+                  className="w-full rounded-xl border border-gray-200 bg-white shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 p-3.5 text-sm placeholder:text-gray-400 focus:outline-none transition"
+                  rows={3}
+                  placeholder="e.g., The inverter started beeping 3 times and the red light is on..."
+                />
+                <p className="text-[11px] text-gray-400 mt-1.5">Avoid sharing sensitive personal data. A photo can be added after a technician accepts.</p>
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmModal(true)}
+                  className="w-full mt-4 bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2"
+                >
+                  <Camera className="h-5 w-5" /> Submit Request & Get Quotes
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-start gap-3">
+            <Shield className="h-5 w-5 text-slate-600 flex-shrink-0 mt-0.5" />
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <span className="font-semibold text-slate-900">Escrow protection:</span> All payments are escrow-protected. Funds released only after you approve completion. 15% platform fee.
+            </p>
+          </div>
         </div>
       )}
 
@@ -363,17 +421,17 @@ export default function CarePage() {
           ) : (
             <>
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 mb-4">
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="text-center">
-                    <p className="text-xs text-gray-500 uppercase tracking-wide">Total Spent</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
+                  <div className="text-center py-2 sm:py-0">
+                    <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Total Spent</p>
                     <p className="text-2xl font-bold text-gray-900 mt-1">${pastJobs.reduce((sum, r) => sum + (r.quoted_price || 0), 0).toFixed(2)}</p>
                   </div>
-                  <div className="text-center border-x border-gray-100">
-                    <p className="text-xs text-gray-500 uppercase tracking-wide">Jobs Completed</p>
+                  <div className="text-center py-2 sm:py-0">
+                    <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Jobs Completed</p>
                     <p className="text-2xl font-bold text-green-600 mt-1">{pastJobs.length}</p>
                   </div>
-                  <div className="text-center">
-                    <p className="text-xs text-gray-500 uppercase tracking-wide">Avg. Cost</p>
+                  <div className="text-center py-2 sm:py-0">
+                    <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Avg. Cost</p>
                     <p className="text-2xl font-bold text-blue-600 mt-1">${(pastJobs.reduce((sum, r) => sum + (r.quoted_price || 0), 0) / pastJobs.length).toFixed(2)}</p>
                   </div>
                 </div>

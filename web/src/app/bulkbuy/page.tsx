@@ -332,7 +332,7 @@ export default function BulkBuyPage() {
                   <div className="bg-gray-50 rounded-xl p-4 mb-4 flex justify-between items-center">
                     <div>
                       <p className="text-xs text-gray-500">Total Cost</p>
-                      <p className="text-2xl font-bold text-gray-900">${pledge.totalCost.toLocaleString()}</p>
+                      <p className="text-2xl font-bold text-gray-900"><CurrencyDisplay amount={pledge.totalCost} fromCurrency="USD" /></p>
                       <p className="text-xs text-green-600">Includes 5% KilowattX coordination fee</p>
                     </div>
                     <div className="text-right">
@@ -395,6 +395,14 @@ export default function BulkBuyPage() {
           </div>
 
           {/* Product Grid */}
+          {filteredCatalogue.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-dashed border-gray-300 p-10 text-center">
+              <Search className="h-10 w-10 text-gray-300 mx-auto mb-3" />
+              <h3 className="text-sm font-semibold text-gray-700">No products found</h3>
+              <p className="text-xs text-gray-500 mt-1">Try adjusting your search or filter.</p>
+              <button type="button" onClick={() => { setSearchQuery(''); setCatalogueFilter('all'); }} className="mt-3 text-xs bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">Clear Filters</button>
+            </div>
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {filteredCatalogue.map((product) => {
               const CatIcon = CATEGORY_ICONS[product.category] || Package;
@@ -430,6 +438,7 @@ export default function BulkBuyPage() {
               );
             })}
           </div>
+          )}
         </div>
       )}
 
@@ -596,7 +605,7 @@ export default function BulkBuyPage() {
                     </div>
                     <div className="text-right shrink-0">
                       <p className={`font-bold ${tx.type === 'refund' ? 'text-red-600' : 'text-gray-900'}`}>
-                        {tx.type === 'refund' ? '-' : ''}${tx.amount.toLocaleString()}
+                        {tx.type === 'refund' ? '-' : ''}<CurrencyDisplay amount={tx.amount} fromCurrency="USD" />
                       </p>
                       <span className={`text-xs font-medium ${tx.status === 'completed' ? 'text-green-600' : tx.status === 'pending' ? 'text-yellow-600' : 'text-red-600'}`}>
                         {tx.status}
@@ -617,11 +626,11 @@ export default function BulkBuyPage() {
             <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
               <div className="flex justify-between text-sm mb-1">
                 <span className="text-blue-700">Wholesale Price:</span>
-                <span className="font-bold text-blue-900">${pledgeModal.wholesalePricePerUnit} / unit</span>
+                <span className="font-bold text-blue-900"><CurrencyDisplay amount={pledgeModal.wholesalePricePerUnit} fromCurrency="USD" /> / unit</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-blue-700">Retail Price:</span>
-                <span className="font-semibold text-blue-600 line-through">${pledgeModal.retailPricePerUnit} / unit</span>
+                <span className="font-semibold text-blue-600 line-through"><CurrencyDisplay amount={pledgeModal.retailPricePerUnit} fromCurrency="USD" /> / unit</span>
               </div>
             </div>
 
@@ -635,8 +644,8 @@ export default function BulkBuyPage() {
                 className="w-full rounded-xl border-gray-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border"
               />
               <p className="text-xs text-gray-500 mt-1">
-                Estimated Total: <span className="font-bold text-gray-900">${(pledgeQty * pledgeModal.wholesalePricePerUnit).toLocaleString()}</span>
-                <span className="text-green-600"> (You save ${(pledgeQty * (pledgeModal.retailPricePerUnit - pledgeModal.wholesalePricePerUnit)).toLocaleString()})</span>
+                Estimated Total: <span className="font-bold text-gray-900"><CurrencyDisplay amount={pledgeQty * pledgeModal.wholesalePricePerUnit} fromCurrency="USD" /></span>
+                <span className="text-green-600"> (You save <CurrencyDisplay amount={pledgeQty * (pledgeModal.retailPricePerUnit - pledgeModal.wholesalePricePerUnit)} fromCurrency="USD" />)</span>
               </p>
             </div>
 
