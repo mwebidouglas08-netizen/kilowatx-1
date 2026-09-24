@@ -22,6 +22,51 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+/* Push notifications — real device delivery */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { title: event.data ? event.data.text() : 'KilowattX' }; }
+  const title = data.title || 'KilowattX';
+  const options = {
+    body: data.body || data.message || 'You have a new update from KilowattX.',
+    icon: data.icon || '/icons/icon-192x192.svg',
+    badge: '/icons/icon-72x72.svg',
+    data: { url: data.url || '/' },
+    vibrate: [100, 50, 100],
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const c of clients) { if (c.url.includes(self.location.origin) && 'focus' in c) return c.focus(); }
+      if (self.clients.openWindow) return self.clients.openWindow(url);
+    })
+  );
+});
+
+self.addEventListener('message', (event) => {
+  if (!event.data) return;
+  if (event.data.type === 'KWX_NOTIFY') {
+    event.waitUntil(self.registration.showNotification(event.data.title || 'KilowattX', {
+      body: event.data.body || '',
+      icon: '/icons/icon-192x192.svg',
+      badge: '/icons/icon-72x72.svg',
+      vibrate: [100, 50, 100],
+    }));
+  }
+  if (event.data.type === 'KWX_WELCOME_PUSH') {
+    event.waitUntil(self.registration.showNotification('KilowattX', {
+      body: 'Notifications enabled — you will receive updates on service requests, quotations & job progress.',
+      icon: '/icons/icon-192x192.svg',
+      badge: '/icons/icon-72x72.svg',
+    }));
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   if (event.request.url.includes('/api/')) return;

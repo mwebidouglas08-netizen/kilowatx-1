@@ -9,6 +9,7 @@ import { ChatBotWidget } from "@/components/ChatBot";
 import { InstallBanner } from "@/components/InstallBanner";
 import { SWRegister } from "@/components/SWRegister";
 import { PageLoader } from "@/components/ui/PageLoader";
+import { PushNotifications } from "@/components/PushNotifications";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
@@ -81,6 +82,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Navbar />
           <main id="main-content">{children}</main>
           <InstallBanner />
+          <PushNotifications />
           <WhatsAppWidget />
           <ChatBotWidget />
           <CookieBanner />
