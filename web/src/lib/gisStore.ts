@@ -308,6 +308,41 @@ export const gisStore = {
     const allLocations = await this.getAllActiveTechnicianLocations();
     const allTechnicians = await this.getAllTechnicianProfiles();
 
+    // If no geolocated technicians, fall back to all approved technicians (no distance filter)
+    if (allLocations.length === 0 && allTechnicians.length > 0) {
+      const fallback: NearbyTechnician[] = [];
+      for (const tech of allTechnicians) {
+        let skillsMatchScore = 0;
+        if (requiredSkills && requiredSkills.length > 0) {
+          const techSpecialty = (tech.specialty || '').toLowerCase();
+          const matched = requiredSkills.filter((s) => techSpecialty.includes(s.toLowerCase()));
+          skillsMatchScore = matched.length / requiredSkills.length;
+        } else {
+          skillsMatchScore = 1;
+        }
+        const ratingScore = (tech.rating || 0) / 5;
+        const jobsScore = Math.min((tech.total_jobs || 0) / 50, 1);
+        // Without location, rank by skills + rating + experience only
+        const rankScore = ratingScore * 0.4 + skillsMatchScore * 0.4 + 0.1 + jobsScore * 0.1;
+        fallback.push({
+          technician_id: tech.id,
+          name: tech.name || 'Unknown',
+          phone: tech.phone || '',
+          specialty: tech.specialty || '',
+          rating: tech.rating || 0,
+          total_jobs: tech.total_jobs || 0,
+          distance_km: 0,
+          is_verified: true,
+          skills_match_score: skillsMatchScore,
+          rank_score: Math.round(rankScore * 1000) / 1000,
+          lat: userLat,
+          lng: userLng,
+        });
+      }
+      fallback.sort((a, b) => b.rank_score - a.rank_score);
+      return fallback;
+    }
+
     const techMap = new Map<string, any>();
     allTechnicians.forEach((t) => techMap.set(t.id, t));
 
@@ -359,7 +394,39 @@ export const gisStore = {
       });
     }
 
-    nearby.sort((a, b) => b.rank_score - a.rank_score);
+    // If locations exist but none within radius, also fall back to all approved
+    if (nearby.length === 0 && allTechnicians.length > 0) {
+      for (const tech of allTechnicians) {
+        let skillsMatchScore = 0;
+        if (requiredSkills && requiredSkills.length > 0) {
+          const techSpecialty = (tech.specialty || '').toLowerCase();
+          const matched = requiredSkills.filter((s) => techSpecialty.includes(s.toLowerCase()));
+          skillsMatchScore = matched.length / requiredSkills.length;
+        } else {
+          skillsMatchScore = 1;
+        }
+        const ratingScore = (tech.rating || 0) / 5;
+        const jobsScore = Math.min((tech.total_jobs || 0) / 50, 1);
+        const rankScore = ratingScore * 0.4 + skillsMatchScore * 0.4 + 0.1 + jobsScore * 0.1;
+        nearby.push({
+          technician_id: tech.id,
+          name: tech.name || 'Unknown',
+          phone: tech.phone || '',
+          specialty: tech.specialty || '',
+          rating: tech.rating || 0,
+          total_jobs: tech.total_jobs || 0,
+          distance_km: 0,
+          is_verified: true,
+          skills_match_score: skillsMatchScore,
+          rank_score: Math.round(rankScore * 1000) / 1000,
+          lat: userLat,
+          lng: userLng,
+        });
+      }
+      nearby.sort((a, b) => b.rank_score - a.rank_score);
+    } else {
+      nearby.sort((a, b) => b.rank_score - a.rank_score);
+    }
     return nearby;
   },
 

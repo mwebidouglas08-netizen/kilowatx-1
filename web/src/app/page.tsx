@@ -20,8 +20,8 @@ export default function Home() {
       <section className="relative w-full min-h-[100dvh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <Image 
-            src="https://images.pexels.com/photos/2800193/pexels-photo-2800193.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1"
-            alt="Aerial view of solar farm at sunset" 
+            src="https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800"
+            alt="Solar panels under blue sky" 
             fill
             className="object-cover"
             priority
@@ -117,13 +117,13 @@ export default function Home() {
               icon: BarChart3, bgClass: 'bg-blue-600', title: 'Personal Energy Dashboard', 
               desc: 'Real-time, blockchain-verified consumption history, live usage tracking, and a tamper-proof audit trail.', 
               link: '/dashboard',
-              img: 'https://images.pexels.com/photos/5053740/pexels-photo-5053740.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
+              img: 'https://images.pexels.com/photos/1599819/pexels-photo-1599819.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
             { 
               icon: Sun, bgClass: 'bg-yellow-500', title: 'Solar Collaboration Hub', 
               desc: 'Connect with 102+ verified installers, co-invest in high-yield projects, and share leads to grow together.', 
               link: '/solar',
-              img: 'https://images.pexels.com/photos/2800193/pexels-photo-2800193.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
+              img: 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
             { 
               icon: Wrench, bgClass: 'bg-indigo-600', title: 'KilowattX Care', 
@@ -135,7 +135,7 @@ export default function Home() {
               icon: Package, bgClass: 'bg-purple-600', title: 'B2B Bulk Buy', 
               desc: 'Pool purchasing power with other installers to unlock wholesale pricing on panels, inverters, and batteries.', 
               link: '/bulkbuy',
-              img: 'https://images.pexels.com/photos/4491881/pexels-photo-4491881.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
+              img: 'https://images.pexels.com/photos/9799727/pexels-photo-9799727.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
             { 
               icon: Leaf, bgClass: 'bg-green-600', title: 'Carbon Vault', 
@@ -147,7 +147,7 @@ export default function Home() {
               icon: Coins, bgClass: 'bg-amber-500', title: 'Fractional Solar NFTs', 
               desc: 'Tokenized solar infrastructure. Own a share of a solar farm and earn passive income from energy generated.', 
               link: '/nfts',
-              img: 'https://images.pexels.com/photos/2800193/pexels-photo-2800193.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'
+              img: 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800'
             },
             { 
               icon: Vote, bgClass: 'bg-rose-600', title: 'Community Energy DAOs', 

@@ -36,11 +36,11 @@ export default function SolarHubPage() {
   const getFallbackImage = (idx: number) => {
     const fallbacks = [
       'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800',
-      'https://images.pexels.com/photos/2800193/pexels-photo-2800193.jpeg?auto=compress&cs=tinysrgb&w=800',
+      'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800',
       'https://images.pexels.com/photos/1036936/pexels-photo-1036936.jpeg?auto=compress&cs=tinysrgb&w=800',
+      'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800',
       'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800',
-      'https://images.pexels.com/photos/1036936/pexels-photo-1036936.jpeg?auto=compress&cs=tinysrgb&w=800',
-      'https://images.pexels.com/photos/2800193/pexels-photo-2800193.jpeg?auto=compress&cs=tinysrgb&w=800',
+      'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800',
     ];
     return fallbacks[idx % fallbacks.length];
   };
@@ -81,8 +81,8 @@ export default function SolarHubPage() {
     <div className="min-h-screen bg-gray-50">
       <div className="relative h-[50vh] min-h-[400px] w-full overflow-hidden">
         <Image 
-          src="https://images.pexels.com/photos/2800193/pexels-photo-2800193.jpeg?auto=compress&cs=tinysrgb&w=800" 
-          alt="Aerial view of solar farm" 
+          src="https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800" 
+          alt="Solar panels under blue sky" 
           fill
           className="object-cover animate-ken-burns"
           priority
