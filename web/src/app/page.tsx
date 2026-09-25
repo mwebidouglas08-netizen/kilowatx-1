@@ -4,18 +4,15 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Zap, Sun, Wrench, Leaf, Coins, Vote, Building2, Shield, ArrowRight, CheckCircle2, Phone, Mail, MapPin, Star, ChevronRight, BarChart3, Package, Users, Home as HomeIcon, Globe, ArrowUp, Award } from 'lucide-react';
 
-/* Real HD assets — Kenyan solar context: technician, diverse team, solar field */
-const HERO_POSTER = 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1';
-const HERO_MEDIA: { type: 'image' | 'video'; src: string; alt: string }[] = [
-  { type: 'video', src: 'https://videos.pexels.com/video-files/18069234/18069234-uhd_1440_1440_24fps.mp4', alt: 'Solar panels gleaming in Kenyan sun — real HD video' },
-  { type: 'image', src: 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800', alt: 'Technician carrying solar panel on rooftop — Nairobi installation' },
-  { type: 'image', src: 'https://images.pexels.com/photos/3184292/pexels-photo-3184292.jpeg?auto=compress&cs=tinysrgb&w=800', alt: 'Diverse team planning solar project — Kenyan collaboration' },
-  { type: 'image', src: 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1', alt: 'Solar panels under bright Kenyan sun' },
+/* Real HD images — Kenyan solar context, verified on Pexels (200 OK) */
+const HERO_IMAGES = [
+  { src: 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1', alt: 'Solar panels under bright Kenyan sun' },
+  { src: 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800', alt: 'Technician carrying solar panel on rooftop — Nairobi installation' },
+  { src: 'https://images.pexels.com/photos/4254168/pexels-photo-4254168.jpeg?auto=compress&cs=tinysrgb&w=800', alt: 'Technician in safety vest securing solar panels — Kenyan solar workforce' },
 ];
 
 export default function Home() {
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [heroIndex, setHeroIndex] = useState(0);
 
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > 500);
@@ -23,51 +20,23 @@ export default function Home() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Interchange real HD video ↔ real HD images (Kenyan solar context)
-  useEffect(() => {
-    const t = setInterval(() => setHeroIndex((p) => (p + 1) % HERO_MEDIA.length), 4500);
-    return () => clearInterval(t);
-  }, []);
-
   return (
     <div className="flex flex-col items-center bg-cloud-white">
-      {/* ============ HERO — Real HD video interchanging with real HD images (Kenyan people & solar) ============ */}
-      <section className="relative w-full min-h-[90vh] flex items-center justify-center overflow-hidden bg-deep-night">
+      {/* ============ HERO — 3 real HD images beautifully interchanging (CSS keyframes, Nexora pattern) ============ */}
+      <section className="relative w-full min-h-[90vh] flex items-center justify-center overflow-hidden bg-[#07152f]">
         <div className="absolute inset-0 z-0">
-          {/* Real HD poster — always visible as base */}
-          <Image
-            src={HERO_POSTER}
-            alt="Solar panels under bright Kenyan sun"
-            fill
-            className="object-cover"
-            priority
-            sizes="100vw"
-            unoptimized
-          />
-          {/* Interchanging stack: real HD video + real HD images of Kenyan people & solar */}
-          {HERO_MEDIA.map((item, i) => (
-            <div key={i} className={`absolute inset-0 transition-opacity duration-[1200ms] ease-in-out ${heroIndex === i ? 'opacity-100' : 'opacity-0'}`}>
-              {item.type === 'video' ? (
-                <video
-                  key={`vid-${heroIndex === i}`}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  preload="auto"
-                  poster={HERO_POSTER}
-                  className="absolute inset-0 w-full h-full object-cover"
-                >
-                  <source src={item.src} type="video/mp4" />
-                </video>
-              ) : (
-                <Image src={item.src} alt={item.alt} fill className="object-cover" sizes="100vw" unoptimized priority={i === 0} />
-              )}
-            </div>
-          ))}
-          <div className="absolute inset-0 bg-gradient-to-t from-deep-night via-deep-night/65 to-deep-night/20"></div>
-          <div className="absolute inset-0 bg-gradient-to-r from-deep-night/55 via-transparent to-transparent"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(255,200,55,0.08),_transparent_60%)]"></div>
+          <div className="absolute inset-0 animate-fade1">
+            <Image src={HERO_IMAGES[0].src} alt={HERO_IMAGES[0].alt} fill className="object-cover" priority sizes="100vw" unoptimized />
+          </div>
+          <div className="absolute inset-0 animate-fade2">
+            <Image src={HERO_IMAGES[1].src} alt={HERO_IMAGES[1].alt} fill className="object-cover" sizes="100vw" unoptimized />
+          </div>
+          <div className="absolute inset-0 animate-fade3">
+            <Image src={HERO_IMAGES[2].src} alt={HERO_IMAGES[2].alt} fill className="object-cover" sizes="100vw" unoptimized />
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-t from-[#07152f] via-[#07152f]/70 to-[#07152f]/25"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-[#07152f]/60 via-transparent to-transparent"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(212,175,55,0.08),_transparent_60%)]"></div>
         </div>
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white pt-24 pb-16 sm:pt-28 sm:pb-20">
@@ -118,16 +87,11 @@ export default function Home() {
             <ArrowRight className="h-3.5 w-3.5 group-hover/link:translate-x-0.5 transition-transform" />
           </Link>
 
-          {/* Hero media dot indicators */}
+          {/* Subtle animated indicator */}
           <div className="mt-6 flex justify-center gap-2">
-            {HERO_MEDIA.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setHeroIndex(i)}
-                aria-label={`Show background ${i + 1}`}
-                className={`h-1.5 rounded-full transition-all duration-500 ${heroIndex === i ? 'w-8 bg-solar-flare-start' : 'w-3 bg-white/30 hover:bg-white/50'}`}
-              />
-            ))}
+            <span className="h-1 w-8 rounded-full bg-solar-flare-start/60"></span>
+            <span className="h-1 w-3 rounded-full bg-white/20"></span>
+            <span className="h-1 w-3 rounded-full bg-white/20"></span>
           </div>
 
           {/* Mini stats row — Sunking: MW / projects / staff */}
