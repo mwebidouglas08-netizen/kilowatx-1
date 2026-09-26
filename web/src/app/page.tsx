@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Zap, Sun, Wrench, Leaf, Coins, Vote, Building2, Shield, ArrowRight, CheckCircle2, Phone, Mail, MapPin, Star, ChevronRight, BarChart3, Package, Users, Home as HomeIcon, Globe, ArrowUp, Award } from 'lucide-react';
 
-/* Single hero HD image — aerial solar farm, verified real Pexels 200 OK (never used as hero before) */
-const HERO_IMAGE = 'https://images.pexels.com/photos/2800832/pexels-photo-2800832.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&dpr=1';
+/* Single hero HD image — solar silhouette at sunset over water, verified real Pexels 200 OK */
+const HERO_IMAGE = 'https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&dpr=1';
 
 export default function Home() {
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -23,7 +23,7 @@ export default function Home() {
         <div className="absolute inset-0 z-0">
           <Image
             src={HERO_IMAGE}
-            alt="Aerial view of solar farm rows in green fields — clean energy for every African home"
+            alt="Solar panels silhouetted against a golden sunset over water — clean energy for every African home"
             fill
             className="object-cover"
             priority
