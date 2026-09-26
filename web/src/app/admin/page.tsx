@@ -135,8 +135,13 @@ export default function AdminDashboard() {
     if (!broadcastMsg.trim()) { setToast({ isVisible: true, message: 'Broadcast message cannot be empty', type: 'error' }); return; }
     setBroadcastLoading(true);
     let sent = 0; let failed = 0;
-    const allEmails = [...technicians.map(t => ({ email: t.email, name: t.name })), ...pendingApps.map(a => ({ email: a.email, name: a.name }))];
-    const uniq = Array.from(new Map(allEmails.map(e => [e.email, e])).values()).slice(0, 30);
+    const allEntries = [
+      ...technicians.map((t: any) => ({ id: t.id, email: t.email, name: t.name })),
+      ...pendingApps.map((a: any) => ({ id: a.id, email: a.email, name: a.name })),
+    ];
+    const uniqMap = new Map<string, { id: string; email: string; name: string }>();
+    for (const e of allEntries) { if (!uniqMap.has(e.email)) uniqMap.set(e.email, e); }
+    const uniq = Array.from(uniqMap.values()).slice(0, 30);
     if (uniq.length === 0) { setToast({ isVisible: true, message: 'No recipients — no technicians or pending applicants to notify.', type: 'info' }); setBroadcastLoading(false); return; }
     for (const u of uniq) {
       try {
@@ -150,7 +155,7 @@ export default function AdminDashboard() {
       try {
         await supabase.from('notifications').insert({
           id: `notif_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,
-          user_id: (u as any).id || u.email,
+          user_id: u.id,
           title: 'Announcement from KilowattX',
           message: broadcastMsg.slice(0, 500),
           type: 'info',

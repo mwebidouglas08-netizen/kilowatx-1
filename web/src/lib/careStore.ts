@@ -475,14 +475,27 @@ export const careStore = {
         const { data: req } = await supabase.from('service_requests').select('*').eq('id', id).single();
         if (req?.user_id) {
           const { data: tech } = await supabase.from('technicians').select('name').eq('id', req.technician_id).single();
-          fireAndForgetEmail({
-            to_email: req.user_name,
-            name: req.user_name,
-            type: 'job_completed',
-            job_type: req.issue_type,
-            tech_name: tech?.name || 'Technician',
-            amount: req.quoted_price,
-          });
+          try {
+            // Try to resolve customer email from multiple sources
+            let customerEmail: string | null = null;
+            // Try household_profiles by user_id
+            const { data: household } = await supabase.from('household_profiles').select('email').eq('id', req.user_id).single();
+            if (household?.email) customerEmail = household.email;
+            if (!customerEmail) {
+              const { data: userAcc } = await supabase.from('user_accounts').select('email').eq('id', req.user_id).single();
+              if (userAcc?.email) customerEmail = userAcc.email;
+            }
+            if (customerEmail) {
+              fireAndForgetEmail({
+                to_email: customerEmail,
+                name: req.user_name,
+                type: 'job_completed',
+                job_type: req.issue_type,
+                tech_name: tech?.name || 'Technician',
+                amount: String(req.quoted_price || 0),
+              });
+            }
+          } catch {}
         }
       } catch {}
     }
