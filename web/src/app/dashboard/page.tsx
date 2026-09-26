@@ -191,23 +191,27 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-8 bg-gray-50 min-h-screen">
-      <header className="flex flex-col lg:flex-row justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-2"><Home className="h-6 w-6 text-blue-600" /> Welcome home, {profile.name}</h1>
-          <p className="text-gray-500 text-sm">Your household • {profile.household_size} members • Meter {profile.meter_number}</p>
-          <div className="flex gap-2 mt-2">
-            <button onClick={() => setShowEditModal(true)} aria-label="Edit Profile" className="text-xs bg-white border px-3 py-1.5 rounded-lg hover:bg-gray-50 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"><Edit3 className="h-3 w-3" /> Edit Profile</button>
-            <button onClick={handleLogout} aria-label="Switch Account" className="text-xs bg-white border px-3 py-1.5 rounded-lg hover:bg-gray-50 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"><LogOut className="h-3 w-3" /> Switch Account</button>
+      <header className="relative overflow-hidden rounded-2xl bg-slate-900 text-white p-6 sm:p-8">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-900/40 via-transparent to-emerald-900/30 pointer-events-none" />
+        <div className="relative flex flex-col lg:flex-row justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-semibold tracking-widest uppercase text-white/50">Household Dashboard</p>
+            <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 mt-1"><Home className="h-6 w-6 text-solar-flare-start" /> Welcome home, {profile.name}</h1>
+            <p className="text-white/60 text-sm mt-1">Your household • {profile.household_size} members • Meter {profile.meter_number}</p>
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button onClick={() => setShowEditModal(true)} aria-label="Edit Profile" className="text-xs bg-white/10 border border-white/15 px-3 py-1.5 rounded-lg hover:bg-white/20 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-white/60"><Edit3 className="h-3 w-3" /> Edit Profile</button>
+              <button onClick={handleLogout} aria-label="Switch Account" className="text-xs bg-white/10 border border-white/15 px-3 py-1.5 rounded-lg hover:bg-white/20 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-white/60"><LogOut className="h-3 w-3" /> Switch Account</button>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            {isConnected ? (
+              <div className="flex items-center gap-2 bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 px-3 py-1.5 rounded-full text-xs font-medium"><span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" /> IoT Meter Connected</div>
+            ) : (
+              <div className="flex items-center gap-2 bg-amber-500/15 border border-amber-400/30 text-amber-200 px-3 py-1.5 rounded-full text-xs font-medium"><span className="w-2 h-2 bg-amber-400 rounded-full" /> Meter Not Connected</div>
+            )}
+            <Link href="/care/enhanced" className="bg-gradient-to-r from-solar-flare-start to-solar-flare-end text-deep-night px-4 py-2 rounded-xl text-xs font-bold hover:opacity-95 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-solar-flare-start"><Wrench className="h-3.5 w-3.5" /> Request Repair</Link>
           </div>
         </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {isConnected ? (
-              <div className="flex items-center gap-2 bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-medium"><span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" /> IoT Meter Connected</div>
-            ) : (
-              <div className="flex items-center gap-2 bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-xs font-medium"><span className="w-2 h-2 bg-yellow-500 rounded-full" /> Meter Not Connected</div>
-            )}
-            <Link href="/care" className="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-800 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"><Wrench className="h-3.5 w-3.5" /> Request Repair</Link>
-          </div>
       </header>
 
       {/* Quick Actions */}

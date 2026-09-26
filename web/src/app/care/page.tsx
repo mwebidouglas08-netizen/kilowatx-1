@@ -80,6 +80,7 @@ export default function CarePage() {
   };
 
   return (
+    <div className="min-h-screen bg-gray-50">
     <div className="max-w-5xl mx-auto p-4 sm:p-8">
       {/* Gradient Hero Banner */}
       <div className="relative overflow-hidden rounded-2xl p-6 sm:p-8 mb-8">
@@ -351,8 +352,8 @@ export default function CarePage() {
       {activeTab === 'request' && (
         <div role="tabpanel" id="panel-request" aria-labelledby="tab-request" className="space-y-4">
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 sm:p-7">
-            <h2 className="text-lg font-semibold mb-1 text-gray-900">1. What seems to be the problem?</h2>
-            <p className="text-xs text-gray-500 mb-4">Select the issue that best matches your situation. You’ll get an instant estimate.</p>
+            <h2 className="text-lg font-semibold mb-1 text-gray-900">1. What is affected?</h2>
+            <p className="text-xs text-gray-500 mb-4">Pick the closest category — you will describe the actual problem in your own words next. No prices are shown here; technicians quote after reviewing your report.</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
               {ISSUE_TYPES.map((issue) => (
                 <button
@@ -370,30 +371,47 @@ export default function CarePage() {
                 >
                   <span className="text-2xl mb-2 block">{issue.icon}</span>
                   <span className="font-medium text-gray-900 text-sm">{issue.label}</span>
-                  <span className="text-xs text-gray-500 block mt-1">Est: {issue.est}</span>
+                  <span className="text-xs text-gray-500 block mt-1">Quoted by technicians after review</span>
                 </button>
               ))}
             </div>
 
             {selectedIssue && (
               <div className="animate-fade-in-up border-t border-gray-100 pt-6">
-                <h2 className="text-lg font-semibold mb-1 text-gray-900">2. Describe the issue</h2>
-                <p className="text-xs text-gray-500 mb-3">Optional — helps technicians quote accurately. Be specific about symptoms, sounds, or error lights.</p>
+                <h2 className="text-lg font-semibold mb-1 text-gray-900">2. Describe what happened</h2>
+                <p className="text-xs text-gray-500 mb-3">Required — helps technicians quote accurately. Be specific about symptoms, sounds, or error lights.</p>
                 <textarea
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  aria-label="Describe the issue (optional)"
+                  onChange={(e) => setDescription(e.target.value.slice(0, 500))}
+                  aria-label="Describe the issue"
                   className="w-full rounded-xl border border-gray-200 bg-white shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 p-3.5 text-sm placeholder:text-gray-400 focus:outline-none transition"
-                  rows={3}
+                  rows={4}
+                  maxLength={500}
                   placeholder="e.g., The inverter started beeping 3 times and the red light is on..."
                 />
-                <p className="text-[11px] text-gray-400 mt-1.5">Avoid sharing sensitive personal data. A photo can be added after a technician accepts.</p>
+                <div className="flex items-center justify-between mt-1.5">
+                  <p className="text-[11px] text-gray-400">Avoid sharing sensitive personal data. A photo can be added after a technician accepts.</p>
+                  <p className="text-[11px] text-gray-400">{description.length}/500</p>
+                </div>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {['No power at all', 'Beeping sound', 'Red warning light', 'Burning smell'].map((hint) => (
+                    <button
+                      key={hint}
+                      type="button"
+                      onClick={() => setDescription((d) => (d ? d + ' ' : '') + hint + '. ')}
+                      className="text-[11px] bg-gray-100 hover:bg-blue-50 hover:text-blue-700 text-gray-600 px-2.5 py-1 rounded-full border border-gray-200 transition-colors"
+                    >
+                      + {hint}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowConfirmModal(true)}
-                  className="w-full mt-4 bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2"
+                  disabled={!description.trim()}
+                  className="w-full mt-4 bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2"
                 >
-                  <Camera className="h-5 w-5" /> Submit Request & Get Quotes
+                  <Camera className="h-5 w-5" /> Submit Report & Get Quotes
                 </button>
               </div>
             )}
@@ -464,13 +482,19 @@ export default function CarePage() {
       {showConfirmModal && (
         <Modal isOpen={showConfirmModal} onClose={() => setShowConfirmModal(false)} title="Confirm Service Request">
           <div className="space-y-4">
-            <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
-              <p className="text-sm text-gray-500">Issue:</p>
-              <p className="font-bold text-gray-900">{selectedIssue?.label}</p>
-              <p className="text-sm text-gray-500 mt-2">Estimated Range:</p>
-              <p className="font-bold text-blue-600">{selectedIssue?.est}</p>
+            <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-2">
+              <div>
+                <p className="text-sm text-gray-500">Category:</p>
+                <p className="font-bold text-gray-900">{selectedIssue?.label}</p>
+              </div>
+              {description.trim() && (
+                <div>
+                  <p className="text-sm text-gray-500">Your report:</p>
+                  <p className="text-sm text-gray-800 leading-relaxed">{description.trim()}</p>
+                </div>
+              )}
             </div>
-            <p className="text-sm text-gray-600">By submitting, your request will be sent to verified technicians in your area. You will only be charged once you approve a quote and the job is completed.</p>
+            <p className="text-sm text-gray-600">By submitting, your report will be sent to verified technicians in your area. They will review it and send quotes — you only pay after approving a completed job.</p>
             <div className="flex gap-3">
               <button type="button" onClick={() => setShowConfirmModal(false)} className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition">
                 Cancel
@@ -484,6 +508,7 @@ export default function CarePage() {
       )}
 
       <Toast message={toast.message} type={toast.type} isVisible={toast.isVisible} onClose={() => setToast((prev) => ({ ...prev, isVisible: false }))} />
+    </div>
     </div>
   );
 }

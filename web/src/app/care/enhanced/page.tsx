@@ -161,9 +161,11 @@ export default function EnhancedCarePage() {
   const [rating, setRating] = useState(5);
   const [review, setReview] = useState('');
 
-  // Create form state
+  // Create form state — structured report (no price suggestions)
   const [selectedIssue, setSelectedIssue] = useState<typeof ISSUE_TYPES[number] | null>(null);
+  const [issueSummary, setIssueSummary] = useState('');
   const [description, setDescription] = useState('');
+  const [onset, setOnset] = useState('today');
   const [priority, setPriority] = useState<Priority>('medium');
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
@@ -208,13 +210,16 @@ export default function EnhancedCarePage() {
   }, []);
 
   const handleCreateRequest = useCallback(async () => {
-    if (!selectedIssue || !address.trim()) return;
+    if (!selectedIssue || !description.trim() || !address.trim()) return;
     setSubmitting(true);
     try {
+      const fullDescription = issueSummary.trim()
+        ? `${issueSummary.trim()}${description.trim() ? ' — ' + description.trim() : ''} [Started: ${onset}]`
+        : `${description.trim() || selectedIssue.label} [Started: ${onset}]`;
       const req = await serviceRequestStore.createRequest(
         'current_user', 'You', '+254700000000',
         userLocation?.lat ?? -1.2921, userLocation?.lng ?? 36.8219, address.trim(),
-        selectedIssue.label, description || selectedIssue.label, priority
+        selectedIssue.label, fullDescription, priority
       );
       // Store notes in the request if provided
       if (notes.trim()) {
@@ -224,7 +229,9 @@ export default function EnhancedCarePage() {
       setFlowStep('waiting');
       setToast({ isVisible: true, message: 'Service request created! Waiting for quotations.', type: 'success' });
       setSelectedIssue(null);
+      setIssueSummary('');
       setDescription('');
+      setOnset('today');
       setAddress('');
       setNotes('');
     } catch (err: any) {
@@ -232,7 +239,7 @@ export default function EnhancedCarePage() {
     } finally {
       setSubmitting(false);
     }
-  }, [selectedIssue, description, priority, address, notes, userLocation]);
+  }, [selectedIssue, issueSummary, description, onset, priority, address, notes, userLocation]);
 
   const handleAcceptQuotation = useCallback(async (quot: Quotation) => {
     try {
@@ -478,27 +485,41 @@ export default function EnhancedCarePage() {
       {/* Create Request */}
       {flowStep === 'create' && (
         <div role="tabpanel" id="panel-create" aria-labelledby="tab-create" className="space-y-4">
-          <h2 className="text-lg font-bold text-gray-900">Submit Service Request</h2>
+          <h2 className="text-lg font-bold text-gray-900">Report an Issue</h2>
+          <p className="text-xs text-gray-500 -mt-2">Describe what is wrong in your own words — technicians will quote after reviewing your report.</p>
 
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-            <label className="text-sm font-medium text-gray-700 mb-2 block">Issue Type</label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {ISSUE_TYPES.map((issue) => (
-                <button
-                  key={issue.id}
-                  onClick={() => setSelectedIssue(issue)}
-                  aria-pressed={selectedIssue?.id === issue.id}
-                  className={`p-3 rounded-lg border-2 text-left transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                    selectedIssue?.id === issue.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <span className="text-lg">{issue.icon}</span>
-                  <p className="text-sm font-medium text-gray-900 mt-1">{issue.label}</p>
-                  <p className="text-[10px] text-gray-500">{issue.est}</p>
-                </button>
-              ))}
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 space-y-4">
+            <div className="flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">1</span>
+              <h3 className="text-sm font-semibold text-gray-900">What is affected?</h3>
             </div>
-            <p className="text-[11px] text-gray-400 mt-3">Prices shown in KES · Use the currency selector in the navbar to convert</p>
+            <div>
+              <label htmlFor="issue-category" className="text-sm font-medium text-gray-700 mb-1 block">Category</label>
+              <select
+                id="issue-category"
+                value={selectedIssue?.id || ''}
+                onChange={(e) => setSelectedIssue(ISSUE_TYPES.find((i) => i.id === e.target.value) || null)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="">Select a category...</option>
+                {ISSUE_TYPES.map((issue) => (
+                  <option key={issue.id} value={issue.id}>{issue.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="issue-summary" className="text-sm font-medium text-gray-700 mb-1 block">Short summary</label>
+              <input
+                id="issue-summary"
+                type="text"
+                value={issueSummary}
+                onChange={(e) => setIssueSummary(e.target.value.slice(0, 80))}
+                placeholder="e.g. Inverter beeping with red light"
+                maxLength={80}
+                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+              <p className="text-[11px] text-gray-400 mt-1 text-right">{issueSummary.length}/80</p>
+            </div>
           </div>
 
           {/* Browse Available Technicians */}
@@ -626,56 +647,107 @@ export default function EnhancedCarePage() {
           </div>
 
           <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 space-y-4">
+            <div className="flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">2</span>
+              <h3 className="text-sm font-semibold text-gray-900">Describe what happened</h3>
+            </div>
             <div>
-              <label htmlFor="address" className="text-sm font-medium text-gray-700 mb-1 block">Location Address *</label>
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="description" className="text-sm font-medium text-gray-700">Full description</label>
+                <span className="text-[11px] text-gray-400">{description.length}/500</span>
+              </div>
+              <textarea
+                id="description"
+                placeholder="What happened, and when? Any sounds, smells, error lights, or things you already tried..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value.slice(0, 500))}
+                rows={4}
+                maxLength={500}
+                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+              />
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {['No power at all', 'Beeping sound', 'Red warning light', 'Burning smell', 'Worked before, stopped today'].map((hint) => (
+                  <button
+                    key={hint}
+                    type="button"
+                    onClick={() => setDescription((d) => (d ? d + ' ' : '') + hint + '. ')}
+                    className="text-[11px] bg-gray-100 hover:bg-blue-50 hover:text-blue-700 text-gray-600 px-2.5 py-1 rounded-full border border-gray-200 transition-colors"
+                  >
+                    + {hint}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="onset" className="text-sm font-medium text-gray-700 mb-1 block">When did it start?</label>
+                <select
+                  id="onset"
+                  value={onset}
+                  onChange={(e) => setOnset(e.target.value)}
+                  className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="today">Today</option>
+                  <option value="yesterday">Yesterday</option>
+                  <option value="this week">This week</option>
+                  <option value="longer ago">Longer ago</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-1 block">How urgent is it?</label>
+                <div className="flex gap-2 flex-wrap pt-1">
+                  {PRIORITY_OPTIONS.map((p) => (
+                    <button
+                      key={p.value}
+                      onClick={() => setPriority(p.value)}
+                      aria-pressed={priority === p.value}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                        priority === p.value ? p.color + ' ring-2 ring-offset-1 ring-gray-300' : 'border-gray-200 text-gray-500 hover:bg-gray-50'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 space-y-4">
+            <div className="flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">3</span>
+              <h3 className="text-sm font-semibold text-gray-900">Where & how to reach you</h3>
+            </div>
+            <div>
+              <label htmlFor="address" className="text-sm font-medium text-gray-700 mb-1 block">Service address *</label>
               <input
                 id="address"
                 type="text"
-                placeholder="e.g. Kilimani, Nairobi"
+                placeholder="e.g. Kilimani, Nairobi — estate, road, house no."
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
             <div>
-              <label htmlFor="description" className="text-sm font-medium text-gray-700 mb-1 block">Description</label>
-              <textarea
-                id="description"
-                placeholder="Describe the issue..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={3}
-                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="notes" className="text-sm font-medium text-gray-700 mb-1 block">Additional Notes</label>
+              <label htmlFor="notes" className="text-sm font-medium text-gray-700 mb-1 block">Access notes <span className="font-normal text-gray-400">(optional)</span></label>
               <textarea
                 id="notes"
-                placeholder="Any additional information or special instructions..."
+                placeholder="Gate code, best time to visit, who to ask for..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={2}
                 className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
               />
             </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700 mb-2 block">Priority</label>
-              <div className="flex gap-2 flex-wrap">
-                {PRIORITY_OPTIONS.map((p) => (
-                  <button
-                    key={p.value}
-                    onClick={() => setPriority(p.value)}
-                    aria-pressed={priority === p.value}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                      priority === p.value ? p.color + ' ring-2 ring-offset-1 ring-gray-300' : 'border-gray-200 text-gray-500 hover:bg-gray-50'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
+            {(selectedIssue || issueSummary || description) && (
+              <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 text-sm">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Your report preview</p>
+                <p className="font-semibold text-gray-900">{issueSummary || selectedIssue?.label || 'Untitled issue'}</p>
+                <p className="text-xs text-gray-500 mt-0.5">{selectedIssue?.label || 'No category'} · Started {onset} · {PRIORITY_OPTIONS.find((p) => p.value === priority)?.label} priority</p>
+                {description && <p className="text-sm text-gray-600 mt-2 leading-relaxed">{description}</p>}
               </div>
-            </div>
+            )}
           </div>
 
           {!userLocation && (
@@ -686,7 +758,7 @@ export default function EnhancedCarePage() {
           )}
           <button
             onClick={handleCreateRequest}
-            disabled={!selectedIssue || !address.trim() || submitting}
+            disabled={!selectedIssue || !description.trim() || !address.trim() || submitting}
             aria-label="Submit service request"
             className="w-full py-3 bg-slate-900 text-white font-medium rounded-xl hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
           >
