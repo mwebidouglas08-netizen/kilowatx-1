@@ -217,6 +217,16 @@ export const authStore = {
       } as any);
     } catch {}
 
+    // Fire welcome email (non-blocking)
+    try {
+      const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://kilowatx-1.onrender.com';
+      fetch(`${apiBase}/api/v1/care/email/notify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to_email: email, name, type: 'household_welcome' }),
+      }).catch(() => {});
+    } catch {}
+
     notify();
     adminMonitorStore.logEvent('user_registered', 'info', 'User Registered', `New user ${name} (${email}) has been registered.`, 'user', userId, userId, name).catch(() => {});
     return user;

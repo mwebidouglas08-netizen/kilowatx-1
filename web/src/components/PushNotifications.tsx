@@ -29,6 +29,24 @@ export function PushNotifications() {
         if (reg.active) {
           reg.active.postMessage({ type: 'KWX_WELCOME_PUSH' });
         }
+        try {
+          const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+          if (vapidKey && reg.pushManager) {
+            const existing = await reg.pushManager.getSubscription();
+            if (!existing) {
+              const sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(vapidKey),
+              });
+              // Persist to backend
+              await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL || 'https://kilowatx-1.onrender.com'}/api/v1/push/subscribe`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(sub.toJSON()),
+              }).catch(() => {});
+            }
+          }
+        } catch {}
         // Also show in-page confirmation via Notification API as fallback
         try {
           new Notification('KilowattX', {
@@ -79,6 +97,15 @@ export function PushNotifications() {
       </div>
     </div>
   );
+}
+
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const arr = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; ++i) arr[i] = raw.charCodeAt(i);
+  return arr;
 }
 
 // Helper to trigger a local notification via SW (used by service request / escrow flows)

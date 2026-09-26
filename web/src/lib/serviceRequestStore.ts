@@ -211,6 +211,14 @@ export const serviceRequestStore = {
       ).catch(() => {});
     }
 
+    // Trigger local push for approved technicians (via broadcast channel / SW message if app open)
+    try {
+      if (typeof window !== 'undefined' && 'serviceWorker' in navigator && Notification.permission === 'granted') {
+        const reg = await navigator.serviceWorker.ready;
+        reg.active?.postMessage({ type: 'KWX_NOTIFY', title: 'New service request nearby', body: `${issueType} — ${locationAddress.slice(0,60)}` });
+      }
+    } catch {}
+
     adminMonitorStore.logEvent('service_request_created', 'info', 'Service Request Created', `New ${priority} priority ${issueType} request from ${customerName}.`, 'service_request', req.id, customerId, customerName).catch(() => {});
 
     notify();

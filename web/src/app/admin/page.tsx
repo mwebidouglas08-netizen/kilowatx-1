@@ -9,6 +9,7 @@ import { isAuthenticated, logout } from '@/lib/adminAuth';
 import { careStore, useRealtimeApplications, useRealtimeRequests, useRealtimeTechnicians, type TechnicianApplication, type Technician, type ServiceRequest } from '@/lib/careStore';
 import { solarCompanyStore, useSolarCompanies } from '@/lib/solarCompanyStore';
 import { householdStore } from '@/lib/householdStore';
+import { supabase } from '@/lib/supabase';
 import type { SolarPartner } from '@/lib/solarPartners';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
@@ -144,6 +145,26 @@ export default function AdminDashboard() {
         if (j.email_sent) sent++; else failed++;
       } catch { failed++; }
     }
+    // Also create in-app notifications for broadcast
+    for (const u of uniq) {
+      try {
+        await supabase.from('notifications').insert({
+          id: `notif_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,
+          user_id: (u as any).id || u.email,
+          title: 'Announcement from KilowattX',
+          message: broadcastMsg.slice(0, 500),
+          type: 'info',
+          read: false,
+          created_at: new Date().toISOString(),
+        });
+      } catch {}
+    }
+    try {
+      if (typeof window !== 'undefined' && Notification.permission === 'granted') {
+        const reg = await navigator.serviceWorker.ready;
+        reg.active?.postMessage({ type: 'KWX_NOTIFY', title: 'Announcement from KilowattX', body: broadcastMsg.slice(0, 100) });
+      }
+    } catch {}
     setToast({ isVisible: true, message: failed ? `Broadcast: ${sent} sent, ${failed} failed (check SMTP on Render)` : `Broadcast sent to ${sent} recipients`, type: failed ? 'info' : 'success' }); setBroadcastMsg(''); setBroadcastLoading(false);
   };
 
