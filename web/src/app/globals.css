@@ -207,6 +207,89 @@ body { overflow-x: hidden; }
   html { scroll-behavior: auto; }
 }
 
+/* Auth sliding card (reference: floating white card, icon rail, hero panel, sliding forms) */
+.auth-wrap { width: 100%; max-width: 720px; margin: 0 auto; }
+.auth-wrap .card {
+  display: flex; align-content: stretch; width: 100%; max-width: 680px; min-height: 460px;
+  margin: 0 auto; border-radius: 20px; background: #ffffff;
+  box-shadow: 0 10px 30px rgba(40,55,75,0.08), 0 30px 70px rgba(40,55,75,0.07);
+  overflow: hidden; position: relative;
+}
+.auth-wrap .card-nav { position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: center; width: 100px; flex-shrink: 0; list-style: none; margin: 0; padding: 0; }
+.auth-wrap .card-nav .active-bar { position: absolute; top: 33.33%; left: 0; height: 33.33%; transition: 0.4s ease-in-out; }
+.auth-wrap .card-nav .active-bar::after { content: ""; position: absolute; top: 50%; translate: 0 -50%; width: 6px; height: 60px; border-top-right-radius: 8px; border-bottom-right-radius: 8px; background: #3cafd1; }
+.auth-wrap .card.signup .card-nav .active-bar { top: 66.66%; }
+.auth-wrap .card-nav li { flex: 1 1 auto; display: grid; place-items: center; }
+.auth-wrap .card-logo { height: 44px; width: 44px; border-radius: 12px; display: grid; place-items: center; background: #0f172a; color: #fff; }
+.auth-wrap .card-nav button { display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; width: 100%; height: 100%; transition: 0.3s; color: #747b92; font-size: 12px; font-weight: 600; background: transparent; border: 0; cursor: pointer; }
+.auth-wrap .card-nav li button.active { color: #1b6f8f; }
+.auth-wrap .card-nav button:not(.active):hover { opacity: 0.675; color: #1b6f8f; }
+.auth-wrap .card-hero { position: relative; margin: -30px 0; flex: 0 0 300px; max-width: 300px; border-radius: 20px; overflow: hidden; box-shadow: 0 18px 45px rgba(40,55,75,0.22); background: #0f172a; }
+.auth-wrap .card-hero-bg { position: absolute; inset: -24px 0; background: url("https://images.pexels.com/photos/1599819/pexels-photo-1599819.jpeg?auto=compress&cs=tinysrgb&w=800") center / cover no-repeat; transition: translate 0.5s ease-in-out; }
+.auth-wrap .card-hero-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,21,47,0.25) 0%, rgba(7,21,47,0.78) 100%); }
+.auth-wrap .card.signup .card-hero-bg { translate: 0 -24px; }
+.auth-wrap .card-hero-inner { position: absolute; top: 0; left: 0; right: 0; z-index: 1; transition: 0.5s ease-in-out; }
+.auth-wrap .card.signup .card-hero-inner { top: -100%; }
+.auth-wrap .card-hero-content { height: 520px; display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.5s ease-in-out; padding: 0 24px; text-align: center; }
+.auth-wrap .card.signin .card-hero-content.signin, .auth-wrap .card.signup .card-hero-content.signup { opacity: 1; }
+.auth-wrap .card-hero h2 { color: #f9f9f9; margin: 0 0 2px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.auth-wrap .card-hero h3 { color: #ebebeb; font-size: 13px; font-weight: 400; }
+.auth-wrap .card-hero .terms { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; font-size: 11px; color: rgba(255,255,255,0.55); transition: opacity 0.3s; }
+.auth-wrap .card-hero .terms:hover { opacity: 1; color: #fff; }
+.auth-wrap .card-form { position: relative; overflow: hidden; padding: 24px; flex: 1 1 auto; min-width: 0; display: flex; }
+.auth-wrap .card-form .forms { position: absolute; height: 200%; left: 0; right: 0; top: 0; transition: 0.5s ease-in-out; }
+.auth-wrap .card.signup .card-form .forms { top: -100%; }
+.auth-wrap .card-form form { height: 460px; padding: 24px; overflow-y: auto; }
+.auth-wrap .card-form label { display: block; font-size: 12px; font-weight: 600; color: #1b1f24; margin: 12px 0 6px; }
+.auth-wrap .card-form label:first-child { margin-top: 0; }
+.auth-wrap .card-form .opt { font-weight: 400; color: #747b92; }
+.auth-wrap .card-form .field { position: relative; }
+.auth-wrap .card-form .field input { width: 100%; background: #f3f5f9; border: 1px solid transparent; border-radius: 10px; padding: 11px 38px 11px 12px; font-size: 13px; color: #1b1f24; outline: none; transition: border-color 0.2s, background 0.2s; }
+.auth-wrap .card-form .field input:focus { border-color: #3cafd1; background: #fff; }
+.auth-wrap .card-form .field svg, .auth-wrap .card-form .field button { position: absolute; right: 10px; top: 50%; translate: 0 -50%; color: #747b92; background: transparent; border: 0; padding: 2px; }
+.auth-wrap .card-form .row { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 4px; }
+.auth-wrap .card-form .remember { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #1b1f24; font-weight: 500; margin: 0; }
+.auth-wrap .card-form .remember input { accent-color: #3cafd1; }
+.auth-wrap .card-form .link { font-size: 12px; color: #3cafd1; font-weight: 600; background: none; border: 0; cursor: pointer; padding: 0; }
+.auth-wrap .card-form .link:hover { text-decoration: underline; }
+.auth-wrap .card-form .submit { width: 100%; margin-top: 14px; background: #101418; color: #fff; border: 0; border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.15s, opacity 0.2s; }
+.auth-wrap .card-form .submit:hover:not(:disabled) { transform: translateY(-1px); }
+.auth-wrap .card-form .submit:disabled { opacity: 0.6; cursor: not-allowed; }
+.auth-wrap .card-form p { font-size: 12px; color: #747b92; margin: 12px 0 0; text-align: center; }
+.auth-wrap .card-form .alt { color: #9aa1b2; margin-top: 14px; }
+.auth-wrap .card-form .social { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
+.auth-wrap .card-form .social button { width: 52px; height: 40px; border-radius: 10px; border: 1px solid #eef1f6; background: #f7f9fc; font-weight: 800; cursor: pointer; display: grid; place-items: center; transition: transform 0.15s, box-shadow 0.2s; }
+.auth-wrap .card-form .social button:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(40,55,75,0.10); }
+.auth-wrap .card-form .social .g { color: #4285f4; font-size: 16px; }
+.auth-wrap .card-form .social .fb { color: #1877f2; font-size: 16px; }
+.auth-wrap .card-form .social .apple { color: #111; font-size: 16px; }
+.auth-wrap .card-form .form-error { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 12px; border-radius: 10px; padding: 8px 10px; text-align: left; }
+.auth-wrap .auth-note { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; color: #747b92; margin-top: 14px; }
+@media (max-width: 760px) {
+  .auth-wrap .card { flex-direction: column; max-width: 420px; }
+  .auth-wrap .card-nav { width: 100%; flex-direction: row; padding: 10px 6px 0; }
+  .auth-wrap .card-nav .active-bar { display: none; }
+  .auth-wrap .card-nav li { padding: 4px; }
+  .auth-wrap .card-hero { margin: 0; flex: none; max-width: none; height: 200px; border-radius: 0; }
+  .auth-wrap .card-hero-bg { inset: 0; }
+  .auth-wrap .card.signup .card-hero-bg { translate: none; }
+  .auth-wrap .card-hero-inner { position: static; }
+  .auth-wrap .card.signup .card-hero-inner { top: auto; }
+  .auth-wrap .card-hero-content { height: 200px; }
+  .auth-wrap .card-form { padding: 8px; }
+  .auth-wrap .card-form .forms { position: static; height: auto; }
+  .auth-wrap .card.signup .card-form .forms { top: auto; }
+  .auth-wrap .card-form form { height: auto; }
+  .auth-wrap .card-form form.signup { display: none; }
+  .auth-wrap .card.signup .card-form form.signup { display: block; }
+  .auth-wrap .card.signup .card-form form.signin { display: none; }
+  .auth-wrap .card-hero-content.signin { display: none; }
+  .auth-wrap .card.signup .card-hero-content.signin { display: none; }
+  .auth-wrap .card.signup .card-hero-content.signup { display: flex; }
+  .auth-wrap .card:not(.signup) .card-hero-content.signup { display: none; }
+  .auth-wrap .card:not(.signup) .card-hero-content.signin { display: flex; }
+}
+
 /* Skip link utility */
 .sr-only {
   position: absolute;
