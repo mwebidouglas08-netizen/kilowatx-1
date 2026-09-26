@@ -4,12 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Zap, Sun, Wrench, Leaf, Coins, Vote, Building2, Shield, ArrowRight, CheckCircle2, Phone, Mail, MapPin, Star, ChevronRight, BarChart3, Package, Users, Home as HomeIcon, Globe, ArrowUp, Award } from 'lucide-react';
 
-/* Real HD images — Kenyan solar context, verified on Pexels (200 OK) */
-const HERO_IMAGES = [
-  { src: 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1', alt: 'Solar panels under bright Kenyan sun' },
-  { src: 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800', alt: 'Technician carrying solar panel on rooftop — Nairobi installation' },
-  { src: 'https://images.pexels.com/photos/4254168/pexels-photo-4254168.jpeg?auto=compress&cs=tinysrgb&w=800', alt: 'Technician in safety vest securing solar panels — Kenyan solar workforce' },
-];
+/* Single hero HD image — verified real, clearly visible (Pexels 200 OK) */
+const HERO_IMAGE = 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&dpr=1';
 
 export default function Home() {
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -22,21 +18,21 @@ export default function Home() {
 
   return (
     <div className="flex flex-col items-center bg-cloud-white">
-      {/* ============ HERO — 3 real HD images beautifully interchanging (CSS keyframes, Nexora pattern) ============ */}
+      {/* ============ HERO — One real HD image, clearly visible, premium framing ============ */}
       <section className="relative w-full min-h-[90vh] flex items-center justify-center overflow-hidden bg-[#07152f]">
         <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 animate-fade1">
-            <Image src={HERO_IMAGES[0].src} alt={HERO_IMAGES[0].alt} fill className="object-cover" priority sizes="100vw" unoptimized />
-          </div>
-          <div className="absolute inset-0 animate-fade2">
-            <Image src={HERO_IMAGES[1].src} alt={HERO_IMAGES[1].alt} fill className="object-cover" sizes="100vw" unoptimized />
-          </div>
-          <div className="absolute inset-0 animate-fade3">
-            <Image src={HERO_IMAGES[2].src} alt={HERO_IMAGES[2].alt} fill className="object-cover" sizes="100vw" unoptimized />
-          </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-[#07152f] via-[#07152f]/70 to-[#07152f]/25"></div>
-          <div className="absolute inset-0 bg-gradient-to-r from-[#07152f]/60 via-transparent to-transparent"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(212,175,55,0.08),_transparent_60%)]"></div>
+          <Image
+            src={HERO_IMAGE}
+            alt="Solar panels gleaming under bright Kenyan sun — clean energy for every home"
+            fill
+            className="object-cover"
+            priority
+            sizes="100vw"
+            unoptimized
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#07152f] via-[#07152f]/60 to-[#07152f]/15"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-[#07152f]/50 via-transparent to-transparent"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(212,175,55,0.10),_transparent_55%)]"></div>
         </div>
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white pt-24 pb-16 sm:pt-28 sm:pb-20">
