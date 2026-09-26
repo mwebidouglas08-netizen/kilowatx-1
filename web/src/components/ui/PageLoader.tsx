@@ -16,7 +16,7 @@ export function PageLoader() {
   if (!loading) return null;
 
   return (
-    <div role="status" aria-live="polite" aria-busy="true" aria-label="Loading page" className="fixed inset-0 z-[100] bg-white/80 backdrop-blur-sm flex items-center justify-center">
+    <div role="status" aria-live="polite" aria-busy="true" aria-label="Loading page" className="fixed inset-0 z-[100] bg-white/80 flex items-center justify-center">
       <div className="flex flex-col items-center gap-3">
         <div className="bg-blue-600 p-3 rounded-xl animate-pulse">
           <Zap className="h-8 w-8 text-white" />

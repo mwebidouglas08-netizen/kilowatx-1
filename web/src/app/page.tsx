@@ -18,9 +18,9 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="flex flex-col items-center bg-cloud-white">
-      {/* ============ HERO — single HD sunset image (Pexels 371917) with floating stat chips ============ */}
-      <section className="relative w-full min-h-[90vh] flex items-center justify-center overflow-hidden bg-[#07152f]">
+    <div className="flex flex-col items-center bg-[#f4f2f0]">
+      {/* ============ HERO — single HD sunset image (Pexels 371917), editorial left-aligned ============ */}
+      <section className="relative w-full min-h-[90vh] flex items-center overflow-hidden bg-[#07152f]">
         <div className="absolute inset-0 z-0">
           <Image
             src={HERO_IMAGE}
@@ -33,125 +33,81 @@ export default function Home() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#07152f] via-[#07152f]/60 to-[#07152f]/15"></div>
           <div className="absolute inset-0 bg-gradient-to-r from-[#07152f]/50 via-transparent to-transparent"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(212,175,55,0.10),_transparent_55%)]"></div>
         </div>
 
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white pt-24 pb-16 sm:pt-28 sm:pb-20">
-          <p className="text-xs sm:text-sm font-semibold tracking-[0.2em] uppercase text-solar-flare-start mb-4 animate-fade-in">
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-left text-white pt-24 pb-16 sm:pt-28 sm:pb-20 w-full">
+          <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-solar-flare-start mb-4">
             Decentralized Energy · East Africa
           </p>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-[4.5rem] font-extrabold leading-[0.95] tracking-tighter animate-fade-in">
+          <h1 className="text-4xl sm:text-5xl lg:text-[4.5rem] font-extrabold leading-[1.02] tracking-tight">
             Decentralizing Energy<br />
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-solar-flare-start to-solar-flare-end">Access Across Africa</span>
+            <span className="text-white">Access Across Africa</span>
           </h1>
 
-          <p className="text-base sm:text-lg text-white/80 max-w-2xl mx-auto mt-5 leading-relaxed animate-fade-in-delay-1">
+          <p className="text-base sm:text-lg text-white/80 max-w-2xl mt-5 leading-relaxed">
             IoT smart metering, blockchain transparency, and a collaborative solar partner network — turning clean energy into a verifiable, tradeable, and inclusive asset.
           </p>
 
           {/* Core KilowattX capabilities */}
-          <div className="mt-6 flex flex-wrap justify-center gap-3 sm:gap-4 animate-fade-in-delay-1">
+          <div className="mt-6 flex flex-wrap gap-3 sm:gap-4">
             {[
               { label: 'Verified technicians & GIS matching', icon: Wrench },
               { label: 'IoT metering & carbon vault', icon: BarChart3 },
               { label: 'Escrow, bulk buy & DAO governance', icon: Shield },
             ].map((item) => (
-              <span key={item.label} className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white/90 bg-white/10 backdrop-blur-sm border border-white/15 px-3 py-1.5 rounded-full">
+              <span key={item.label} className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white/90 bg-transparent border border-white/15 px-3 py-1.5 rounded-md">
                 <item.icon className="h-3.5 w-3.5 text-solar-flare-start shrink-0" /> {item.label}
               </span>
             ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8 animate-fade-in-delay-2">
+          <div className="flex flex-col sm:flex-row gap-4 mt-8">
             <Link
               href="/dashboard"
               aria-label="Launch KilowattX dashboard"
-              className="group inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-gradient-to-r from-solar-flare-start to-solar-flare-end text-deep-night font-semibold shadow-md hover:shadow-[0_0_35px_rgba(212,175,55,0.4)] hover:shadow-solar-flare-start/30 hover:scale-[1.03] active:scale-[0.98] transition-all duration-300 text-sm sm:text-base min-w-[200px] focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-end focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night"
+              className="group inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-md bg-solar-flare-start text-deep-night font-semibold hover:bg-[#e6b32e] transition-colors duration-200 text-sm sm:text-base min-w-[200px] focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-end focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night"
             >
               Launch Dashboard <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
             </Link>
             <Link
               href="/bulkbuy"
               aria-label="Explore B2B bulk buy deals"
-              className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-white font-semibold hover:bg-white/15 hover:border-solar-flare-start/50 hover:shadow-[0_0_25px_rgba(212,175,55,0.25)] transition-all duration-300 text-sm sm:text-base min-w-[200px] focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night"
+              className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-md bg-transparent border border-white text-white font-semibold hover:border-solar-flare-start hover:text-solar-flare-start transition-colors duration-200 text-sm sm:text-base min-w-[200px] focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night"
             >
               <Package className="h-4 w-4" /> Explore Bulk Buy
             </Link>
           </div>
 
-          <Link href="/care/enhanced" aria-label="Find verified technicians near you" className="inline-flex items-center gap-1.5 mt-4 text-sm text-white/60 hover:text-white transition-colors group/link focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night rounded-full px-2 py-1">
+          <Link href="/care/enhanced" aria-label="Find verified technicians near you" className="inline-flex items-center gap-1.5 mt-4 text-sm text-white/60 hover:text-white transition-colors group/link focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night rounded-md px-2 py-1">
             <Wrench className="h-3.5 w-3.5" /> Need a technician?
             <span className="underline underline-offset-4 group-hover/link:text-solar-flare-start">Find verified pros near you</span>
             <ArrowRight className="h-3.5 w-3.5 group-hover/link:translate-x-0.5 transition-transform" />
           </Link>
 
-          {/* Trusted rating row — human warmth under CTAs */}
-          <div className="mt-5 flex items-center justify-center gap-3 animate-fade-in-delay-2">
-            <div className="flex -space-x-2" aria-hidden="true">
-              {['MK', 'AM', 'MB', '+'].map((t) => (
-                <span key={t} className="h-7 w-7 rounded-full ring-2 ring-[#07152f] bg-gradient-to-br from-solar-flare-start to-solar-flare-end flex items-center justify-center text-[10px] font-bold text-deep-night">
-                  {t}
-                </span>
-              ))}
+          {/* Mini stats row — animated counters, editorial divider row */}
+          <div className="mt-10 flex flex-wrap gap-0 border-t border-white/15 pt-6">
+            <div className="pr-8 sm:pr-12 border-r border-white/15">
+              <p className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white"><CountUp end={102} suffix="+" duration={1800} /></p>
+              <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-white/50 mt-1">Solar Partners</p>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="flex gap-0.5" aria-label="Rated 5 out of 5 stars">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="h-3.5 w-3.5 text-solar-flare-start fill-solar-flare-start" aria-hidden="true" />
-                ))}
-              </span>
-              <span className="text-xs text-white/70">Loved by <span className="font-semibold text-white">2,000+ households</span></span>
+            <div className="px-8 sm:px-12 border-r border-white/15">
+              <p className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white"><CountUp end={150} suffix="MW" duration={2000} /></p>
+              <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-white/50 mt-1">Capacity Tracked</p>
+            </div>
+            <div className="pl-8 sm:pl-12">
+              <p className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white"><CountUp end={45} suffix="K" duration={1800} /></p>
+              <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-white/50 mt-1">Tons CO₂ Avoided</p>
             </div>
           </div>
-
-          {/* Subtle animated indicator */}
-          <div className="mt-6 flex justify-center gap-2">
-            <span className="h-1 w-8 rounded-full bg-solar-flare-start/60"></span>
-            <span className="h-1 w-3 rounded-full bg-white/20"></span>
-            <span className="h-1 w-3 rounded-full bg-white/20"></span>
-          </div>
-
-          {/* Mini stats row — animated counters */}
-          <div className="mt-10 flex flex-wrap justify-center gap-8 sm:gap-12 animate-fade-in-delay-3">
-            <div className="text-center">
-              <p className="text-3xl sm:text-4xl font-extrabold tracking-tighter text-white"><CountUp end={102} suffix="+" duration={1800} /></p>
-              <p className="text-xs font-medium tracking-widest uppercase text-white/50 mt-1">Solar Partners</p>
-            </div>
-            <div className="text-center">
-              <p className="text-3xl sm:text-4xl font-extrabold tracking-tighter text-white"><CountUp end={150} suffix="MW" duration={2000} /></p>
-              <p className="text-xs font-medium tracking-widest uppercase text-white/50 mt-1">Capacity Tracked</p>
-            </div>
-            <div className="text-center">
-              <p className="text-3xl sm:text-4xl font-extrabold tracking-tighter text-white"><CountUp end={45} suffix="K" duration={1800} /></p>
-              <p className="text-xs font-medium tracking-widest uppercase text-white/50 mt-1">Tons CO₂ Avoided</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Floating stat chips — subtle, desktop only */}
-        <div className="absolute top-1/3 left-6 xl:left-16 z-10 hidden lg:flex items-center gap-2.5 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 animate-float-slow" aria-hidden="true">
-          <span className="h-8 w-8 rounded-full bg-solar-flare-start/20 border border-solar-flare-start/30 flex items-center justify-center"><Sun className="h-4 w-4 text-solar-flare-start" /></span>
-          <span><span className="block text-sm font-bold text-white leading-none">Live IoT</span><span className="block text-[11px] text-white/60 mt-1">Metering on-chain</span></span>
-        </div>
-        <div className="absolute bottom-1/3 right-6 xl:right-16 z-10 hidden lg:flex items-center gap-2.5 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 animate-float-slow" style={{ animationDelay: '2s' }} aria-hidden="true">
-          <span className="h-8 w-8 rounded-full bg-solar-flare-start/20 border border-solar-flare-start/30 flex items-center justify-center"><Shield className="h-4 w-4 text-solar-flare-start" /></span>
-          <span><span className="block text-sm font-bold text-white leading-none">Escrow Safe</span><span className="block text-[11px] text-white/60 mt-1">Verified payouts</span></span>
-        </div>
-
-        {/* Scrolling hint */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden sm:flex flex-col items-center gap-1.5 text-white/40">
-          <span className="text-[10px] tracking-widest uppercase">Scroll</span>
-          <div className="h-8 w-px bg-white/20"></div>
         </div>
       </section>
 
-      {/* ============ TRUSTED BY ============ */}
-      <section className="w-full bg-white border-b border-gray-100 py-10 sm:py-12">
+      {/* ============ TRUSTED BY — hairline grid ============ */}
+      <section className="w-full bg-white border-b border-[#e5e7eb] py-10 sm:py-12">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-sm font-semibold tracking-widest uppercase text-solar-flare-start mb-8">Trusted by leading solar companies & institutions</p>
-          <div className="marquee-pause relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-            <div className="animate-marquee flex w-max items-center gap-4 sm:gap-6 pr-4 sm:pr-6">
+          <p className="text-center text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-500 mb-8">Trusted by leading solar companies & institutions</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-l border-[#e5e7eb]">
               {[
                 { name: 'M-KOPA', domain: 'm-kopa.com' },
                 { name: 'd.light', domain: 'dlight.com' },
@@ -159,18 +115,12 @@ export default function Home() {
                 { name: 'Davis & Shirtliff', domain: 'davishirtliff.com' },
                 { name: 'PowerGen', domain: 'powergen-renewable-energy.com' },
                 { name: 'Sun King', domain: 'sunking.com' },
-                { name: 'M-KOPA', domain: 'm-kopa.com' },
-                { name: 'd.light', domain: 'dlight.com' },
-                { name: 'SunCulture', domain: 'sunculture.com' },
-                { name: 'Davis & Shirtliff', domain: 'davishirtliff.com' },
-                { name: 'PowerGen', domain: 'powergen-renewable-energy.com' },
-                { name: 'Sun King', domain: 'sunking.com' },
               ].map((co, idx) => (
-                <div key={`${co.name}-${idx}`} aria-hidden={idx > 5 ? true : undefined} className="flex shrink-0 items-center gap-2.5 bg-gray-50/80 rounded-2xl px-5 py-2.5 border border-gray-100 hover:bg-white hover:shadow-sm hover:border-solar-flare-start/20 hover:-translate-y-0.5 transition-all duration-300 focus-within:ring-2 focus-within:ring-solar-flare-start">
+                <div key={`${co.name}-${idx}`} className="flex items-center justify-center gap-2.5 border-b border-r border-[#e5e7eb] px-5 py-4 hover:border-gray-400 transition-colors duration-200">
                   <img
                     src={`https://logo.clearbit.com/${co.domain}`}
                     alt={`${co.name} logo`}
-                    className="h-7 w-auto object-contain trusted-logo"
+                    className="h-7 w-auto object-contain grayscale"
                     loading="lazy"
                     onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                   />
@@ -178,21 +128,20 @@ export default function Home() {
                 </div>
               ))}
             </div>
-          </div>
         </div>
       </section>
 
-      {/* ============ 3 LIFESTYLES — Sunking: Modern Home / Off-Grid / Smart Business ============ */}
-      <section className="w-full bg-cloud-white py-16 sm:py-24">
+      {/* ============ 3 LIFESTYLES — editorial flat cards ============ */}
+      <section className="w-full bg-[#f4f2f0] py-16 sm:py-24">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
-            <p className="text-sm font-semibold tracking-widest uppercase text-solar-flare-start mb-3">Designed for Every Lifestyle</p>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-graphite">
+          <div className="text-left max-w-2xl mb-10 sm:mb-14">
+            <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-500 mb-3">Designed for Every Lifestyle</p>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.02] text-graphite">
               Solar that fits<br />
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-solar-flare-start to-solar-flare-end">your world.</span>
+              <span className="text-graphite">your world.</span>
             </h2>
-            <span aria-hidden="true" className="mt-4 block h-1 w-16 mx-auto rounded-full bg-gradient-to-r from-solar-flare-start to-solar-flare-end"></span>
-            <p className="text-gray-500 mt-4 text-base sm:text-lg max-w-xl mx-auto">From a single lampe to a full home system — find the KilowattX solution that matches your needs.</p>
+            <span aria-hidden="true" className="mt-4 block h-px w-16 bg-[#e5e7eb]"></span>
+            <p className="text-gray-500 mt-4 text-base sm:text-lg max-w-xl">From a single lampe to a full home system — find the KilowattX solution that matches your needs.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
@@ -201,18 +150,16 @@ export default function Home() {
               { title: 'The Off-Grid Adventure', desc: 'Reliable energy wherever your journey takes you.', img: 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800', href: '/care/enhanced', cta: 'Find a Technician' },
               { title: 'The Smart Business', desc: 'Reduce costs and enhance your operations with solar.', img: 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800', href: '/bulkbuy', cta: 'Explore Bulk Buy' },
             ].map((card) => (
-              <Link key={card.title} href={card.href} aria-label={`${card.title} — ${card.cta}`} className="group block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2">
-                <div className="relative h-80 sm:h-96 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-                  <Image src={card.img} alt={card.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" unoptimized sizes="(max-width: 768px) 100vw, 33vw" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent"></div>
-                  <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-solar-flare-start/20 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-500"></div>
-                  <div className="absolute inset-0 p-6 sm:p-7 flex flex-col justify-end text-white">
-                    <h3 className="text-2xl font-bold leading-tight text-shadow-sm">{card.title}</h3>
-                    <p className="text-sm text-white/80 mt-1.5 leading-relaxed">{card.desc}</p>
-                    <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-solar-flare-start group-hover:gap-2 transition-all">
-                      {card.cta} <ArrowRight className="h-4 w-4" />
-                    </span>
-                  </div>
+              <Link key={card.title} href={card.href} aria-label={`${card.title} — ${card.cta}`} className="group block bg-white rounded-2xl border border-[#e5e7eb] overflow-hidden hover:border-gray-400 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2">
+                <div className="relative h-48 w-full overflow-hidden">
+                  <Image src={card.img} alt={card.title} fill className="object-cover" unoptimized sizes="(max-width: 768px) 100vw, 33vw" />
+                </div>
+                <div className="p-6 sm:p-7">
+                  <h3 className="text-2xl font-bold leading-tight tracking-tight text-graphite">{card.title}</h3>
+                  <p className="text-sm text-gray-500 mt-1.5 leading-relaxed">{card.desc}</p>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-graphite underline underline-offset-4">
+                    {card.cta} <ArrowRight className="h-4 w-4" />
+                  </span>
                 </div>
               </Link>
             ))}
@@ -220,17 +167,17 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ============ FEATURES — Lifestyle card pattern (keep existing ecosystem) ============ */}
-      <section className="w-full bg-white py-16 sm:py-24">
+      {/* ============ FEATURES — editorial flat cards ============ */}
+      <section className="w-full bg-white py-16 sm:py-24 border-y border-[#e5e7eb]">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
-            <p className="text-sm font-semibold tracking-widest uppercase text-solar-flare-start mb-3">The Complete Ecosystem</p>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-graphite">
+          <div className="text-left max-w-2xl mb-12 sm:mb-16">
+            <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-500 mb-3">The Complete Ecosystem</p>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.02] text-graphite">
               One Platform.<br />
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-solar-flare-start to-solar-flare-end">Every Energy Need.</span>
+              <span className="text-graphite">Every Energy Need.</span>
             </h2>
-            <span aria-hidden="true" className="mt-4 block h-1 w-16 mx-auto rounded-full bg-gradient-to-r from-solar-flare-start to-solar-flare-end"></span>
-            <p className="text-gray-500 mt-4 text-base sm:text-lg max-w-xl mx-auto">From installation to investment, maintenance to monetization — KilowattX covers the entire solar lifecycle.</p>
+            <span aria-hidden="true" className="mt-4 block h-px w-16 bg-[#e5e7eb]"></span>
+            <p className="text-gray-500 mt-4 text-base sm:text-lg max-w-xl">From installation to investment, maintenance to monetization — KilowattX covers the entire solar lifecycle.</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
@@ -245,21 +192,19 @@ export default function Home() {
               { icon: Building2, title: 'Utility Integration', desc: 'Purchase electricity from providers like Kenya Power using stablecoins. Seamless, instant, transparent.', link: '/utility', img: 'https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=800' },
               { icon: Shield, title: 'Smart Metering & IoT', desc: 'Tamper-proof IoT meters record data on-chain. Generate verifiable carbon credits automatically.', link: '/dashboard', img: 'https://images.pexels.com/photos/414860/pexels-photo-414860.jpeg?auto=compress&cs=tinysrgb&w=800' },
             ].map((item, idx) => (
-              <Link key={idx} href={item.link} aria-label={`${item.title} — learn more`} className="group block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2">
-                <div className="relative h-64 sm:h-72 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-                  <Image src={item.img} alt={item.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
-                  <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-solar-flare-start/20 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-500"></div>
-                  <div className="absolute top-4 left-4 h-10 w-10 rounded-full bg-solar-flare-start/15 border border-solar-flare-start/30 backdrop-blur-sm flex items-center justify-center">
-                    <item.icon className="h-5 w-5 text-solar-flare-start" />
+              <Link key={idx} href={item.link} aria-label={`${item.title} — learn more`} className="group block bg-white rounded-2xl border border-[#e5e7eb] overflow-hidden hover:border-gray-400 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2">
+                <div className="relative h-48 w-full overflow-hidden">
+                  <Image src={item.img} alt={item.title} fill className="object-cover" unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
+                </div>
+                <div className="p-6">
+                  <div className="h-10 w-10 rounded-md bg-[#f4f2f0] border border-[#e5e7eb] flex items-center justify-center">
+                    <item.icon className="h-5 w-5 text-graphite" />
                   </div>
-                  <div className="absolute inset-0 p-6 flex flex-col justify-end text-white">
-                    <h3 className="text-xl font-bold leading-tight text-shadow-sm">{item.title}</h3>
-                    <p className="text-sm text-white/80 mt-1.5 leading-relaxed line-clamp-2">{item.desc}</p>
-                    <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-solar-flare-start group-hover:gap-2 transition-all">
-                      Learn More <ArrowRight className="h-4 w-4" />
-                    </span>
-                  </div>
+                  <h3 className="text-xl font-bold leading-tight tracking-tight text-graphite mt-4">{item.title}</h3>
+                  <p className="text-sm text-gray-500 mt-1.5 leading-relaxed line-clamp-2">{item.desc}</p>
+                  <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-graphite underline underline-offset-4">
+                    Learn More <ArrowRight className="h-4 w-4" />
+                  </span>
                 </div>
               </Link>
             ))}
@@ -269,34 +214,33 @@ export default function Home() {
 
 
 
-      {/* ============ DUAL PORTALS ============ */}
-      <section className="w-full bg-white py-16 sm:py-20">
+      {/* ============ DUAL PORTALS — flat ============ */}
+      <section className="w-full bg-[#f4f2f0] py-16 sm:py-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
-            <div className="relative rounded-2xl overflow-hidden bg-deep-night text-white p-8 sm:p-10 flex flex-col justify-between min-h-[400px] border border-white/10 hover:-translate-y-1 hover:shadow-lg transition-all duration-300">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-solar-flare-start/5 rounded-full blur-3xl pointer-events-none"></div>
-              <div className="relative">
-                <div className="inline-flex items-center gap-2 bg-white/10 border border-white/15 px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase"><HomeIcon className="h-3 w-3" /> For Households</div>
-                <h3 className="text-3xl font-extrabold mt-4 tracking-tight">Your Personal Home</h3>
+            <div className="rounded-2xl bg-deep-night text-white p-8 sm:p-10 flex flex-col justify-between min-h-[400px] border border-deep-night hover:border-gray-500 transition-colors duration-200">
+              <div>
+                <div className="inline-flex items-center gap-2 bg-transparent border border-white/15 px-3 py-1 rounded-md text-[11px] font-bold tracking-[0.18em] uppercase"><HomeIcon className="h-3 w-3" /> For Households</div>
+                <h3 className="text-3xl font-extrabold mt-4 tracking-tight leading-[1.02]">Your Personal Home</h3>
                 <p className="text-gray-300 text-sm sm:text-base leading-relaxed mt-3 max-w-md">Create an account, track live energy use, bills, carbon savings, meter health, and get email updates on every milestone.</p>
                 <ul className="mt-5 space-y-2.5 text-sm text-gray-300">
-                  <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-solar-flare-start/15 border border-solar-flare-start/30 flex items-center justify-center shrink-0"><CheckCircle2 className="h-3 w-3 text-solar-flare-start" /></span> Personal details & meter overview</li>
-                  <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-solar-flare-start/15 border border-solar-flare-start/30 flex items-center justify-center shrink-0"><CheckCircle2 className="h-3 w-3 text-solar-flare-start" /></span> Live usage, spending trends & audit trail</li>
-                  <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-solar-flare-start/15 border border-solar-flare-start/30 flex items-center justify-center shrink-0"><CheckCircle2 className="h-3 w-3 text-solar-flare-start" /></span> Auto top-up, alerts & support</li>
+                  <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-transparent border border-white/15 flex items-center justify-center shrink-0"><CheckCircle2 className="h-3 w-3 text-solar-flare-start" /></span> Personal details & meter overview</li>
+                  <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-transparent border border-white/15 flex items-center justify-center shrink-0"><CheckCircle2 className="h-3 w-3 text-solar-flare-start" /></span> Live usage, spending trends & audit trail</li>
+                  <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-transparent border border-white/15 flex items-center justify-center shrink-0"><CheckCircle2 className="h-3 w-3 text-solar-flare-start" /></span> Auto top-up, alerts & support</li>
                 </ul>
               </div>
-              <div className="relative mt-8 flex flex-col sm:flex-row gap-3">
-                <Link href="/dashboard" aria-label="Open your personal home dashboard" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-solar-flare-start to-solar-flare-end text-deep-night font-semibold text-sm shadow-md hover:shadow-lg hover:shadow-solar-flare-start/20 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night">
+              <div className="mt-8 flex flex-col sm:flex-row gap-3">
+                <Link href="/dashboard" aria-label="Open your personal home dashboard" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-solar-flare-start text-deep-night font-semibold text-sm hover:bg-[#e6b32e] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night">
                   Open My Home <ArrowRight className="h-4 w-4" />
                 </Link>
                 <span className="text-xs text-white/40 sm:self-center text-center">Free · Email welcome on sign-up</span>
               </div>
             </div>
 
-            <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-solar-flare-start to-solar-flare-end text-deep-night p-8 sm:p-10 flex flex-col justify-between min-h-[400px] hover:-translate-y-1 hover:shadow-lg transition-all duration-300">
+            <div className="rounded-2xl bg-solar-flare-start text-deep-night p-8 sm:p-10 flex flex-col justify-between min-h-[400px] border border-[#e5e7eb] hover:border-deep-night transition-colors duration-200">
               <div>
-                <div className="inline-flex items-center gap-2 bg-deep-night/10 border border-deep-night/15 px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase"><Wrench className="h-3 w-3" /> For Technicians</div>
-                <h3 className="text-3xl font-extrabold mt-4 tracking-tight">Technician Portal</h3>
+                <div className="inline-flex items-center gap-2 bg-transparent border border-deep-night/20 px-3 py-1 rounded-md text-[11px] font-bold tracking-[0.18em] uppercase"><Wrench className="h-3 w-3" /> For Technicians</div>
+                <h3 className="text-3xl font-extrabold mt-4 tracking-tight leading-[1.02]">Technician Portal</h3>
                 <p className="text-deep-night/70 text-sm sm:text-base leading-relaxed mt-3 max-w-md">Onboard with KYC (ID required), get verified in 24–48h, access jobs, quote, complete work & get paid via M-Pesa.</p>
                 <ul className="mt-5 space-y-2.5 text-sm text-deep-night/80">
                   <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-deep-night/10 border border-deep-night/20 flex items-center justify-center shrink-0"><Shield className="h-3 w-3" /></span> KYC compulsory · admin reviewed</li>
@@ -305,25 +249,21 @@ export default function Home() {
                 </ul>
               </div>
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <Link href="/care/technician/signup" aria-label="Create a technician account" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-deep-night text-white font-semibold text-sm shadow-md hover:bg-deep-night/90 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-deep-night focus-visible:ring-offset-2"><Users className="h-4 w-4" /> Create Account</Link>
-                <Link href="/care/technician" aria-label="Go to technician portal" className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-white/20 backdrop-blur-sm border border-deep-night/15 text-deep-night font-semibold text-sm hover:bg-white/30 transition-colors text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-deep-night focus-visible:ring-offset-2">Go to Portal</Link>
+                <Link href="/care/technician/signup" aria-label="Create a technician account" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-deep-night text-white font-semibold text-sm hover:bg-[#0e2145] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-deep-night focus-visible:ring-offset-2"><Users className="h-4 w-4" /> Create Account</Link>
+                <Link href="/care/technician" aria-label="Go to technician portal" className="inline-flex items-center justify-center px-6 py-3 rounded-md bg-transparent border border-deep-night text-deep-night font-semibold text-sm hover:bg-deep-night hover:text-white transition-colors duration-200 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-deep-night focus-visible:ring-offset-2">Go to Portal</Link>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ============ HOW IT WORKS — deep-night ============ */}
+      {/* ============ HOW IT WORKS — deep-night flat ============ */}
       <section className="w-full bg-deep-night py-16 sm:py-24 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-30 pointer-events-none">
-          <div className="absolute top-10 right-20 w-72 h-72 bg-solar-flare-start/10 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-10 left-10 w-96 h-96 bg-solar-flare-end/5 rounded-full blur-3xl"></div>
-        </div>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
-            <p className="text-sm font-semibold tracking-widest uppercase text-solar-flare-start mb-3">How It Works</p>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-white">From Panel to Profit</h2>
-            <span aria-hidden="true" className="mt-4 block h-1 w-16 mx-auto rounded-full bg-gradient-to-r from-solar-flare-start to-solar-flare-end"></span>
+          <div className="text-left max-w-2xl mb-12 sm:mb-16">
+            <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-solar-flare-start mb-3">How It Works</p>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.02] text-white">From Panel to Profit</h2>
+            <span aria-hidden="true" className="mt-4 block h-px w-16 bg-white/15"></span>
             <p className="text-gray-400 mt-4 text-base sm:text-lg">A seamless journey from installation to monetization, powered by blockchain transparency.</p>
           </div>
 
@@ -334,12 +274,12 @@ export default function Home() {
               { step: '03', title: 'Aggregate & Mint', desc: 'Your energy joins the Carbon Vault, minting tradeable carbon credits.' },
               { step: '04', title: 'Earn & Grow', desc: 'Sell credits to corporates. Earn Energy Cash. Reinvest in more solar.' },
             ].map((item, idx) => (
-              <div key={idx} className="relative group rounded-2xl p-4 -m-2 hover:-translate-y-1 hover:bg-white/5 transition-all duration-300 focus-within:ring-2 focus-within:ring-solar-flare-start">
-                <div className="h-14 w-14 rounded-full bg-solar-flare-start/10 border border-solar-flare-start/30 flex items-center justify-center text-lg font-bold text-solar-flare-start group-hover:bg-solar-flare-start group-hover:text-deep-night group-hover:border-solar-flare-start transition-colors duration-300">
+              <div key={idx} className="relative rounded-2xl p-4 -m-2 border border-transparent hover:border-white/10 transition-colors duration-200 focus-within:ring-2 focus-within:ring-solar-flare-start">
+                <div className="h-14 w-14 rounded-full bg-transparent border border-white/15 flex items-center justify-center text-lg font-bold text-solar-flare-start">
                   {item.step}
                 </div>
                 {idx < 3 && (
-                  <div className="hidden lg:block absolute top-7 left-16 right-2 h-px bg-gradient-to-r from-solar-flare-start/30 to-transparent"></div>
+                  <div className="hidden lg:block absolute top-7 left-16 right-2 h-px bg-white/15"></div>
                 )}
                 <h3 className="text-lg font-bold text-white mt-4">{item.title}</h3>
                 <p className="text-gray-400 text-sm leading-relaxed mt-1.5">{item.desc}</p>
@@ -349,17 +289,18 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ============ WHY KILOWATTX — Sunking 'Why Sun King?' split (image + points) ============ */}
-      <section className="w-full bg-white py-16 sm:py-24">
+      {/* ============ WHY KILOWATTX — split (image + points), flat ============ */}
+      <section className="w-full bg-white py-16 sm:py-24 border-b border-[#e5e7eb]">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-            <div className="relative rounded-2xl overflow-hidden aspect-[4/3] shadow-lg">
-              <Image src="https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Technician carrying solar panel" fill className="object-cover" unoptimized sizes="(max-width: 1024px) 100vw, 50vw" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
-              <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-sm rounded-xl p-4 shadow-lg">
+            <div className="rounded-2xl overflow-hidden border border-[#e5e7eb]">
+              <div className="relative aspect-[4/3]">
+                <Image src="https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Technician carrying solar panel" fill className="object-cover" unoptimized sizes="(max-width: 1024px) 100vw, 50vw" />
+              </div>
+              <div className="bg-white p-4 border-t border-[#e5e7eb]">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-gradient-to-r from-solar-flare-start to-solar-flare-end flex items-center justify-center shrink-0">
-                    <Award className="h-5 w-5 text-deep-night" />
+                  <div className="h-10 w-10 rounded-md bg-[#f4f2f0] border border-[#e5e7eb] flex items-center justify-center shrink-0">
+                    <Award className="h-5 w-5 text-graphite" />
                   </div>
                   <div>
                     <p className="text-sm font-bold text-graphite">Kenya&apos;s Trusted Solar Platform</p>
@@ -369,18 +310,18 @@ export default function Home() {
               </div>
             </div>
             <div>
-              <p className="text-sm font-semibold tracking-widest uppercase text-solar-flare-start mb-3">Why KilowattX?</p>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-graphite leading-tight">Kenya&apos;s Most Trusted Solar Platform</h2>
-              <span aria-hidden="true" className="mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-solar-flare-start to-solar-flare-end"></span>
+              <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-500 mb-3">Why KilowattX?</p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-graphite leading-[1.02]">Kenya&apos;s Most Trusted Solar Platform</h2>
+              <span aria-hidden="true" className="mt-4 block h-px w-16 bg-[#e5e7eb]"></span>
               <div className="mt-6 space-y-5">
                 {[
                   { title: 'Free Professional Installation & Warranty', desc: 'We handle the process from start to finish — trained representatives install, warrant, and support every product.' },
                   { title: 'Lipa Pole Pole', desc: 'Flexible EasyBuy instalments — pay in small, manageable chunks via M-Pesa or stablecoins. Transparent pricing, no surprises.' },
                   { title: 'Put the Power in Your Hands', desc: 'From single-room lighting to multi-kilowatt inverters — we have the solution for your lifestyle and your wallet.' },
                 ].map((item) => (
-                  <div key={item.title} className="flex gap-4 p-4 rounded-2xl hover:bg-gray-50 hover:-translate-y-0.5 hover:shadow-sm border border-transparent hover:border-gray-100 transition-all duration-300">
-                    <span className="mt-0.5 h-8 w-8 rounded-full bg-solar-flare-start/10 border border-solar-flare-start/20 flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="h-4 w-4 text-solar-flare-start" />
+                  <div key={item.title} className="flex gap-4 p-4 rounded-2xl bg-white border border-[#e5e7eb] hover:border-gray-400 transition-colors duration-200">
+                    <span className="mt-0.5 h-8 w-8 rounded-full bg-[#f4f2f0] border border-[#e5e7eb] flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="h-4 w-4 text-graphite" />
                     </span>
                     <div>
                       <h3 className="font-bold text-sm text-graphite">{item.title}</h3>
@@ -394,13 +335,13 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ============ TESTIMONIALS — Sunking 3 testimonials + Press logos ============ */}
-      <section className="w-full bg-cloud-white py-16 sm:py-24">
+      {/* ============ TESTIMONIALS — flat hairline cards + press row ============ */}
+      <section className="w-full bg-[#f4f2f0] py-16 sm:py-24">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <p className="text-sm font-semibold tracking-widest uppercase text-solar-flare-start mb-3">What Our Customers Say</p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-graphite">Trusted across Kenya</h2>
-            <span aria-hidden="true" className="mt-4 block h-1 w-16 mx-auto rounded-full bg-gradient-to-r from-solar-flare-start to-solar-flare-end"></span>
+          <div className="text-left max-w-2xl mb-10">
+            <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-500 mb-3">What Our Customers Say</p>
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.02] text-graphite">Trusted across Kenya</h2>
+            <span aria-hidden="true" className="mt-4 block h-px w-16 bg-[#e5e7eb]"></span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
@@ -409,7 +350,7 @@ export default function Home() {
               { quote: 'The lamp is very bright and makes my shop visible from afar. When electricity goes off in the market, I still have power. I feel on top of the world.', name: 'Alvin Muthini', role: 'Businessman · Nairobi', initial: 'AM' },
               { quote: 'My inverter has been a game changer — reliable during blackouts, and neighbours even come to charge phones at my place.', name: 'Margaret Bulimu', role: 'Businesswoman · Kisumu', initial: 'MB' },
             ].map((t) => (
-              <div key={t.name} className="bg-white rounded-2xl p-6 sm:p-7 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div key={t.name} className="bg-white rounded-2xl p-6 sm:p-7 border border-[#e5e7eb] hover:border-gray-400 transition-colors duration-200">
                 <div className="flex gap-1 mb-3">
                   {[...Array(5)].map((_, i) => (
                     <Star key={i} className="h-4 w-4 text-solar-flare-start fill-solar-flare-start" />
@@ -417,7 +358,7 @@ export default function Home() {
                 </div>
                 <p className="text-sm text-gray-600 leading-relaxed italic">&ldquo;{t.quote}&rdquo;</p>
                 <div className="flex items-center gap-3 mt-5">
-                  <div className="h-10 w-10 rounded-full bg-gradient-to-br from-solar-flare-start to-solar-flare-end flex items-center justify-center text-xs font-bold text-deep-night shrink-0">{t.initial}</div>
+                  <div className="h-10 w-10 rounded-full bg-[#f4f2f0] border border-[#e5e7eb] flex items-center justify-center text-xs font-bold text-graphite shrink-0">{t.initial}</div>
                   <div>
                     <p className="font-bold text-sm text-graphite">{t.name}</p>
                     <p className="text-xs text-gray-500">{t.role}</p>
@@ -428,9 +369,9 @@ export default function Home() {
           </div>
 
           {/* As Seen In Press */}
-          <div className="mt-14 text-center">
-            <p className="text-xs font-semibold tracking-widest uppercase text-gray-400 mb-6">As Seen In the Press</p>
-            <div className="flex flex-wrap justify-center items-center gap-6 sm:gap-10 opacity-60">
+          <div className="mt-14 text-left">
+            <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-400 mb-6">As Seen In the Press</p>
+            <div className="flex flex-wrap items-center gap-6 sm:gap-10">
               {['Forbes', 'CNN', 'Bloomberg', 'Financial Times'].map((name) => (
                 <span key={name} className="text-sm sm:text-base font-bold tracking-tight text-gray-400">{name}</span>
               ))}
@@ -439,29 +380,29 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ============ CTA — Sunking: About / Work With Us split ============ */}
+      {/* ============ CTA — About / Work With Us split, flat ============ */}
       <section className="w-full bg-deep-night py-16 sm:py-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
             <div>
-              <p className="text-sm font-semibold tracking-widest uppercase text-solar-flare-start mb-3">About KilowattX</p>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">Powering Africa&apos;s<br />clean energy future</h2>
-              <span aria-hidden="true" className="mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-solar-flare-start to-solar-flare-end"></span>
+              <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-solar-flare-start mb-3">About KilowattX</p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-[1.02]">Powering Africa&apos;s<br />clean energy future</h2>
+              <span aria-hidden="true" className="mt-4 block h-px w-16 bg-white/15"></span>
               <p className="text-gray-400 mt-4 text-sm sm:text-base leading-relaxed max-w-lg">
                 KilowattX designs, distributes and finances solar solutions — from lanterns to multi-kilowatt systems — for households and businesses across Kenya and East Africa.
               </p>
-              <Link href="/about" aria-label="Learn more about KilowattX" className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white/10 border border-white/15 text-white text-sm font-semibold hover:bg-white/15 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night">
+              <Link href="/about" aria-label="Learn more about KilowattX" className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 rounded-md bg-transparent border border-white/15 text-white text-sm font-semibold hover:border-solar-flare-start hover:text-solar-flare-start transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night">
                 Learn more <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 sm:p-8">
+            <div className="bg-transparent border border-white/10 rounded-2xl p-6 sm:p-8">
               <h3 className="text-xl font-bold text-white">Work With Us</h3>
               <p className="text-sm text-gray-400 mt-2">Recognized for impact — join Kenya&apos;s leading solar collaboration platform.</p>
               <div className="mt-6 flex flex-col sm:flex-row gap-3">
-                <Link href="/care/technician/signup" aria-label="Become a KilowattX technician" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-solar-flare-start to-solar-flare-end text-deep-night font-semibold text-sm shadow-md hover:shadow-lg hover:shadow-solar-flare-start/20 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night">
+                <Link href="/care/technician/signup" aria-label="Become a KilowattX technician" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-solar-flare-start text-deep-night font-semibold text-sm hover:bg-[#e6b32e] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night">
                   Become a Technician <ArrowRight className="h-4 w-4" />
                 </Link>
-                <Link href="/invest" aria-label="Invest in KilowattX" className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-white/10 border border-white/15 text-white font-semibold text-sm hover:bg-white/15 hover:-translate-y-0.5 transition-all duration-300 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night">
+                <Link href="/invest" aria-label="Invest in KilowattX" className="inline-flex items-center justify-center px-6 py-3 rounded-md bg-transparent border border-white/15 text-white font-semibold text-sm hover:border-solar-flare-start hover:text-solar-flare-start transition-colors duration-200 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night">
                   Invest in KilowattX
                 </Link>
               </div>
@@ -474,28 +415,28 @@ export default function Home() {
       {showScrollTop && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed bottom-8 right-8 z-50 h-11 w-11 rounded-full bg-deep-night text-white shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 flex items-center justify-center transition-all duration-300 border border-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2"
+          className="fixed bottom-8 right-8 z-50 h-11 w-11 rounded-md bg-deep-night text-white border border-white/10 flex items-center justify-center hover:bg-[#0e2145] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2"
           aria-label="Scroll to top"
         >
           <ArrowUp className="h-5 w-5" />
         </button>
       )}
 
-      {/* ============ FOOTER ============ */}
+      {/* ============ FOOTER — deep-night + amber top rule, flat ============ */}
       <footer className="bg-deep-night text-gray-300">
-        <div className="h-1 bg-gradient-to-r from-solar-flare-start to-solar-flare-end"></div>
+        <div className="h-1 bg-solar-flare-start"></div>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="grid grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12">
             <div className="col-span-2 lg:col-span-5">
               <div className="flex items-center gap-2 mb-4">
-                <div className="bg-gradient-to-r from-solar-flare-start to-solar-flare-end p-1.5 rounded-lg"><Zap className="h-5 w-5 text-deep-night" /></div>
+                <div className="bg-solar-flare-start p-1.5 rounded-md"><Zap className="h-5 w-5 text-deep-night" /></div>
                 <span className="text-xl font-bold text-white tracking-tight">KilowattX</span>
               </div>
               <p className="text-sm leading-relaxed max-w-md text-gray-400">Decentralizing energy access across Africa through blockchain, IoT, and community collaboration.</p>
               <div className="mt-6 space-y-2.5 text-sm">
-                <p className="flex items-center gap-2.5"><span className="h-8 w-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center"><Phone className="h-4 w-4 text-solar-flare-start" /></span> +254 796 820 013</p>
-                <p className="flex items-center gap-2.5"><span className="h-8 w-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center"><Mail className="h-4 w-4 text-solar-flare-start" /></span> info@kilowattx.com</p>
-                <p className="flex items-center gap-2.5"><span className="h-8 w-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center"><MapPin className="h-4 w-4 text-solar-flare-start" /></span> Nairobi, Kenya</p>
+                <p className="flex items-center gap-2.5"><span className="h-8 w-8 rounded-full bg-transparent border border-white/10 flex items-center justify-center"><Phone className="h-4 w-4 text-solar-flare-start" /></span> +254 796 820 013</p>
+                <p className="flex items-center gap-2.5"><span className="h-8 w-8 rounded-full bg-transparent border border-white/10 flex items-center justify-center"><Mail className="h-4 w-4 text-solar-flare-start" /></span> info@kilowattx.com</p>
+                <p className="flex items-center gap-2.5"><span className="h-8 w-8 rounded-full bg-transparent border border-white/10 flex items-center justify-center"><MapPin className="h-4 w-4 text-solar-flare-start" /></span> Nairobi, Kenya</p>
               </div>
             </div>
             <div className="lg:col-span-3">

@@ -69,7 +69,7 @@ export function Navbar() {
 
   return (
     <>
-      <nav className={`bg-white sticky top-0 z-50 transition-shadow duration-300 ${scrolled ? 'shadow-sm' : 'border-b border-gray-100'}`}>
+      <nav className={`bg-white sticky top-0 z-50 border-b ${scrolled ? 'border-[#d1d5db]' : 'border-[#e5e7eb]'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <Link href="/" className="flex items-center gap-2 shrink-0">
@@ -104,7 +104,7 @@ export function Navbar() {
                   More <ChevronDown className={`h-4 w-4 transition-transform ${showMore ? 'rotate-180' : ''}`} />
                 </button>
                 {showMore && (
-                  <div className="absolute right-0 mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-[60]">
+                  <div className="absolute right-0 mt-1 w-48 bg-white rounded-lg border border-[#e5e7eb] shadow-sm py-1 z-[60]">
                     {moreLinks.map((link) => (
                       <Link
                         key={link.href}
@@ -141,14 +141,14 @@ export function Navbar() {
                     aria-label="Connect wallet"
                     aria-expanded={showConnect}
                     aria-haspopup="menu"
-                    className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <Wallet className="h-4 w-4" /> Connect
                     <ChevronDown className={`h-4 w-4 transition-transform ${showConnect ? 'rotate-180' : ''}`} />
                   </button>
                 )}
                 {showConnect && !isConnected && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-100 p-2 z-[60]">
+                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg border border-[#e5e7eb] shadow-sm p-2 z-[60]">
                     <p className="text-xs font-semibold text-gray-400 uppercase px-3 py-1.5">Select Wallet</p>
                     {connectors.map((c) => (
                       <button key={c.uid} type="button" onClick={(e) => { e.preventDefault(); connect({ connector: c }); setShowConnect(false); }} disabled={isPending} className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors disabled:opacity-50">

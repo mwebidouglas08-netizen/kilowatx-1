@@ -16,6 +16,10 @@
   .text-shadow-md { text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); }
 }
 
+/* Ramp — Editorial finance desk: hairline cards + classic primary button */
+.card-hairline { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; }
+.btn-primary-classic { background: #FFC837; color: #07152f; border-radius: 6px; }
+
 /* Custom scrollbar */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: #f1f5f9; }
