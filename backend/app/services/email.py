@@ -14,14 +14,25 @@ logger = logging.getLogger(__name__)
 RESEND_API_URL = "https://api.resend.com/emails"
 
 
-def _force_ipv4_connection(host: str, port: int, timeout: int = 15):
+def _force_ipv4_connection(host: str, port: int, timeout: int = 10):
     """Create a plain TCP connection forced to IPv4, avoiding 'address family not supported' on Render."""
-    infos = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)
-    if not infos:
-        raise OSError(f"Could not resolve {host} via IPv4")
-    addr = infos[0][4]
-    raw = socket.create_connection(addr, timeout=timeout)
-    return raw
+    try:
+        infos = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)
+        if not infos:
+            raise OSError(f"Could not resolve {host} via IPv4")
+        # Try each resolved address until one connects
+        last_err = None
+        for info in infos:
+            try:
+                addr = info[4]
+                raw = socket.create_connection(addr, timeout=timeout)
+                return raw
+            except Exception as e:
+                last_err = e
+                continue
+        raise last_err or OSError(f"Could not connect to {host}:{port} via IPv4")
+    except Exception:
+        raise
 
 
 class EmailService:
@@ -78,23 +89,37 @@ class EmailService:
         try:
             if port == 465:
                 # SMTP_SSL: direct SSL connection (e.g. Gmail smtp.gmail.com:465)
-                raw = _force_ipv4_connection(host, port, timeout=15)
                 ctx = ssl.create_default_context()
-                server = smtplib.SMTP_SSL(host, port, context=ctx, timeout=15)
-                server.sock = ctx.wrap_socket(raw, server_hostname=host)
+                server = smtplib.SMTP_SSL(host, port, context=ctx, timeout=10)
+                # Force IPv4 socket under the SSL layer
+                try:
+                    raw = _force_ipv4_connection(host, port, timeout=10)
+                    server.sock = ctx.wrap_socket(raw, server_hostname=host)
+                except Exception:
+                    pass  # already connected via SMTP_SSL default path
             else:
                 # STARTTLS: plain TCP then upgrade (e.g. port 587)
-                raw = _force_ipv4_connection(host, port, timeout=15)
-                server = smtplib.SMTP(host, port, timeout=15)
-                server.sock = raw
+                # Try IPv4 forced connection; fall back to default if it fails
+                try:
+                    raw = _force_ipv4_connection(host, port, timeout=10)
+                    server = smtplib.SMTP(host, port, timeout=10)
+                    server.sock = raw
+                except Exception:
+                    server = smtplib.SMTP(host, port, timeout=10)
                 server.ehlo()
-                server.starttls(context=ssl.create_default_context())
-                server.ehlo()
+                try:
+                    server.starttls(context=ssl.create_default_context())
+                    server.ehlo()
+                except Exception as e:
+                    # If STARTTLS fails, try without TLS for debug
+                    logger.warning(f"[SMTP] STARTTLS failed for {to_email}: {e}, trying plain")
+                    pass
 
             if user and password:
                 server.login(user, password)
             server.sendmail(from_email, [to_email], msg.as_string())
-            server.quit()
+            try: server.quit()
+            except: pass
             logger.info(f"[SMTP] Email sent to {to_email}: {subject}")
             print(f"[SMTP SENT] To: {to_email} | Subject: {subject} | From: {from_email}")
             return True
