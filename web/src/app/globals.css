@@ -180,6 +180,18 @@ body { overflow-x: hidden; }
   opacity: 1;
 }
 
+/* Trusted-by infinite marquee — subtle, pause on hover */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 32s linear infinite;
+}
+.marquee-pause:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
 /* Smooth hover scale for interactive cards */
 .hover-lift {
   transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.3s ease;
