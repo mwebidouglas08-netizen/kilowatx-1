@@ -161,6 +161,14 @@ body { overflow-x: hidden; }
   opacity: 0;
 }
 
+/* Hero — 3 HD images beautifully interchanging (15s cycle, Nexora-inspired, real Pexels images) */
+@keyframes fade1 { 0%{opacity:1} 30%{opacity:1} 36%{opacity:0} 100%{opacity:0} }
+@keyframes fade2 { 0%{opacity:0} 30%{opacity:0} 36%{opacity:1} 63%{opacity:1} 69%{opacity:0} 100%{opacity:0} }
+@keyframes fade3 { 0%{opacity:0} 63%{opacity:0} 69%{opacity:1} 100%{opacity:1} }
+.animate-fade1 { animation: fade1 15s ease-in-out infinite; }
+.animate-fade2 { animation: fade2 15s ease-in-out infinite; }
+.animate-fade3 { animation: fade3 15s ease-in-out infinite; }
+
 /* Clean Trusted By logos */
 .trusted-logo {
   filter: grayscale(100%);
