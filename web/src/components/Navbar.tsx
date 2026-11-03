@@ -73,8 +73,8 @@ export function Navbar() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <Link href="/" className="flex items-center gap-2 shrink-0">
-              <div className="bg-blue-600 p-1.5 rounded-lg"><Zap className="h-5 w-5 text-white" /></div>
-              <span className="text-xl font-bold text-gray-900">KilowattX</span>
+              <div className="bg-olive p-1.5 rounded-lg"><Zap className="h-5 w-5 text-white" /></div>
+              <span className="font-heading text-xl font-bold text-gray-900">KilowattX</span>
             </Link>
 
             <div className="hidden lg:flex items-center gap-1">
@@ -84,7 +84,7 @@ export function Navbar() {
                   href={link.href}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                     isActive(link.href)
-                      ? 'bg-blue-50 text-blue-600'
+                      ? 'bg-[#eef1ea] text-olive'
                       : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                   }`}
                 >
@@ -99,7 +99,7 @@ export function Navbar() {
                   aria-label="More options"
                   aria-expanded={showMore}
                   aria-haspopup="menu"
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors focus:outline-none focus:ring-olive"
                 >
                   More <ChevronDown className={`h-4 w-4 transition-transform ${showMore ? 'rotate-180' : ''}`} />
                 </button>
@@ -110,7 +110,7 @@ export function Navbar() {
                         key={link.href}
                         href={link.href}
                         className={`flex items-center gap-2 px-4 py-2.5 text-sm transition-colors ${
-                          isActive(link.href) ? 'text-blue-600 bg-blue-50' : 'text-gray-700 hover:bg-gray-50'
+                          isActive(link.href) ? 'text-olive bg-[#eef1ea]' : 'text-gray-700 hover:bg-gray-50'
                         }`}
                       >
                         <link.icon className="h-4 w-4" />
@@ -124,7 +124,7 @@ export function Navbar() {
 
             <div className="hidden lg:flex items-center gap-3">
               <CurrencySelector compact />
-              <Link href="/login" className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-blue-600 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors">
+              <Link href="/login" className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-olive px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors">
                 <User className="h-4 w-4" /> Login
               </Link>
               <div className="relative" ref={dropdownRef}>
@@ -141,7 +141,7 @@ export function Navbar() {
                     aria-label="Connect wallet"
                     aria-expanded={showConnect}
                     aria-haspopup="menu"
-                    className="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="bg-olive text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-olive-deep transition-colors flex items-center gap-2 focus:outline-none focus:ring-olive"
                   >
                     <Wallet className="h-4 w-4" /> Connect
                     <ChevronDown className={`h-4 w-4 transition-transform ${showConnect ? 'rotate-180' : ''}`} />
@@ -153,7 +153,7 @@ export function Navbar() {
                     {connectors.map((c) => (
                       <button key={c.uid} type="button" onClick={(e) => { e.preventDefault(); connect({ connector: c }); setShowConnect(false); }} disabled={isPending} className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors disabled:opacity-50">
                         <span className="font-medium">{c.name}</span>
-                        {isPending && <span className="text-xs text-blue-500">Connecting...</span>}
+                        {isPending && <span className="text-xs text-olive">Connecting...</span>}
                       </button>
                     ))}
                   </div>
@@ -161,7 +161,7 @@ export function Navbar() {
               </div>
             </div>
 
-            <button type="button" onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Close menu' : 'Open menu'} aria-expanded={isOpen} aria-controls="mobile-menu" className="lg:hidden p-2 text-gray-600 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg">
+            <button type="button" onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Close menu' : 'Open menu'} aria-expanded={isOpen} aria-controls="mobile-menu" className="lg:hidden p-2 text-gray-600 hover:text-gray-900 focus:outline-none focus:ring-olive rounded-lg">
               {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
           </div>
@@ -172,10 +172,10 @@ export function Navbar() {
         <div id="mobile-menu" className="fixed inset-0 z-[55] bg-white lg:hidden overflow-y-auto">
           <div className="flex items-center justify-between h-16 px-4 border-b border-gray-100">
             <Link href="/" className="flex items-center gap-2" onClick={() => setIsOpen(false)}>
-              <div className="bg-blue-600 p-1.5 rounded-lg"><Zap className="h-5 w-5 text-white" /></div>
-              <span className="text-xl font-bold text-gray-900">KilowattX</span>
+              <div className="bg-olive p-1.5 rounded-lg"><Zap className="h-5 w-5 text-white" /></div>
+              <span className="font-heading text-xl font-bold text-gray-900">KilowattX</span>
             </Link>
-            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close menu" className="p-2 text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg">
+            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close menu" className="p-2 text-gray-600 focus:outline-none focus:ring-2 focus:ring-olive rounded-lg">
               <X className="h-6 w-6" />
             </button>
           </div>
@@ -184,7 +184,7 @@ export function Navbar() {
               <span className="text-sm font-medium text-gray-500">Currency</span>
               <CurrencySelector compact />
             </div>
-            <Link href="/login" onClick={() => setIsOpen(false)} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-50 text-blue-600 font-semibold text-base">
+            <Link href="/login" onClick={() => setIsOpen(false)} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#eef1ea] text-olive font-semibold text-base">
               <User className="h-5 w-5" /> Login / Sign Up
             </Link>
             <div className="border-t border-gray-100 my-3" />
@@ -194,7 +194,7 @@ export function Navbar() {
                 href={link.href}
                 onClick={() => setIsOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-colors ${
-                  isActive(link.href) ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                  isActive(link.href) ? 'bg-[#eef1ea] text-olive' : 'text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 <link.icon className="h-5 w-5" />
@@ -208,7 +208,7 @@ export function Navbar() {
                 href={link.href}
                 onClick={() => setIsOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-colors ${
-                  isActive(link.href) ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'
+                  isActive(link.href) ? 'bg-[#eef1ea] text-olive' : 'text-gray-600 hover:bg-gray-50'
                 }`}
               >
                 <link.icon className="h-5 w-5" />
@@ -231,7 +231,7 @@ export function Navbar() {
                       type="button"
                       onClick={() => { connect({ connector: c }); setIsOpen(false); }}
                       disabled={isPending}
-                      className="w-full bg-blue-600 text-white px-4 py-3 rounded-xl font-semibold text-base flex items-center justify-center gap-2 disabled:opacity-50"
+                      className="w-full bg-olive text-white px-4 py-3 rounded-xl font-semibold text-base flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                       <Wallet className="h-5 w-5" /> {c.name}
                     </button>

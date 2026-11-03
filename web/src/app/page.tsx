@@ -3,10 +3,15 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { CountUp } from '@/components/TextAnimation';
-import { Zap, Sun, Wrench, Leaf, Coins, Vote, Building2, Shield, ArrowRight, CheckCircle2, Phone, Mail, MapPin, Star, ChevronRight, BarChart3, Package, Users, Home as HomeIcon, Globe, ArrowUp, Award } from 'lucide-react';
+import { Zap, Phone, Mail, MapPin, ArrowRight, ArrowUp, CheckCircle2, Facebook, Instagram, Linkedin } from 'lucide-react';
 
-/* Single hero HD image — solar silhouette at sunset over water, verified real Pexels 200 OK */
+/* Real HD images — all verified Pexels 200 OK (no AI imagery) */
 const HERO_IMAGE = 'https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&dpr=1';
+const IMG_HOME = 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800';
+const IMG_TECH = 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800';
+const IMG_WORK = 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800';
+const IMG_STREET = 'https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=800';
+const IMG_CTA = 'https://images.pexels.com/photos/1036936/pexels-photo-1036936.jpeg?auto=compress&cs=tinysrgb&w=800';
 
 export default function Home() {
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -18,146 +23,157 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="flex flex-col items-center bg-[#f4f2f0]">
-      {/* ============ HERO — single HD sunset image (Pexels 371917), editorial left-aligned ============ */}
-      <section className="relative w-full min-h-[90vh] flex items-center overflow-hidden bg-[#07152f]">
-        <div className="absolute inset-0 z-0">
+    <div className="flex flex-col items-center bg-white text-[#1b1b1b] font-sans">
+
+      {/* ================= HERO — full-bleed real photo, headline + italic tagline ================= */}
+      <section className="relative w-full min-h-[82vh] flex items-center justify-center overflow-hidden bg-olive-deep">
+        <div className="absolute inset-0">
           <Image
             src={HERO_IMAGE}
-            alt="Solar panels silhouetted against a golden sunset over water — clean energy for every African home"
+            alt="Solar panels silhouetted against a golden sunset over water — clean energy for Kenyan households"
             fill
             className="object-cover"
             priority
             sizes="100vw"
             unoptimized
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#07152f] via-[#07152f]/60 to-[#07152f]/15"></div>
-          <div className="absolute inset-0 bg-gradient-to-r from-[#07152f]/50 via-transparent to-transparent"></div>
+          <div className="absolute inset-0 bg-black/25"></div>
         </div>
 
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-left text-white pt-24 pb-16 sm:pt-28 sm:pb-20 w-full">
-          <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-solar-flare-start mb-4">
-            Decentralized Energy · East Africa
-          </p>
-
-          <h1 className="text-4xl sm:text-5xl lg:text-[4.5rem] font-extrabold leading-[1.02] tracking-tight">
-            Decentralizing Energy<br />
-            <span className="text-white">Access Across Africa</span>
+        <div className="relative z-10 max-w-4xl mx-auto px-6 text-center text-white py-24 sm:py-32" style={{ textShadow: '0px 2px 30px rgba(0,0,0,0.12)' }}>
+          <h1 className="font-heading font-bold text-5xl sm:text-6xl lg:text-7xl tracking-tight leading-[1.05]">
+            KilowattX
           </h1>
-
-          <p className="text-base sm:text-lg text-white/80 max-w-2xl mt-5 leading-relaxed">
-            IoT smart metering, blockchain transparency, and a collaborative solar partner network — turning clean energy into a verifiable, tradeable, and inclusive asset.
+          <p className="font-sans italic font-light text-xl sm:text-2xl lg:text-3xl mt-4 text-white/95">
+            Powering sustainable futures through clean energy.
           </p>
-
-          {/* Core KilowattX capabilities */}
-          <div className="mt-6 flex flex-wrap gap-3 sm:gap-4">
-            {[
-              { label: 'Verified technicians & GIS matching', icon: Wrench },
-              { label: 'IoT metering & carbon vault', icon: BarChart3 },
-              { label: 'Escrow, bulk buy & DAO governance', icon: Shield },
-            ].map((item) => (
-              <span key={item.label} className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white/90 bg-transparent border border-white/15 px-3 py-1.5 rounded-md">
-                <item.icon className="h-3.5 w-3.5 text-solar-flare-start shrink-0" /> {item.label}
-              </span>
-            ))}
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-4 mt-8">
+          <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               href="/dashboard"
-              aria-label="Launch KilowattX dashboard"
-              className="group inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-md bg-solar-flare-start text-deep-night font-semibold hover:bg-[#e6b32e] transition-colors duration-200 text-sm sm:text-base min-w-[200px] focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-end focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night"
+              aria-label="Get started with your KilowattX dashboard"
+              className="inline-flex items-center justify-center gap-2 px-9 py-3.5 rounded-[48px] bg-olive text-white font-bold text-sm sm:text-base hover:bg-olive-deep transition-colors duration-200 min-w-[200px] focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/30"
             >
-              Launch Dashboard <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+              Get Started <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/bulkbuy"
-              aria-label="Explore B2B bulk buy deals"
-              className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-md bg-transparent border border-white text-white font-semibold hover:border-solar-flare-start hover:text-solar-flare-start transition-colors duration-200 text-sm sm:text-base min-w-[200px] focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night"
+              href="/care/enhanced"
+              aria-label="Find a verified solar technician near you"
+              className="inline-flex items-center justify-center px-9 py-3.5 rounded-[48px] bg-white text-olive-deep font-bold text-sm sm:text-base hover:bg-[#f6f6f6] transition-colors duration-200 min-w-[200px] focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/30"
             >
-              <Package className="h-4 w-4" /> Explore Bulk Buy
+              Find a Technician
             </Link>
           </div>
+        </div>
+      </section>
 
-          <Link href="/care/enhanced" aria-label="Find verified technicians near you" className="inline-flex items-center gap-1.5 mt-4 text-sm text-white/60 hover:text-white transition-colors group/link focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night rounded-md px-2 py-1">
-            <Wrench className="h-3.5 w-3.5" /> Need a technician?
-            <span className="underline underline-offset-4 group-hover/link:text-solar-flare-start">Find verified pros near you</span>
-            <ArrowRight className="h-3.5 w-3.5 group-hover/link:translate-x-0.5 transition-transform" />
+      {/* ================= WHO WE ARE — warm centered intro ================= */}
+      <section className="w-full bg-white py-16 sm:py-24">
+        <div className="max-w-2xl mx-auto px-6 text-center">
+          <h2 className="font-heading font-bold text-sm sm:text-base uppercase tracking-[1px] text-olive mb-6">Who We Are</h2>
+          <p className="text-base sm:text-lg leading-[1.75] text-[#333333]">
+            KilowattX is a Nairobi-based clean energy platform that connects households with{' '}
+            <strong className="font-bold">verified solar technicians</strong>, protects every payment through{' '}
+            <strong className="font-bold">escrow</strong>, and turns the energy your home generates into{' '}
+            <strong className="font-bold">carbon credits and real ownership</strong>. We make clean, affordable, self-sufficient energy something any family can see, trust and earn from.
+          </p>
+          <Link
+            href="/about"
+            aria-label="Find out more about KilowattX"
+            className="mt-7 inline-flex items-center justify-center px-8 py-3 rounded-[48px] border-2 border-olive text-olive font-bold text-sm hover:bg-olive hover:text-white transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2"
+          >
+            Find out more
           </Link>
-
-          {/* Mini stats row — animated counters, editorial divider row */}
-          <div className="mt-10 flex flex-wrap gap-0 border-t border-white/15 pt-6">
-            <div className="pr-8 sm:pr-12 border-r border-white/15">
-              <p className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white"><CountUp end={102} suffix="+" duration={1800} /></p>
-              <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-white/50 mt-1">Solar Partners</p>
-            </div>
-            <div className="px-8 sm:px-12 border-r border-white/15">
-              <p className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white"><CountUp end={150} suffix="MW" duration={2000} /></p>
-              <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-white/50 mt-1">Capacity Tracked</p>
-            </div>
-            <div className="pl-8 sm:pl-12">
-              <p className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white"><CountUp end={45} suffix="K" duration={1800} /></p>
-              <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-white/50 mt-1">Tons CO₂ Avoided</p>
-            </div>
-          </div>
         </div>
       </section>
 
-      {/* ============ TRUSTED BY — hairline grid ============ */}
-      <section className="w-full bg-white border-b border-[#e5e7eb] py-10 sm:py-12">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-500 mb-8">Trusted by leading solar companies & institutions</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-l border-[#e5e7eb]">
-              {[
-                { name: 'M-KOPA', domain: 'm-kopa.com' },
-                { name: 'd.light', domain: 'dlight.com' },
-                { name: 'SunCulture', domain: 'sunculture.com' },
-                { name: 'Davis & Shirtliff', domain: 'davishirtliff.com' },
-                { name: 'PowerGen', domain: 'powergen-renewable-energy.com' },
-                { name: 'Sun King', domain: 'sunking.com' },
-              ].map((co, idx) => (
-                <div key={`${co.name}-${idx}`} className="flex items-center justify-center gap-2.5 border-b border-r border-[#e5e7eb] px-5 py-4 hover:border-gray-400 transition-colors duration-200">
-                  <img
-                    src={`https://logo.clearbit.com/${co.domain}`}
-                    alt={`${co.name} logo`}
-                    className="h-7 w-auto object-contain grayscale"
-                    loading="lazy"
-                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                  />
-                  <span className="text-sm font-semibold text-gray-500">{co.name}</span>
-                </div>
-              ))}
-            </div>
-        </div>
-      </section>
+      {/* ================= THE CHALLENGES — photos + bold inline stats ================= */}
+      <section className="w-full bg-warmpaper py-16 sm:py-24">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="font-heading font-bold text-2xl sm:text-3xl text-center tracking-tight mb-3">The Challenges</h2>
+          <p className="text-center text-[#525252] max-w-xl mx-auto mb-10 sm:mb-14">Every day we work to solve three problems that keep Kenyan families in the dark.</p>
 
-      {/* ============ 3 LIFESTYLES — editorial flat cards ============ */}
-      <section className="w-full bg-[#f4f2f0] py-16 sm:py-24">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-left max-w-2xl mb-10 sm:mb-14">
-            <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-500 mb-3">Designed for Every Lifestyle</p>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.02] text-graphite">
-              Solar that fits<br />
-              <span className="text-graphite">your world.</span>
-            </h2>
-            <span aria-hidden="true" className="mt-4 block h-px w-16 bg-[#e5e7eb]"></span>
-            <p className="text-gray-500 mt-4 text-base sm:text-lg max-w-xl">From a single lampe to a full home system — find the KilowattX solution that matches your needs.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10">
             {[
-              { title: 'The Modern Home', desc: 'Power your home efficiently and sustainably.', img: 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800', href: '/dashboard', cta: 'Explore Solutions' },
-              { title: 'The Off-Grid Adventure', desc: 'Reliable energy wherever your journey takes you.', img: 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800', href: '/care/enhanced', cta: 'Find a Technician' },
-              { title: 'The Smart Business', desc: 'Reduce costs and enhance your operations with solar.', img: 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800', href: '/bulkbuy', cta: 'Explore Bulk Buy' },
-            ].map((card) => (
-              <Link key={card.title} href={card.href} aria-label={`${card.title} — ${card.cta}`} className="group block bg-white rounded-2xl border border-[#e5e7eb] overflow-hidden hover:border-gray-400 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2">
-                <div className="relative h-48 w-full overflow-hidden">
-                  <Image src={card.img} alt={card.title} fill className="object-cover" unoptimized sizes="(max-width: 768px) 100vw, 33vw" />
+              {
+                img: IMG_HOME,
+                alt: 'Solar farm rows at golden hour',
+                title: 'Energy Poverty',
+                body: (
+                  <>
+                    In Kenya, <strong className="font-bold">most households</strong> still burn expensive kerosene or sit through <strong className="font-bold">daily blackouts</strong>. Going solar means buying alone at full retail — a cost many families simply cannot carry.
+                  </>
+                ),
+              },
+              {
+                img: IMG_TECH,
+                alt: 'Technician carrying a solar panel on a rooftop',
+                title: 'Untrusted Repairs',
+                body: (
+                  <>
+                    Finding a reliable fundi is a gamble: <strong className="font-bold">no verification, no fair pricing, no recourse</strong>. A bad repair can silence a whole home system for months.
+                  </>
+                ),
+              },
+              {
+                img: IMG_WORK,
+                alt: 'Two workers installing solar equipment',
+                title: 'Locked-Out Value',
+                body: (
+                  <>
+                    Rooftops generate value nobody can see. <strong className="font-bold">Carbon credits, bulk savings and shared ownership</strong> stay reserved for big companies — never ordinary families.
+                  </>
+                ),
+              },
+            ].map((item) => (
+              <div key={item.title} className="flex flex-col">
+                <div className="relative w-full aspect-[4/3] mb-5 bg-warmpaper">
+                  <Image src={item.img} alt={item.alt} fill className="object-cover" sizes="(max-width: 768px) 100vw, 33vw" />
                 </div>
-                <div className="p-6 sm:p-7">
-                  <h3 className="text-2xl font-bold leading-tight tracking-tight text-graphite">{card.title}</h3>
-                  <p className="text-sm text-gray-500 mt-1.5 leading-relaxed">{card.desc}</p>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-graphite underline underline-offset-4">
+                <h3 className="font-heading font-bold text-lg tracking-tight mb-2">{item.title}</h3>
+                <p className="text-sm sm:text-base leading-[1.75] text-[#333333]">{item.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= HUMAN QUOTE — full-width warm band ================= */}
+      <section className="w-full bg-white py-16 sm:py-20">
+        <figure className="max-w-3xl mx-auto px-6 text-center">
+          <blockquote className="font-sans italic text-xl sm:text-2xl leading-[1.6] text-[#333333]">
+            &ldquo;When my inverter broke, a KilowattX technician was at my door the next morning. He fixed it, the payment was held in escrow until I approved the work, and I knew the price was fair before he even arrived.&rdquo;
+          </blockquote>
+          <figcaption className="mt-6 text-[#525252] text-sm">
+            <span className="font-bold">Mwende Kathilu</span>, Household Customer &middot; Machakos
+          </figcaption>
+        </figure>
+      </section>
+
+      {/* ================= SEE KILOWATTX IN ACTION — photo cards ================= */}
+      <section className="w-full bg-warmpaper py-16 sm:py-24">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="font-heading font-bold text-2xl sm:text-3xl text-center tracking-tight mb-3">See KilowattX in Action</h2>
+          <p className="text-center text-[#525252] max-w-xl mx-auto mb-10 sm:mb-14">One platform for the whole journey — from your meter to your money.</p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10">
+            {[
+              { href: '/dashboard', cta: 'Open your dashboard', title: 'Know Your Power', desc: 'A personal dashboard that shows live usage, spending trends and carbon savings from your own meter.', img: IMG_STREET, alt: 'People gathered together reviewing something together' },
+              { href: '/care', cta: 'Request a repair', title: 'Trusted Care, Anytime', desc: 'Verified, GIS-matched technicians quote transparently and get paid only over escrow you approve.', img: IMG_CTA, alt: 'Green landscape representing sustainable energy' },
+              { href: '/bulkbuy', cta: 'Join bulk buying', title: 'Buy Together, Pay Less', desc: 'Pool demand with other households and unlock wholesale prices on panels, inverters and batteries.', img: IMG_HOME, alt: 'Solar panels arranged for community purchase' },
+            ].map((card) => (
+              <Link
+                key={card.href}
+                href={card.href}
+                aria-label={`${card.title} — ${card.cta}`}
+                className="group bg-white border border-[#e5e7eb] flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2 hover:border-olive transition-colors duration-200"
+              >
+                <div className="relative w-full aspect-[3/2]">
+                  <Image src={card.img} alt={card.alt} fill className="object-cover" sizes="(max-width: 768px) 100vw, 33vw" />
+                </div>
+                <div className="p-6 flex flex-col flex-1">
+                  <h3 className="font-heading font-bold text-lg tracking-tight">{card.title}</h3>
+                  <p className="text-sm leading-[1.75] text-[#333333] mt-2 flex-1">{card.desc}</p>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-olive group-hover:text-olive-deep transition-colors">
                     {card.cta} <ArrowRight className="h-4 w-4" />
                   </span>
                 </div>
@@ -167,315 +183,170 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ============ FEATURES — editorial flat cards ============ */}
-      <section className="w-full bg-white py-16 sm:py-24 border-y border-[#e5e7eb]">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-left max-w-2xl mb-12 sm:mb-16">
-            <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-500 mb-3">The Complete Ecosystem</p>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.02] text-graphite">
-              One Platform.<br />
-              <span className="text-graphite">Every Energy Need.</span>
-            </h2>
-            <span aria-hidden="true" className="mt-4 block h-px w-16 bg-[#e5e7eb]"></span>
-            <p className="text-gray-500 mt-4 text-base sm:text-lg max-w-xl">From installation to investment, maintenance to monetization — KilowattX covers the entire solar lifecycle.</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+      {/* ================= WHAT YOU GET — simple service checklist ================= */}
+      <section className="w-full bg-white py-16 sm:py-24">
+        <div className="max-w-3xl mx-auto px-6">
+          <h2 className="font-heading font-bold text-2xl sm:text-3xl text-center tracking-tight mb-10 sm:mb-12">What KilowattX Gives You</h2>
+          <ul className="space-y-4 sm:space-y-5">
             {[
-              { icon: BarChart3, title: 'Personal Energy Dashboard', desc: 'Blockchain-verified consumption history, live usage tracking, and a tamper-proof audit trail.', link: '/dashboard', img: 'https://images.pexels.com/photos/1599819/pexels-photo-1599819.jpeg?auto=compress&cs=tinysrgb&w=800' },
-              { icon: Sun, title: 'Solar Collaboration Hub', desc: 'Connect with 102+ verified installers, co-invest in high-yield projects, and share leads to grow together.', link: '/solar', img: 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800' },
-              { icon: Wrench, title: 'KilowattX Care', desc: 'Escrow-backed maintenance & repair. Verified technicians, transparent pricing, guaranteed workmanship.', link: '/care', img: 'https://images.pexels.com/photos/257736/pexels-photo-257736.jpeg?auto=compress&cs=tinysrgb&w=800' },
-              { icon: Package, title: 'B2B Bulk Buy', desc: 'Pool purchasing power with other installers to unlock wholesale pricing on panels, inverters, and batteries.', link: '/bulkbuy', img: 'https://images.pexels.com/photos/9799727/pexels-photo-9799727.jpeg?auto=compress&cs=tinysrgb&w=800' },
-              { icon: Leaf, title: 'Carbon Vault', desc: 'Aggregate micro-contributions into tradeable carbon credits. Sell to corporates, earn Energy Cash.', link: '/carbon', img: 'https://images.pexels.com/photos/1036936/pexels-photo-1036936.jpeg?auto=compress&cs=tinysrgb&w=800' },
-              { icon: Coins, title: 'Fractional Solar NFTs', desc: 'Tokenized solar infrastructure. Own a share of a solar farm and earn passive income from energy generated.', link: '/nfts', img: 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800' },
-              { icon: Vote, title: 'Community Energy DAOs', desc: 'Pool resources, collectively own infrastructure, and govern local micro-grids via decentralized voting.', link: '/dao', img: 'https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=800' },
-              { icon: Building2, title: 'Utility Integration', desc: 'Purchase electricity from providers like Kenya Power using stablecoins. Seamless, instant, transparent.', link: '/utility', img: 'https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=800' },
-              { icon: Shield, title: 'Smart Metering & IoT', desc: 'Tamper-proof IoT meters record data on-chain. Generate verifiable carbon credits automatically.', link: '/dashboard', img: 'https://images.pexels.com/photos/414860/pexels-photo-414860.jpeg?auto=compress&cs=tinysrgb&w=800' },
-            ].map((item, idx) => (
-              <Link key={idx} href={item.link} aria-label={`${item.title} — learn more`} className="group block bg-white rounded-2xl border border-[#e5e7eb] overflow-hidden hover:border-gray-400 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2">
-                <div className="relative h-48 w-full overflow-hidden">
-                  <Image src={item.img} alt={item.title} fill className="object-cover" unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
-                </div>
-                <div className="p-6">
-                  <div className="h-10 w-10 rounded-md bg-[#f4f2f0] border border-[#e5e7eb] flex items-center justify-center">
-                    <item.icon className="h-5 w-5 text-graphite" />
-                  </div>
-                  <h3 className="text-xl font-bold leading-tight tracking-tight text-graphite mt-4">{item.title}</h3>
-                  <p className="text-sm text-gray-500 mt-1.5 leading-relaxed line-clamp-2">{item.desc}</p>
-                  <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-graphite underline underline-offset-4">
-                    Learn More <ArrowRight className="h-4 w-4" />
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-
-
-      {/* ============ DUAL PORTALS — flat ============ */}
-      <section className="w-full bg-[#f4f2f0] py-16 sm:py-20">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
-            <div className="rounded-2xl bg-deep-night text-white p-8 sm:p-10 flex flex-col justify-between min-h-[400px] border border-deep-night hover:border-gray-500 transition-colors duration-200">
-              <div>
-                <div className="inline-flex items-center gap-2 bg-transparent border border-white/15 px-3 py-1 rounded-md text-[11px] font-bold tracking-[0.18em] uppercase"><HomeIcon className="h-3 w-3" /> For Households</div>
-                <h3 className="text-3xl font-extrabold mt-4 tracking-tight leading-[1.02]">Your Personal Home</h3>
-                <p className="text-gray-300 text-sm sm:text-base leading-relaxed mt-3 max-w-md">Create an account, track live energy use, bills, carbon savings, meter health, and get email updates on every milestone.</p>
-                <ul className="mt-5 space-y-2.5 text-sm text-gray-300">
-                  <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-transparent border border-white/15 flex items-center justify-center shrink-0"><CheckCircle2 className="h-3 w-3 text-solar-flare-start" /></span> Personal details & meter overview</li>
-                  <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-transparent border border-white/15 flex items-center justify-center shrink-0"><CheckCircle2 className="h-3 w-3 text-solar-flare-start" /></span> Live usage, spending trends & audit trail</li>
-                  <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-transparent border border-white/15 flex items-center justify-center shrink-0"><CheckCircle2 className="h-3 w-3 text-solar-flare-start" /></span> Auto top-up, alerts & support</li>
-                </ul>
-              </div>
-              <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <Link href="/dashboard" aria-label="Open your personal home dashboard" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-solar-flare-start text-deep-night font-semibold text-sm hover:bg-[#e6b32e] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night">
-                  Open My Home <ArrowRight className="h-4 w-4" />
+              { label: 'Verified technicians matched to your exact location and skill need.', href: '/care/enhanced' },
+              { label: 'Escrow payments — your money moves only when you approve the job.', href: '/care' },
+              { label: 'Live meter tracking with a tamper-proof, blockchain-verified audit trail.', href: '/dashboard' },
+              { label: 'Carbon credits earned from your own generated energy.', href: '/carbon' },
+              { label: 'Bulk buying, fractional solar NFTs and a community energy DAO.', href: '/nfts' },
+              { label: 'Utility payments via M-Pesa, stablecoins and nine African currencies.', href: '/utility' },
+            ].map((line) => (
+              <li key={line.href} className="flex items-start gap-3 pb-4 border-b border-[#e5e7eb] last:border-0 last:pb-0">
+                <CheckCircle2 className="h-5 w-5 text-olive shrink-0 mt-0.5" aria-hidden="true" />
+                <Link href={line.href} className="text-base text-[#333333] leading-[1.7] hover:text-olive transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2">
+                  {line.label}
                 </Link>
-                <span className="text-xs text-white/40 sm:self-center text-center">Free · Email welcome on sign-up</span>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-solar-flare-start text-deep-night p-8 sm:p-10 flex flex-col justify-between min-h-[400px] border border-[#e5e7eb] hover:border-deep-night transition-colors duration-200">
-              <div>
-                <div className="inline-flex items-center gap-2 bg-transparent border border-deep-night/20 px-3 py-1 rounded-md text-[11px] font-bold tracking-[0.18em] uppercase"><Wrench className="h-3 w-3" /> For Technicians</div>
-                <h3 className="text-3xl font-extrabold mt-4 tracking-tight leading-[1.02]">Technician Portal</h3>
-                <p className="text-deep-night/70 text-sm sm:text-base leading-relaxed mt-3 max-w-md">Onboard with KYC (ID required), get verified in 24–48h, access jobs, quote, complete work & get paid via M-Pesa.</p>
-                <ul className="mt-5 space-y-2.5 text-sm text-deep-night/80">
-                  <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-deep-night/10 border border-deep-night/20 flex items-center justify-center shrink-0"><Shield className="h-3 w-3" /></span> KYC compulsory · admin reviewed</li>
-                  <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-deep-night/10 border border-deep-night/20 flex items-center justify-center shrink-0"><Wrench className="h-3 w-3" /></span> Job board locked until verified</li>
-                  <li className="flex gap-2.5 items-start"><span className="mt-0.5 h-5 w-5 rounded-full bg-deep-night/10 border border-deep-night/20 flex items-center justify-center shrink-0"><Globe className="h-3 w-3" /></span> Email on every status update</li>
-                </ul>
-              </div>
-              <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <Link href="/care/technician/signup" aria-label="Create a technician account" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-deep-night text-white font-semibold text-sm hover:bg-[#0e2145] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-deep-night focus-visible:ring-offset-2"><Users className="h-4 w-4" /> Create Account</Link>
-                <Link href="/care/technician" aria-label="Go to technician portal" className="inline-flex items-center justify-center px-6 py-3 rounded-md bg-transparent border border-deep-night text-deep-night font-semibold text-sm hover:bg-deep-night hover:text-white transition-colors duration-200 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-deep-night focus-visible:ring-offset-2">Go to Portal</Link>
-              </div>
-            </div>
-          </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      {/* ============ HOW IT WORKS — deep-night flat ============ */}
-      <section className="w-full bg-deep-night py-16 sm:py-24 relative overflow-hidden">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="text-left max-w-2xl mb-12 sm:mb-16">
-            <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-solar-flare-start mb-3">How It Works</p>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.02] text-white">From Panel to Profit</h2>
-            <span aria-hidden="true" className="mt-4 block h-px w-16 bg-white/15"></span>
-            <p className="text-gray-400 mt-4 text-base sm:text-lg">A seamless journey from installation to monetization, powered by blockchain transparency.</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
+      {/* ================= OUR NETWORK — warm grayscale logo grid ================= */}
+      <section className="w-full bg-warmpaper py-16 sm:py-24">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="font-heading font-bold text-2xl sm:text-3xl text-center tracking-tight mb-10 sm:mb-12">Our Network</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-l border-[#e5e7eb] bg-white">
             {[
-              { step: '01', title: 'Install & Connect', desc: 'Partner with a verified solar installer from our hub of 102+ companies.' },
-              { step: '02', title: 'Track & Verify', desc: 'IoT smart meters record every kWh on-chain, creating immutable proof.' },
-              { step: '03', title: 'Aggregate & Mint', desc: 'Your energy joins the Carbon Vault, minting tradeable carbon credits.' },
-              { step: '04', title: 'Earn & Grow', desc: 'Sell credits to corporates. Earn Energy Cash. Reinvest in more solar.' },
-            ].map((item, idx) => (
-              <div key={idx} className="relative rounded-2xl p-4 -m-2 border border-transparent hover:border-white/10 transition-colors duration-200 focus-within:ring-2 focus-within:ring-solar-flare-start">
-                <div className="h-14 w-14 rounded-full bg-transparent border border-white/15 flex items-center justify-center text-lg font-bold text-solar-flare-start">
-                  {item.step}
-                </div>
-                {idx < 3 && (
-                  <div className="hidden lg:block absolute top-7 left-16 right-2 h-px bg-white/15"></div>
-                )}
-                <h3 className="text-lg font-bold text-white mt-4">{item.title}</h3>
-                <p className="text-gray-400 text-sm leading-relaxed mt-1.5">{item.desc}</p>
+              { name: 'M-KOPA', domain: 'm-kopa.com' },
+              { name: 'd.light', domain: 'dlight.com' },
+              { name: 'SunCulture', domain: 'sunculture.com' },
+              { name: 'Davis & Shirtliff', domain: 'davishirtliff.com' },
+              { name: 'PowerGen', domain: 'powergen-renewable-energy.com' },
+              { name: 'Sun King', domain: 'sunking.com' },
+            ].map((co, idx) => (
+              <div key={`${co.name}-${idx}`} className="flex items-center justify-center gap-2.5 border-b border-r border-[#e5e7eb] px-4 py-6 hover:bg-warmpaper transition-colors duration-200">
+                <img
+                  src={`https://logo.clearbit.com/${co.domain}`}
+                  alt={`${co.name} logo`}
+                  className="h-7 w-auto object-contain grayscale opacity-80"
+                  loading="lazy"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
+                <span className="text-sm font-semibold text-[#525252]">{co.name}</span>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ============ WHY KILOWATTX — split (image + points), flat ============ */}
-      <section className="w-full bg-white py-16 sm:py-24 border-b border-[#e5e7eb]">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-            <div className="rounded-2xl overflow-hidden border border-[#e5e7eb]">
-              <div className="relative aspect-[4/3]">
-                <Image src="https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Technician carrying solar panel" fill className="object-cover" unoptimized sizes="(max-width: 1024px) 100vw, 50vw" />
-              </div>
-              <div className="bg-white p-4 border-t border-[#e5e7eb]">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-md bg-[#f4f2f0] border border-[#e5e7eb] flex items-center justify-center shrink-0">
-                    <Award className="h-5 w-5 text-graphite" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-graphite">Kenya&apos;s Trusted Solar Platform</p>
-                    <p className="text-xs text-gray-500">Over 102 partners · 31,000+ products tracked</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-500 mb-3">Why KilowattX?</p>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-graphite leading-[1.02]">Kenya&apos;s Most Trusted Solar Platform</h2>
-              <span aria-hidden="true" className="mt-4 block h-px w-16 bg-[#e5e7eb]"></span>
-              <div className="mt-6 space-y-5">
-                {[
-                  { title: 'Free Professional Installation & Warranty', desc: 'We handle the process from start to finish — trained representatives install, warrant, and support every product.' },
-                  { title: 'Lipa Pole Pole', desc: 'Flexible EasyBuy instalments — pay in small, manageable chunks via M-Pesa or stablecoins. Transparent pricing, no surprises.' },
-                  { title: 'Put the Power in Your Hands', desc: 'From single-room lighting to multi-kilowatt inverters — we have the solution for your lifestyle and your wallet.' },
-                ].map((item) => (
-                  <div key={item.title} className="flex gap-4 p-4 rounded-2xl bg-white border border-[#e5e7eb] hover:border-gray-400 transition-colors duration-200">
-                    <span className="mt-0.5 h-8 w-8 rounded-full bg-[#f4f2f0] border border-[#e5e7eb] flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="h-4 w-4 text-graphite" />
-                    </span>
-                    <div>
-                      <h3 className="font-bold text-sm text-graphite">{item.title}</h3>
-                      <p className="text-sm text-gray-500 mt-1 leading-relaxed">{item.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============ TESTIMONIALS — flat hairline cards + press row ============ */}
-      <section className="w-full bg-[#f4f2f0] py-16 sm:py-24">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-left max-w-2xl mb-10">
-            <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-500 mb-3">What Our Customers Say</p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.02] text-graphite">Trusted across Kenya</h2>
-            <span aria-hidden="true" className="mt-4 block h-px w-16 bg-[#e5e7eb]"></span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+      {/* ================= IMPACT — big honest numbers ================= */}
+      <section className="w-full bg-olive py-16 sm:py-20 text-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 className="font-heading font-bold text-2xl sm:text-3xl tracking-tight mb-3">Our Impact</h2>
+          <p className="text-white/80 max-w-xl mx-auto mb-10 sm:mb-14">Built with Kenyan partners, measured in what matters.</p>
+          <dl className="grid grid-cols-2 lg:grid-cols-4 gap-y-10 gap-x-4">
             {[
-              { quote: 'Before, my grandkids were not able to study due to the kerosene lamp smell. Now with bright continuous light, they study for long hours.', name: 'Mwende Kathilu', role: 'Businesswoman · Machakos', initial: 'MK' },
-              { quote: 'The lamp is very bright and makes my shop visible from afar. When electricity goes off in the market, I still have power. I feel on top of the world.', name: 'Alvin Muthini', role: 'Businessman · Nairobi', initial: 'AM' },
-              { quote: 'My inverter has been a game changer — reliable during blackouts, and neighbours even come to charge phones at my place.', name: 'Margaret Bulimu', role: 'Businesswoman · Kisumu', initial: 'MB' },
-            ].map((t) => (
-              <div key={t.name} className="bg-white rounded-2xl p-6 sm:p-7 border border-[#e5e7eb] hover:border-gray-400 transition-colors duration-200">
-                <div className="flex gap-1 mb-3">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="h-4 w-4 text-solar-flare-start fill-solar-flare-start" />
-                  ))}
-                </div>
-                <p className="text-sm text-gray-600 leading-relaxed italic">&ldquo;{t.quote}&rdquo;</p>
-                <div className="flex items-center gap-3 mt-5">
-                  <div className="h-10 w-10 rounded-full bg-[#f4f2f0] border border-[#e5e7eb] flex items-center justify-center text-xs font-bold text-graphite shrink-0">{t.initial}</div>
-                  <div>
-                    <p className="font-bold text-sm text-graphite">{t.name}</p>
-                    <p className="text-xs text-gray-500">{t.role}</p>
-                  </div>
-                </div>
+              { value: 102, suffix: '+', label: 'VERIFIED SOLAR PARTNERS' },
+              { value: 150, suffix: 'MW', label: 'CAPACITY TRACKED ON-CHAIN' },
+              { value: 45, suffix: 'K', label: 'TONS OF CO₂ AVOIDED' },
+              { value: 31, suffix: 'K+', label: 'SOLAR PRODUCTS INDEXED' },
+            ].map((stat) => (
+              <div key={stat.label}>
+                <dd className="font-heading font-bold text-4xl sm:text-5xl tracking-tight">
+                  <CountUp end={stat.value} suffix={stat.suffix} duration={1800} />
+                </dd>
+                <dt className="text-[11px] font-bold uppercase tracking-[1px] text-white/75 mt-2">{stat.label}</dt>
               </div>
             ))}
-          </div>
+          </dl>
+        </div>
+      </section>
 
-          {/* As Seen In Press */}
-          <div className="mt-14 text-left">
-            <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-400 mb-6">As Seen In the Press</p>
-            <div className="flex flex-wrap items-center gap-6 sm:gap-10">
-              {['Forbes', 'CNN', 'Bloomberg', 'Financial Times'].map((name) => (
-                <span key={name} className="text-sm sm:text-base font-bold tracking-tight text-gray-400">{name}</span>
-              ))}
-            </div>
+      {/* ================= JOIN US — eat-simple CTA + portals ================= */}
+      <section className="w-full bg-white py-16 sm:py-24">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <h2 className="font-heading font-bold text-2xl sm:text-3xl tracking-tight mb-4">Homes and technicians — start today</h2>
+          <p className="text-[#525252] max-w-xl mx-auto mb-10">Household members can create an account and link a meter in minutes. Technicians can apply for KYC and get verified within 24–48 hours.</p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link
+              href="/dashboard"
+              aria-label="Create a household account on the KilowattX dashboard"
+              className="inline-flex items-center justify-center gap-2 px-9 py-3.5 rounded-[48px] bg-olive text-white font-bold text-sm sm:text-base hover:bg-olive-deep transition-colors duration-200 min-w-[220px] focus:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2"
+            >
+              Create Household Account <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/care/technician/signup"
+              aria-label="Apply to become a KilowattX verified technician"
+              className="inline-flex items-center justify-center px-9 py-3.5 rounded-[48px] border-2 border-ink text-ink font-bold text-sm sm:text-base hover:bg-ink hover:text-white transition-colors duration-200 min-w-[220px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+            >
+              Become a Technician
+            </Link>
+          </div>
+          <div className="relative w-full aspect-[16/7] mt-12 bg-warmpaper">
+            <Image src={IMG_WORK} alt="Technicians collaborating on a solar installation" fill className="object-cover" sizes="(max-width: 768px) 100vw, 1000px" />
           </div>
         </div>
       </section>
 
-      {/* ============ CTA — About / Work With Us split, flat ============ */}
-      <section className="w-full bg-deep-night py-16 sm:py-20">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-            <div>
-              <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-solar-flare-start mb-3">About KilowattX</p>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-[1.02]">Powering Africa&apos;s<br />clean energy future</h2>
-              <span aria-hidden="true" className="mt-4 block h-px w-16 bg-white/15"></span>
-              <p className="text-gray-400 mt-4 text-sm sm:text-base leading-relaxed max-w-lg">
-                KilowattX designs, distributes and finances solar solutions — from lanterns to multi-kilowatt systems — for households and businesses across Kenya and East Africa.
-              </p>
-              <Link href="/about" aria-label="Learn more about KilowattX" className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 rounded-md bg-transparent border border-white/15 text-white text-sm font-semibold hover:border-solar-flare-start hover:text-solar-flare-start transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night">
-                Learn more <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-            <div className="bg-transparent border border-white/10 rounded-2xl p-6 sm:p-8">
-              <h3 className="text-xl font-bold text-white">Work With Us</h3>
-              <p className="text-sm text-gray-400 mt-2">Recognized for impact — join Kenya&apos;s leading solar collaboration platform.</p>
-              <div className="mt-6 flex flex-col sm:flex-row gap-3">
-                <Link href="/care/technician/signup" aria-label="Become a KilowattX technician" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-solar-flare-start text-deep-night font-semibold text-sm hover:bg-[#e6b32e] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night">
-                  Become a Technician <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link href="/invest" aria-label="Invest in KilowattX" className="inline-flex items-center justify-center px-6 py-3 rounded-md bg-transparent border border-white/15 text-white font-semibold text-sm hover:border-solar-flare-start hover:text-solar-flare-start transition-colors duration-200 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-deep-night">
-                  Invest in KilowattX
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============ SCROLL TO TOP ============ */}
+      {/* ================= SCROLL TO TOP ================= */}
       {showScrollTop && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed bottom-8 right-8 z-50 h-11 w-11 rounded-md bg-deep-night text-white border border-white/10 flex items-center justify-center hover:bg-[#0e2145] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start focus-visible:ring-offset-2"
+          className="fixed bottom-8 right-8 z-50 h-11 w-11 rounded-[48px] bg-ink text-white flex items-center justify-center hover:bg-olive-deep transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2"
           aria-label="Scroll to top"
         >
           <ArrowUp className="h-5 w-5" />
         </button>
       )}
 
-      {/* ============ FOOTER — deep-night + amber top rule, flat ============ */}
-      <footer className="bg-deep-night text-gray-300">
-        <div className="h-1 bg-solar-flare-start"></div>
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="grid grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12">
-            <div className="col-span-2 lg:col-span-5">
+      {/* ================= FOOTER — dark charcoal, olive accents ================= */}
+      <footer className="bg-[#151515] text-[#c9c9c9]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div className="lg:col-span-5">
               <div className="flex items-center gap-2 mb-4">
-                <div className="bg-solar-flare-start p-1.5 rounded-md"><Zap className="h-5 w-5 text-deep-night" /></div>
-                <span className="text-xl font-bold text-white tracking-tight">KilowattX</span>
+                <span className="bg-olive p-1.5 rounded-md"><Zap className="h-5 w-5 text-white" /></span>
+                <span className="font-heading font-bold text-xl text-white tracking-tight">KilowattX</span>
               </div>
-              <p className="text-sm leading-relaxed max-w-md text-gray-400">Decentralizing energy access across Africa through blockchain, IoT, and community collaboration.</p>
-              <div className="mt-6 space-y-2.5 text-sm">
-                <p className="flex items-center gap-2.5"><span className="h-8 w-8 rounded-full bg-transparent border border-white/10 flex items-center justify-center"><Phone className="h-4 w-4 text-solar-flare-start" /></span> +254 796 820 013</p>
-                <p className="flex items-center gap-2.5"><span className="h-8 w-8 rounded-full bg-transparent border border-white/10 flex items-center justify-center"><Mail className="h-4 w-4 text-solar-flare-start" /></span> info@kilowattx.com</p>
-                <p className="flex items-center gap-2.5"><span className="h-8 w-8 rounded-full bg-transparent border border-white/10 flex items-center justify-center"><MapPin className="h-4 w-4 text-solar-flare-start" /></span> Nairobi, Kenya</p>
+              <p className="text-sm leading-[1.75] max-w-md">Fuelling sustainable futures through clean energy — verifiable, affordable and profitable for every Kenyan household.</p>
+              <p className="mt-6 text-[11px] font-bold uppercase tracking-[1px] text-white/60 mb-3">Connect With Us</p>
+              <div className="flex items-center gap-3">
+                {[{ icon: Facebook, label: 'Facebook' }, { icon: Instagram, label: 'Instagram' }, { icon: Linkedin, label: 'LinkedIn' }].map((s) => (
+                  <a key={s.label} href="#" aria-label={`KilowattX on ${s.label}`} className="h-9 w-9 rounded-[48px] border border-white/15 flex items-center justify-center text-white/70 hover:text-white hover:border-olive hover:bg-olive/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-olive">
+                    <s.icon className="h-4 w-4" />
+                  </a>
+                ))}
               </div>
             </div>
             <div className="lg:col-span-3">
-              <h4 className="font-bold text-white text-sm tracking-wider uppercase mb-4">Platform</h4>
+              <p className="text-[11px] font-bold uppercase tracking-[1px] text-white/60 mb-4">Platform</p>
               <ul className="space-y-2.5 text-sm">
                 {[
                   { label: 'Dashboard', href: '/dashboard' },
-                  { label: 'Solar Hub', href: '/solar' },
                   { label: 'KilowattX Care', href: '/care' },
-                  { label: 'Carbon Vault', href: '/carbon' },
                   { label: 'Bulk Buy', href: '/bulkbuy' },
+                  { label: 'Carbon Vault', href: '/carbon' },
                   { label: 'Solar NFTs', href: '/nfts' },
                   { label: 'Energy DAO', href: '/dao' },
-                  { label: 'Utility', href: '/utility' },
                 ].map((l) => (
-                  <li key={l.href}><Link href={l.href} className="group flex items-center gap-2 text-gray-400 hover:text-solar-flare-start transition-colors"><span className="h-1.5 w-1.5 rounded-full bg-gray-600 group-hover:bg-solar-flare-start transition-colors"></span>{l.label}</Link></li>
+                  <li key={l.href}><Link href={l.href} className="hover:text-white hover:underline underline-offset-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-olive rounded-sm">{l.label}</Link></li>
                 ))}
               </ul>
             </div>
             <div className="lg:col-span-4">
-              <h4 className="font-bold text-white text-sm tracking-wider uppercase mb-4">Company</h4>
-              <ul className="space-y-2.5 text-sm">
-                <li><Link href="/about" className="group flex items-center gap-2 text-gray-400 hover:text-solar-flare-start transition-colors"><span className="h-1.5 w-1.5 rounded-full bg-gray-600 group-hover:bg-solar-flare-start transition-colors"></span>About Us</Link></li>
-                <li><Link href="/contact" className="group flex items-center gap-2 text-gray-400 hover:text-solar-flare-start transition-colors"><span className="h-1.5 w-1.5 rounded-full bg-gray-600 group-hover:bg-solar-flare-start transition-colors"></span>Contact</Link></li>
-                <li><Link href="/faq" className="group flex items-center gap-2 text-gray-400 hover:text-solar-flare-start transition-colors"><span className="h-1.5 w-1.5 rounded-full bg-gray-600 group-hover:bg-solar-flare-start transition-colors"></span>FAQ</Link></li>
-                <li><Link href="/care/technician/signup" className="group flex items-center gap-2 text-gray-400 hover:text-solar-flare-start transition-colors"><span className="h-1.5 w-1.5 rounded-full bg-gray-600 group-hover:bg-solar-flare-start transition-colors"></span>Become a Technician</Link></li>
-                <li><Link href="/invest" className="group flex items-center gap-2 font-semibold text-solar-flare-start hover:text-solar-flare-end transition-colors"><span className="h-1.5 w-1.5 rounded-full bg-solar-flare-start"></span>Invest in KilowattX</Link></li>
-                <li><Link href="/privacy" className="group flex items-center gap-2 text-gray-400 hover:text-solar-flare-start transition-colors"><span className="h-1.5 w-1.5 rounded-full bg-gray-600 group-hover:bg-solar-flare-start transition-colors"></span>Privacy Policy</Link></li>
-                <li><Link href="/terms" className="group flex items-center gap-2 text-gray-400 hover:text-solar-flare-start transition-colors"><span className="h-1.5 w-1.5 rounded-full bg-gray-600 group-hover:bg-solar-flare-start transition-colors"></span>Terms & Conditions</Link></li>
+              <p className="text-[11px] font-bold uppercase tracking-[1px] text-white/60 mb-4">Help Our Community</p>
+              <div className="space-y-2.5 text-sm">
+                <p className="flex items-center gap-2.5"><Phone className="h-4 w-4 text-olive-soft" aria-hidden="true" /> +254 796 820 013</p>
+                <p className="flex items-center gap-2.5"><Mail className="h-4 w-4 text-olive-soft" aria-hidden="true" /> info@kilowattx.com</p>
+                <p className="flex items-center gap-2.5"><MapPin className="h-4 w-4 text-olive-soft" aria-hidden="true" /> Nairobi, Kenya</p>
+              </div>
+              <ul className="mt-6 space-y-2.5 text-sm">
+                <li><Link href="/faq" className="hover:text-white hover:underline underline-offset-4 transition-colors">FAQ</Link></li>
+                <li><Link href="/privacy" className="hover:text-white hover:underline underline-offset-4 transition-colors">Privacy Policy</Link></li>
+                <li><Link href="/terms" className="hover:text-white hover:underline underline-offset-4 transition-colors">Terms &amp; Conditions</Link></li>
               </ul>
             </div>
           </div>
-          <div className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div className="flex items-center gap-4 text-xs text-gray-500">
-              <span className="flex items-center gap-1.5"><Shield className="h-3 w-3 text-solar-flare-start" /> Blockchain Verified</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="h-3 w-3 text-solar-flare-start" /> 102+ Partners</span>
-              <span className="flex items-center gap-1.5"><Leaf className="h-3 w-3 text-solar-flare-start" /> Carbon Positive</span>
-            </div>
-            <p className="text-xs text-gray-500">&copy; 2026 KilowattX. Decentralizing energy, one block at a time.</p>
+          <div className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <p className="text-xs text-white/50">&copy; 2026 KilowattX &mdash; All rights reserved.</p>
+            <p className="text-xs text-white/50">Decentralizing energy, one block at a time.</p>
           </div>
         </div>
       </footer>

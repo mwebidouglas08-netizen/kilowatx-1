@@ -9,6 +9,18 @@ const config: Config = {
         "deep-night": "#1A2B48",
         graphite: "#333333",
         "cloud-white": "#F7F9FA",
+        /* TakaTakaZero-inspired warm humanitarian palette */
+        olive: "#6b8253",
+        "olive-deep": "#3d4b2e",
+        "olive-dark": "#677d50",
+        "olive-soft": "#a2b591",
+        ink: "#1b1b1b",
+        sysilence: "#525252",
+        warmpaper: "#f6f6f6",
+      },
+      fontFamily: {
+        sans: ["Lato", "Arial", "sans-serif"],
+        heading: ["Cabin", "Lato", "Arial", "sans-serif"],
       },
       borderRadius: {
         "4xl": "2rem",
