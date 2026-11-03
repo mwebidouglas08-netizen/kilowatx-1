@@ -6,7 +6,8 @@ import { CountUp } from '@/components/TextAnimation';
 import { Zap, Phone, Mail, MapPin, ArrowRight, ArrowUp, CheckCircle2, Facebook, Instagram, Linkedin } from 'lucide-react';
 
 /* Real HD images — all verified Pexels 200 OK (no AI imagery) */
-const HERO_IMAGE = 'https://images.pexels.com/photos/371917/pexels-photo-371917.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&dpr=1';
+/* HERO: real technician installing solar on a farm — Pexels 4254168, verified 200 OK */
+const HERO_IMAGE = 'https://images.pexels.com/photos/4254168/pexels-photo-4254168.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&dpr=1';
 const IMG_HOME = 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800';
 const IMG_TECH = 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800';
 const IMG_WORK = 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800';
@@ -30,7 +31,7 @@ export default function Home() {
         <div className="absolute inset-0">
           <Image
             src={HERO_IMAGE}
-            alt="Solar panels silhouetted against a golden sunset over water — clean energy for Kenyan households"
+            alt="A solar technician in a hard hat and safety vest installing a solar panel on a solar farm"
             fill
             className="object-cover"
             priority
