@@ -6,8 +6,8 @@ import { CountUp } from '@/components/TextAnimation';
 import { Zap, Phone, Mail, MapPin, ArrowRight, ArrowUp, CheckCircle2, Facebook, Instagram, Linkedin } from 'lucide-react';
 
 /* Real HD images — all verified Pexels 200 OK (no AI imagery) */
-/* HERO: real technician installing solar on a farm — Pexels 4254168, verified 200 OK */
-const HERO_IMAGE = 'https://images.pexels.com/photos/4254168/pexels-photo-4254168.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&dpr=1';
+/* HERO: two people beside a stand-alone solar lamp at sunset, African street — Pexels 39545758, verified 200 OK */
+const HERO_IMAGE = 'https://images.pexels.com/photos/39545758/pexels-photo-39545758.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&dpr=1';
 const IMG_HOME = 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800';
 const IMG_TECH = 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800';
 const IMG_WORK = 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800';
@@ -31,14 +31,14 @@ export default function Home() {
         <div className="absolute inset-0">
           <Image
             src={HERO_IMAGE}
-            alt="A solar technician in a hard hat and safety vest installing a solar panel on a solar farm"
+            alt="Two people talking beside a solar-powered street lamp at sunset on an African street"
             fill
             className="object-cover"
             priority
             sizes="100vw"
             unoptimized
           />
-          <div className="absolute inset-0 bg-black/25"></div>
+          <div className="absolute inset-0 bg-black/30"></div>
         </div>
 
         <div className="relative z-10 max-w-4xl mx-auto px-6 text-center text-white py-24 sm:py-32" style={{ textShadow: '0px 2px 30px rgba(0,0,0,0.12)' }}>
