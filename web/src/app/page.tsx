@@ -6,8 +6,9 @@ import { CountUp } from '@/components/TextAnimation';
 import { Zap, Phone, Mail, MapPin, ArrowRight, ArrowUp, CheckCircle2, Facebook, Instagram, Linkedin } from 'lucide-react';
 
 /* Real HD images — all verified Pexels 200 OK (no AI imagery) */
-/* HERO: two people beside a stand-alone solar lamp at sunset, African street — Pexels 39545758, verified 200 OK */
-const HERO_IMAGE = 'https://images.pexels.com/photos/39545758/pexels-photo-39545758.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&dpr=1';
+/* HERO: woman crouching over a smoky open wood fire — the energy-poverty struggle KilowattX solves.
+   Bright daylight, vivid HD, landscape 3:2 (1920x1280 delivered, 4000x2667 original) — Pexels 25856874, verified 200 OK */
+const HERO_IMAGE = 'https://images.pexels.com/photos/25856874/pexels-photo-25856874.jpeg?auto=compress&cs=tinysrgb&w=1920&dpr=1';
 const IMG_HOME = 'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800';
 const IMG_TECH = 'https://images.pexels.com/photos/9875441/pexels-photo-9875441.jpeg?auto=compress&cs=tinysrgb&w=800';
 const IMG_WORK = 'https://images.pexels.com/photos/8853500/pexels-photo-8853500.jpeg?auto=compress&cs=tinysrgb&w=800';
@@ -31,7 +32,7 @@ export default function Home() {
         <div className="absolute inset-0">
           <Image
             src={HERO_IMAGE}
-            alt="Two people talking beside a solar-powered street lamp at sunset on an African street"
+            alt="A woman crouching over a smoky open wood fire cooking outdoors in daylight — the daily energy struggle in Africa"
             fill
             className="object-cover"
             priority
