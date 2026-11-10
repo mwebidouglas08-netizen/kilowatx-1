@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KilowattX — Investor Pitch Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600;700;900&family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --olive: #6b8253;
+      --olive-deep: #4a5d3e;
+      --olive-soft: #a9b892;
+      --ink: #151515;
+      --warm-paper: #f7f3ec;
+      --white: #ffffff;
+      --text-dark: #1b1b1b;
+      --text-muted: #525252;
+      --border: #e5e7eb;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Lato', sans-serif;
+      background: var(--white);
+      color: var(--text-dark);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Cabin', sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    /* ================= SLIDE SYSTEM ================= */
+    .deck {
+      position: relative;
+      width: 100vw;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      min-height: 700px;
+      padding: 60px 80px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      scroll-snap-align: start;
+      overflow: hidden;
+      page-break-after: always;
+    }
+
+    /* Hero / section background bands */
+    .band-olive { background: var(--olive); color: var(--white); }
+    .band-deep { background: var(--ink); color: var(--white); }
+    .band-paper { background: var(--warm-paper); color: var(--text-dark); }
+    .band-white { background: var(--white); color: var(--text-dark); }
+
+    .slide-number {
+      position: absolute;
+      top: 40px;
+      right: 80px;
+      font-family: 'Cabin', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      opacity: 0.5;
+      z-index: 10;
+    }
+
+    /* ================= COVER ================= */
+    .cover-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border: 1px solid var(--olive);
+      color: var(--olive);
+      font-family: 'Cabin', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      border-radius: 4px;
+      margin-bottom: 24px;
+    }
+
+    .cover h1 {
+      font-size: clamp(48px, 8vw, 96px);
+      font-weight: 900;
+      line-height: 1.05;
+      margin-bottom: 16px;
+    }
+
+    .cover h2 {
+      font-size: clamp(24px, 4vw, 40px);
+      font-weight: 300;
+      font-style: italic;
+      line-height: 1.4;
+      margin-bottom: 32px;
+      opacity: 0.9;
+    }
+
+    .cover-sub {
+      font-size: 16px;
+      max-width: 600px;
+      opacity: 0.85;
+      line-height: 1.7;
+    }
+
+    .cover-divider {
+      width: 60px;
+      height: 3px;
+      background: var(--olive);
+      margin: 32px 0;
+    }
+
+    /* ================= TYPOGRAPHY ================= */
+    .kicker {
+      font-family: 'Cabin', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--olive);
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .section-title {
+      font-size: clamp(32px, 5vw, 56px);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .section-sub {
+      font-size: clamp(16px, 2vw, 20px);
+      color: var(--text-muted);
+      max-width: 700px;
+      margin-bottom: 48px;
+      line-height: 1.6;
+    }
+
+    .section-title-white { color: var(--white); }
+    .section-sub-white { color: rgba(255,255,255,0.85); }
+
+    /* ================= GRIDS & CARDS ================= */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -10px rgba(0,0,0,0.08); }
+
+    .card-olive { border-color: var(--olive); background: linear-gradient(145deg, #ffffff 0%, #fbfaf6 100%); }
+
+    .card-deep { background: var(--ink); color: var(--white); border: 1px solid rgba(255,255,255,0.1); }
+
+    .card-paper { background: var(--warm-paper); border-color: var(--border); }
+
+    .card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(107,130,83,0.1);
+      color: var(--olive);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+
+    .card-olive .card-icon { background: var(--olive); color: var(--white); }
+    .card-deep .card-icon { background: rgba(255,255,255,0.1); color: var(--olive-soft); }
+
+    .card h4 { font-family: 'Cabin', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .card p { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+    .card-deep p { color: rgba(255,255,255,0.8); }
+
+    .stat {
+      text-align: center;
+    }
+    .stat-value {
+      font-family: 'Cabin', sans-serif;
+      font-size: 48px;
+      font-weight: 900;
+      line-height: 1.1;
+      display: block;
+    }
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-top: 6px;
+      opacity: 0.8;
+    }
+    .stat-olive .stat-value { color: var(--olive); }
+    .stat-white .stat-value { color: var(--white); }
+
+    /* ================= PROCESS / STEPS ================= */
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      margin-top: 40px;
+    }
+    .step {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--olive);
+      color: var(--white);
+      font-family: 'Cabin', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-deep .step-num { background: rgba(255,255,255,0.15); border: 1px solid var(--olive); color: var(--olive-soft); }
+    .step-content h4 { font-family: 'Cabin', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .step-content p { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+    .step-deep .step-content p { color: rgba(255,255,255,0.8); }
+
+    /* ================= BUSINESS MODEL ================= */
+    .revenue-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .revenue-row:last-child { border-bottom: none; }
+    .revenue-source { font-weight: 700; color: var(--text-dark); }
+    .revenue-mech { color: var(--text-muted); }
+    .revenue-pct { font-family: 'Cabin', sans-serif; font-weight: 800; color: var(--olive); text-align: right; }
+
+    /* ================= CTA ================= */
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--olive);
+      color: var(--white);
+      font-family: 'Cabin', sans-serif;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-size: 15px;
+      padding: 16px 40px;
+      border-radius: 50px;
+      text-decoration: none;
+      transition: background 0.2s;
+      border: none;
+      cursor: pointer;
+    }
+    .cta-primary:hover { background: var(--olive-deep); }
+    .cta-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: transparent;
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      font-family: 'Cabin', sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-size: 15px;
+      padding: 14px 36px;
+      border-radius: 50px;
+      text-decoration: none;
+      transition: all 0.2s;
+      margin-left: 12px;
+    }
+    .cta-secondary:hover { background: var(--ink); color: var(--white); }
+
+    .contact-card {
+      max-width: 420px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .contact-card p { font-size: 14px; color: var(--text-muted); margin-bottom: 4px; }
+    .contact-card b { color: var(--text-dark); }
+
+    /* ================= PRINT ================= */
+    @media print {
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .slide { page-break-after: always; height: auto; min-height: auto; padding: 40px 60px; }
+      .deck { background: white; }
+    }
+
+    @media (max-width: 900px) {
+      .slide { padding: 40px 30px; }
+      .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .cover h1 { font-size: 40px; }
+      .slide-number { right: 30px; top: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="deck">
+
+    <!-- ================= SLIDE 1: COVER ================= -->
+    <div class="slide band-white">
+      <div class="slide-number">01</div>
+      <div style="max-width: 900px; margin: 0 auto; text-align: center; padding-top: 60px;">
+        <div class="cover-badge">KilowattX · Investor Pitch Deck</div>
+        <h1>KilowattX</h1>
+        <div class="cover-divider"></div>
+        <h2>Powering sustainable futures through clean energy.</h2>
+        <p class="cover-sub">
+          A Nairobi-based clean energy platform that connects households with verified solar technicians,
+          protects every payment through escrow, and turns the energy your home generates into carbon credits
+          and real ownership. Clean, affordable, self-sufficient energy — verifiable, affordable, and profitable
+          for every Kenyan household.
+        </p>
+        <div style="margin-top: 48px; display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
+          <span style="padding: 8px 16px; border: 1px solid var(--border); border-radius: 50px; font-size: 12px; font-weight: 700; color: var(--text-muted);">Headquarters: Nairobi, Kenya</span>
+          <span style="padding: 8px 16px; border: 1px solid var(--border); border-radius: 50px; font-size: 12px; font-weight: 700; color: var(--text-muted);">Live: kilowattx-user-frontend-rouge.vercel.app</span>
+          <span style="padding: 8px 16px; border: 1px solid var(--border); border-radius: 50px; font-size: 12px; font-weight: 700; color: var(--text-muted);">Backend: Render · Vercel</span>
+        </div>
+        <div style="margin-top: 60px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted);">
+          Founders: Douglas Mwebi & Raphael John · Contact: info@kilowattx.com · +254 796 820 013
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 2: THE PROBLEM ================= -->
+    <div class="slide band-deep">
+      <div class="slide-number">02</div>
+      <div style="max-width: 900px; margin: 0 auto; padding-top: 40px;">
+        <span class="kicker">The Problem</span>
+        <h2 class="section-title section-title-white">600 million Africans live without reliable electricity.</h2>
+        <p class="section-sub section-sub-white">
+          In Kenya, most households still burn expensive kerosene or sit through daily blackouts.
+          Going solar means buying alone at full retail — a cost many families simply cannot carry.
+          Even those with solar face broken trust: unverified technicians, opaque pricing, and locked-out value
+          from carbon credits and bulk savings.
+        </p>
+        <div class="grid-3" style="margin-top: 56px;">
+          <div class="card card-deep">
+            <div class="card-icon">⚡</div>
+            <h4>Energy Poverty</h4>
+            <p>Expensive kerosene + daily blackouts keep families in the dark. Solar at full retail is out of reach.</p>
+          </div>
+          <div class="card card-deep">
+            <div class="card-icon">🔧</div>
+            <h4>Untrusted Repairs</h4>
+            <p>Finding a reliable technician is a gamble — no verification, no fair pricing, no recourse.</p>
+          </div>
+          <div class="card card-deep">
+            <div class="card-icon">🔒</div>
+            <h4>Locked-Out Value</h4>
+            <p>Carbon credits, bulk savings, and shared ownership stay reserved for big companies — never families.</p>
+          </div>
+        </div>
+        <div style="margin-top: 56px; padding-top: 32px; border-top: 1px solid rgba(255,255,255,0.15);">
+          <p style="font-size: 13px; opacity: 0.7;">Landing page: "The Challenges" — Energy Poverty · Untrusted Repairs · Locked-Out Value</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 3: THE SOLUTION ================= -->
+    <div class="slide band-olive">
+      <div class="slide-number">03</div>
+      <div style="max-width: 900px; margin: 0 auto; padding-top: 40px; text-align: center;">
+        <span class="kicker" style="color: rgba(255,255,255,0.9);">The Solution</span>
+        <h2 class="section-title section-title-white">One platform for the whole journey — from your meter to your money.</h2>
+        <p class="section-sub section-sub-white" style="max-width: 650px; margin: 0 auto 48px auto;">
+          KilowattX connects households with verified solar technicians, protects every payment through escrow,
+          and converts clean energy generation into tradeable carbon credits. Prepaid utility top-ups via M-Pesa,
+          bulk buying at wholesale prices, and fractional solar ownership through NFTs — all on one platform.
+        </p>
+        <div class="grid-3">
+          <div class="card card-olive" style="text-align: center;">
+            <div class="card-icon">🏠</div>
+            <h4 style="color: var(--white);">For Households</h4>
+            <p style="color: rgba(255,255,255,0.9); font-size: 13px;">Verified technicians, escrow payments, live meter tracking, carbon credits, utility top-ups.</p>
+          </div>
+          <div class="card card-olive" style="text-align: center;">
+            <div class="card-icon">👨‍🔧</div>
+            <h4 style="color: var(--white);">For Technicians</h4>
+            <p style="color: rgba(255,255,255,0.9); font-size: 13px;">KYC verification, job leads, escrow-guaranteed fair pay, 85% payout on completion.</p>
+          </div>
+          <div class="card card-olive" style="text-align: center;">
+            <div class="card-icon">🏢</div>
+            <h4 style="color: var(--white);">For Partners & Planet</h4>
+            <p style="color: rgba(255,255,255,0.9); font-size: 13px;">Bulk procurement, co-investment, Carbon Vault aggregation, corporate credit buyers.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 4: PRODUCT FEATURES ================= -->
+    <div class="slide band-white">
+      <div class="slide-number">04</div>
+      <div style="max-width: 1100px; margin: 0 auto; padding-top: 40px;">
+        <span class="kicker">Product Features</span>
+        <h2 class="section-title">Six products, one energy ecosystem.</h2>
+        <p class="section-sub">Everything a household needs to generate, track, pay for, and profit from clean energy.</p>
+        <div class="grid-3" style="margin-top: 40px;">
+          <div class="card card-olive">
+            <div class="card-icon">📊</div>
+            <h4>Energy Dashboard</h4>
+            <p>Live usage tracking, spending trends, and carbon savings from your own smart meter. Blockchain-verified audit trail.</p>
+          </div>
+          <div class="card card-olive">
+            <div class="card-icon">🔧</div>
+            <h4>KilowattX Care</h4>
+            <p>Verified, GIS-matched technicians quote transparently. Escrow payments release only when you approve the job (85% to technician, 15% platform fee).</p>
+          </div>
+          <div class="card card-olive">
+            <div class="card-icon">🛒</div>
+            <h4>Bulk Buy</h4>
+            <p>Pool demand with other households to unlock wholesale prices on panels, inverters, and batteries.</p>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top: 24px;">
+          <div class="card card-olive">
+            <div class="card-icon">🌱</div>
+            <h4>Carbon Vault</h4>
+            <p>Aggregates small-scale solar generation into verifiable, tradeable carbon credits. 75% of revenue shared with users.</p>
+          </div>
+          <div class="card card-olive">
+            <div class="card-icon">🎨</div>
+            <h4>Solar NFTs</h4>
+            <p>Fractional solar ownership — own a share of solar assets and earn from the energy they generate.</p>
+          </div>
+          <div class="card card-olive">
+            <div class="card-icon">⚡</div>
+            <h4>Utility Payments</h4>
+            <p>Prepaid energy top-ups via M-Pesa (STK Push), stablecoins, and nine African currencies. Kenya Power (KPLC) integration.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 5: HOW IT WORKS ================= -->
+    <div class="slide band-paper">
+      <div class="slide-number">05</div>
+      <div style="max-width: 900px; margin: 0 auto; padding-top: 40px;">
+        <span class="kicker">How It Works</span>
+        <h2 class="section-title">From request to resolution, in four steps.</h2>
+        <div class="steps">
+          <div class="step step-deep">
+            <div class="step-num">01</div>
+            <div class="step-content">
+              <h4>Request Service</h4>
+              <p>Household reports an issue or need — solar install, repair, meter top-up — via the dashboard or Care portal.</p>
+            </div>
+          </div>
+          <div class="step step-deep">
+            <div class="step-num">02</div>
+            <div class="step-content">
+              <h4>Verified Match</h4>
+              <p>GIS-matched, KYC-verified technician receives the job lead and submits a transparent quote.</p>
+            </div>
+          </div>
+          <div class="step step-deep">
+            <div class="step-num">03</div>
+            <div class="step-content">
+              <h4>Escrow Protection</h4>
+              <p>Customer pays into escrow. Funds move only when the job is completed and approved by the customer.</p>
+            </div>
+          </div>
+          <div class="step step-deep">
+            <div class="step-num">04</div>
+            <div class="step-content">
+              <h4>Earn & Offset</h4>
+              <p>Technician gets 85% via M-Pesa. Household earns carbon credits from clean energy generated.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 6: BUSINESS MODEL ================= -->
+    <div class="slide band-white">
+      <div class="slide-number">06</div>
+      <div style="max-width: 900px; margin: 0 auto; padding-top: 40px;">
+        <span class="kicker">Business Model</span>
+        <h2 class="section-title">Four revenue streams, aligned with impact.</h2>
+        <p class="section-sub">KilowattX earns when households save, technicians get paid, and carbon credits are sold.</p>
+        <div style="margin-top: 40px;">
+          <div class="revenue-row">
+            <span class="revenue-source">Care Platform Fee</span>
+            <span class="revenue-mech">15% platform fee on every technician job paid through escrow.</span>
+            <span class="revenue-pct">15%</span>
+          </div>
+          <div class="revenue-row">
+            <span class="revenue-source">Carbon Credit Sales</span>
+            <span class="revenue-mech">25% platform fee on carbon credit revenue; 75% distributed to energy-generating households.</span>
+            <span class="revenue-pct">25%</span>
+          </div>
+          <div class="revenue-row">
+            <span class="revenue-source">Bulk Buy Margin</span>
+            <span class="revenue-mech">Wholesale-to-retail spread on pooled solar equipment procurement (panels, inverters, batteries).</span>
+            <span class="revenue-pct">Margin</span>
+          </div>
+          <div class="revenue-row">
+            <span class="revenue-source">NFT & DAO Fees</span>
+            <span class="revenue-mech">Minting and transaction fees on fractional solar NFTs and community energy DAO governance actions.</span>
+            <span class="revenue-pct">Fee</span>
+          </div>
+        </div>
+        <div style="margin-top: 56px; background: var(--warm-paper); border-radius: 16px; padding: 32px; border: 1px solid var(--border);">
+          <h4 style="font-family: 'Cabin', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 12px;">Unit Economics Example</h4>
+          <p style="font-size: 14px; color: var(--text-muted); line-height: 1.7;">
+            A KES 10,000 solar repair → KES 1,500 platform fee (15%) → technician receives KES 8,500 via M-Pesa.
+            Household gets a tamper-proof, blockchain-verified audit trail — and carbon credits for any solar generation.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 7: MARKET OPPORTUNITY ================= -->
+    <div class="slide band-olive">
+      <div class="slide-number">07</div>
+      <div style="max-width: 900px; margin: 0 auto; padding-top: 40px; text-align: center;">
+        <span class="kicker" style="color: rgba(255,255,255,0.9);">Market Opportunity</span>
+        <h2 class="section-title section-title-white">A $20B+ off-grid solar market across Africa.</h2>
+        <p class="section-sub section-sub-white" style="max-width: 650px; margin: 0 auto 48px auto;">
+          Over 600 million people in Africa lack reliable electricity. Kenya alone has millions of off-grid and
+          under-served households burning kerosene and enduring daily blackouts. KilowattX starts in Kenya and
+          scales across East Africa — Tanzania, Uganda, and beyond — with M-Pesa as the payment rail.
+        </p>
+        <div class="grid-4" style="margin-top: 56px;">
+          <div class="stat stat-white">
+            <span class="stat-value">600M+</span>
+            <span class="stat-label">People without reliable electricity in Africa</span>
+          </div>
+          <div class="stat stat-white">
+            <span class="stat-value">90+</span>
+            <span class="stat-label">Solar companies in network directory</span>
+          </div>
+          <div class="stat stat-white">
+            <span class="stat-value">31K+</span>
+            <span class="stat-label">Solar products indexed</span>
+          </div>
+          <div class="stat stat-white">
+            <span class="stat-value">East Africa</span>
+            <span class="stat-label">Initial expansion region</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 8: TRACTION & IMPACT ================= -->
+    <div class="slide band-white">
+      <div class="slide-number">08</div>
+      <div style="max-width: 900px; margin: 0 auto; padding-top: 40px;">
+        <span class="kicker">Traction &amp; Impact</span>
+        <h2 class="section-title">Built with Kenyan partners, measured in what matters.</h2>
+        <p class="section-sub">Verified metrics from the live platform.</p>
+        <div class="grid-4" style="margin-top: 56px;">
+          <div class="stat stat-olive">
+            <span class="stat-value">102+</span>
+            <span class="stat-label">Verified Solar Partners</span>
+          </div>
+          <div class="stat stat-olive">
+            <span class="stat-value">150 MW</span>
+            <span class="stat-label">Capacity tracked on-chain</span>
+          </div>
+          <div class="stat stat-olive">
+            <span class="stat-value">45K</span>
+            <span class="stat-label">Tons of CO₂ avoided</span>
+          </div>
+          <div class="stat stat-olive">
+            <span class="stat-value">31K+</span>
+            <span class="stat-label">Solar products indexed</span>
+          </div>
+        </div>
+        <div style="margin-top: 56px; background: var(--warm-paper); border-radius: 16px; padding: 32px; border: 1px solid var(--border);">
+          <h4 style="font-family: 'Cabin', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 12px;">Customer Story</h4>
+          <blockquote style="font-size: 16px; font-style: italic; color: var(--text-dark); line-height: 1.6; margin-bottom: 12px;">
+            "When my inverter broke, a KilowattX technician was at my door the next morning. He fixed it,
+            the payment was held in escrow until I approved the work, and I knew the price was fair before
+            he even arrived."
+          </blockquote>
+          <p style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--olive);">Mwende Kathilu, Household Customer · Machakos, Kenya</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 9: TECHNOLOGY ================= -->
+    <div class="slide band-deep">
+      <div class="slide-number">09</div>
+      <div style="max-width: 900px; margin: 0 auto; padding-top: 40px;">
+        <span class="kicker">Technology Stack</span>
+        <h2 class="section-title section-title-white">Modern, mobile-first, blockchain-backed.</h2>
+        <div class="grid-4" style="margin-top: 48px;">
+          <div class="card card-deep">
+            <div class="card-icon">⚛️</div>
+            <h4 style="color: var(--white);">Frontend</h4>
+            <p style="color: rgba(255,255,255,0.8); font-size: 13px;">Next.js 14 · React · TypeScript · Tailwind CSS · Vercel</p>
+          </div>
+          <div class="card card-deep">
+            <div class="card-icon">🐍</div>
+            <h4 style="color: var(--white);">Backend</h4>
+            <p style="color: rgba(255,255,255,0.8); font-size: 13px;">Python · FastAPI · PostgreSQL · Render</p>
+          </div>
+          <div class="card card-deep">
+            <div class="card-icon">⛓️</div>
+            <h4 style="color: var(--white);">Blockchain</h4>
+            <p style="color: rgba(255,255,255,0.8); font-size: 13px;">Solidity · Base Sepolia · Wagmi · Viem · Tamper-proof meter audit trail</p>
+          </div>
+          <div class="card card-deep">
+            <div class="card-icon">📡</div>
+            <h4 style="color: var(--white);">IoT &amp; Payments</h4>
+            <p style="color: rgba(255,255,255,0.8); font-size: 13px;">ESP32 Smart Meters · MQTT · M-Pesa (Daraja API) · Stablecoins</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 10: SCALABILITY ================= -->
+    <div class="slide band-white">
+      <div class="slide-number">10</div>
+      <div style="max-width: 900px; margin: 0 auto; padding-top: 40px;">
+        <span class="kicker">Scalability</span>
+        <h2 class="section-title">Built to scale — technically and geographically.</h2>
+        <p class="section-sub">A modular architecture that grows from Nairobi to East Africa and beyond.</p>
+        <div class="grid-3" style="margin-top: 48px;">
+          <div class="card">
+            <div class="card-icon">🌍</div>
+            <h4>Geographic Expansion</h4>
+            <p>Start in Kenya → expand to Tanzania, Uganda, Rwanda. M-Pesa rails and multi-currency support (KES, TZS, UGX) already architected.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">📈</div>
+            <h4>Product Expansion</h4>
+            <p>From care & dashboard → bulk buy, carbon credits, NFTs, DAO governance. Each module plugs into the same user and payment layer.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">🔧</div>
+            <h4>Technical Scale</h4>
+            <p>Serverless frontend (Vercel) + containerized backend (Render) + on-chain meter readings. IoT meters stream data via MQTT; blockchain provides the audit trail.</p>
+          </div>
+        </div>
+        <div style="margin-top: 56px; border-left: 4px solid var(--olive); padding-left: 24px;">
+          <p style="font-size: 14px; color: var(--text-muted); line-height: 1.7;">
+            <strong>Addressable market expansion:</strong> Every new country adds millions of potential households,
+            thousands of technicians, and new corporate carbon credit buyers — all on the same platform infrastructure.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 11: COMPETITIVE ADVANTAGE ================= -->
+    <div class="slide band-olive">
+      <div class="slide-number">11</div>
+      <div style="max-width: 900px; margin: 0 auto; padding-top: 40px; text-align: center;">
+        <span class="kicker" style="color: rgba(255,255,255,0.9);">Why KilowattX Wins</span>
+        <h2 class="section-title section-title-white">Trust + ownership + payments, in one platform.</h2>
+        <p class="section-sub section-sub-white" style="max-width: 650px; margin: 0 auto 48px auto;">
+          Competitors sell solar or offer financing. KilowattX combines verified technician matching, escrow-protected
+          payments, blockchain-verified energy data, carbon credit ownership, and M-Pesa utility top-ups — giving
+          households not just power, but profit and ownership.
+        </p>
+        <div class="grid-3" style="margin-top: 56px;">
+          <div class="card card-olive" style="text-align: center;">
+            <div style="font-size: 32px; margin-bottom: 12px;">✅</div>
+            <h4 style="color: var(--white);">Verified Trust</h4>
+            <p style="color: rgba(255,255,255,0.9); font-size: 13px;">KYC-verified technicians, escrow-guaranteed pay, transparent quotes.</p>
+          </div>
+          <div class="card card-olive" style="text-align: center;">
+            <div style="font-size: 32px; margin-bottom: 12px;">💰</div>
+            <h4 style="color: var(--white);">Real Ownership</h4>
+            <p style="color: rgba(255,255,255,0.9); font-size: 13px;">Fractional solar NFTs, carbon credits, 75% revenue share for users.</p>
+          </div>
+          <div class="card card-olive" style="text-align: center;">
+            <div style="font-size: 32px; margin-bottom: 12px;">📱</div>
+            <h4 style="color: var(--white);">Mobile Payments</h4>
+            <p style="color: rgba(255,255,255,0.9); font-size: 13px;">M-Pesa STK Push, stablecoins, nine African currencies — built for mobile-first Africa.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 12: CONTACT / CTA ================= -->
+    <div class="slide band-ink">
+      <div class="slide-number">12</div>
+      <div style="max-width: 700px; margin: 0 auto; text-align: center; padding-top: 60px;">
+        <div class="cover-badge" style="border-color: var(--olive-soft); color: var(--olive-soft);">Let's Build the Energy Future of Africa</div>
+        <h1 style="font-size: clamp(40px, 6vw, 64px); font-weight: 900; line-height: 1.1; margin-bottom: 24px;">KilowattX</h1>
+        <p style="font-size: 20px; color: rgba(255,255,255,0.85); max-width: 500px; margin: 0 auto 40px auto; line-height: 1.6;">
+          Decentralizing energy access — one meter, one household, one community at a time.
+        </p>
+        <div class="contact-card">
+          <p><b>Douglas Mwebi</b> · Co-Founder</p>
+          <p>📧 info@kilowattx.com</p>
+          <p>📞 +254 796 820 013</p>
+          <p>📍 Nairobi, Kenya</p>
+          <p style="margin-top: 24px; font-size: 12px; opacity: 0.7;">Live platform: kilowattx-user-frontend-rouge.vercel.app</p>
+        </div>
+        <div style="margin-top: 48px;">
+          <a href="mailto:info@kilowattx.com" class="cta-primary">Contact Us</a>
+          <a href="https://kilowattx-user-frontend-rouge.vercel.app" class="cta-secondary">View Platform</a>
+        </div>
+        <div style="margin-top: 56px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: rgba(255,255,255,0.5);">
+          © 2026 KilowattX · All rights reserved · Decentralizing energy, one block at a time.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // Optional: keyboard navigation for presentation mode
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+        window.scrollBy(0, window.innerHeight);
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        window.scrollBy(0, -window.innerHeight);
+      }
+    });
+  </script>
+</body>
+</html>
