@@ -14,8 +14,14 @@ function secret(): string {
   return value;
 }
 
+/** base64url HMAC-SHA256, verifiable by Web Crypto in middleware. */
 function sign(payload: string): string {
-  return createHmac('sha256', secret()).update(payload).digest('hex');
+  return createHmac('sha256', secret())
+    .update(payload)
+    .digest('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
 function safeEqual(a: string, b: string): boolean {

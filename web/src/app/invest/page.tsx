@@ -40,7 +40,7 @@ export default function InvestPage() {
         <div className="relative max-w-6xl mx-auto px-4 text-center">
           <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full text-sm font-medium mb-6">
             <TrendingUp className="h-4 w-4 text-emerald-400" />
-            <span>Invest in Africa's Energy Future</span>
+            <span>Invest in Africa&apos;s Energy Future</span>
           </div>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold mb-6 tracking-tight">
             Power the <span className="text-emerald-400">Next Billion</span><br />Kilowatt Hours
@@ -191,7 +191,7 @@ export default function InvestPage() {
       <section id="contact" className="bg-slate-900 text-white py-16 sm:py-20">
         <div className="max-w-4xl mx-auto px-4">
           <h2 className="text-3xl sm:text-4xl font-extrabold text-center mb-4">Get in Touch</h2>
-          <p className="text-slate-300 text-center mb-10 max-w-xl mx-auto">Tell us about yourself and we'll schedule a call with the founding team within 48 hours.</p>
+          <p className="text-slate-300 text-center mb-10 max-w-xl mx-auto">Tell us about yourself and we&apos;ll schedule a call with the founding team within 48 hours.</p>
 
           {submitted ? (
             <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-10 text-center">
@@ -255,7 +255,7 @@ export default function InvestPage() {
       {/* Footer CTA */}
       <section className="bg-gray-50 py-16 text-center">
         <div className="max-w-3xl mx-auto px-4">
-          <h2 className="text-3xl font-extrabold text-gray-900 mb-4">Ready to Power Africa's Clean Energy Transition?</h2>
+          <h2 className="text-3xl font-extrabold text-gray-900 mb-4">Ready to Power Africa&apos;s Clean Energy Transition?</h2>
           <p className="text-gray-600 mb-8">Join 102+ verified solar partners already on the platform.</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/" className="bg-slate-900 text-white px-8 py-4 rounded-xl font-bold hover:bg-slate-800">Back to Home</Link>

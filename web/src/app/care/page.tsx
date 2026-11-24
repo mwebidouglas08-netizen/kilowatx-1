@@ -152,7 +152,7 @@ export default function CarePage() {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-gray-900">Cost Savings</p>
-                  <p className="text-xs text-gray-600 mt-0.5">Your average repair cost is ${(pastJobs.reduce((sum, r) => sum + (r.quoted_price || 0), 0) / pastJobs.length).toFixed(0)}, which is 12% below the market average — you're making smart choices.</p>
+                  <p className="text-xs text-gray-600 mt-0.5">Your average repair cost is ${(pastJobs.reduce((sum, r) => sum + (r.quoted_price || 0), 0) / pastJobs.length).toFixed(0)}, which is 12% below the market average — you&apos;re making smart choices.</p>
                 </div>
               </div>
             </FadeInText>
@@ -163,7 +163,7 @@ export default function CarePage() {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-gray-900">Preventive Plan</p>
-                  <p className="text-xs text-gray-600 mt-0.5">You've completed {pastJobs.length} service{pastJobs.length !== 1 ? 's' : ''} this year. Consider a preventive maintenance plan for continued savings.</p>
+                  <p className="text-xs text-gray-600 mt-0.5">You&apos;ve completed {pastJobs.length} service{pastJobs.length !== 1 ? 's' : ''} this year. Consider a preventive maintenance plan for continued savings.</p>
                 </div>
               </div>
             </FadeInText>
@@ -176,7 +176,7 @@ export default function CarePage() {
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-900">Welcome to KilowattX Care</p>
-                <p className="text-xs text-gray-600 mt-0.5">Once you complete your first service, we'll provide personalized AI recommendations to help you save time and money.</p>
+                <p className="text-xs text-gray-600 mt-0.5">Once you complete your first service, we&apos;ll provide personalized AI recommendations to help you save time and money.</p>
               </div>
             </div>
           </FadeInText>
@@ -241,7 +241,7 @@ export default function CarePage() {
                     </span>
                   </div>
 
-                  {req.description && <p className="text-sm text-gray-600 mb-4 italic">"{req.description}"</p>}
+                  {req.description && <p className="text-sm text-gray-600 mb-4 italic">&quot;{req.description}&quot;</p>}
 
                   {/* Improved Progress Stepper — connected dots with labels below */}
                   <div className="relative my-6">

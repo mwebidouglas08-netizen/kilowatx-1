@@ -472,7 +472,7 @@ export default function DAOPage() {
           <div className="space-y-4">
             <p className="text-gray-600">You are about to cast a <span className={`font-bold ${voteChoice === 'Yes' ? 'text-green-600' : 'text-red-600'}`}>{voteChoice}</span> vote on:</p>
             <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
-              <p className="font-medium text-gray-900">"{selectedProposal.title}"</p>
+              <p className="font-medium text-gray-900">&quot;{selectedProposal.title}&quot;</p>
               <div className="flex gap-3 mt-2 text-xs text-gray-500">
                 <span>Your weight: 850 VP</span>
                 <span>Quorum: {selectedProposal.quorum}</span>

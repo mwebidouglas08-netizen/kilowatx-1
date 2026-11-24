@@ -10,7 +10,7 @@ import { TransactionAuditTable } from "@/components/dashboard/TransactionAuditTa
 import { useEnergyBalance } from "@/hooks/useEnergyBalance";
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
-import { METER_MANAGER_ADDRESS, meterManagerAbi, API_BASE_URL, API_V1 } from "@/lib/contracts";
+import { METER_MANAGER_ADDRESS, meterManagerAbi, API_BASE_URL, API_V1, DEMO_MODE } from "@/lib/contracts";
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { parseUnits } from 'viem';
 import { householdStore, useHouseholdProfile } from '@/lib/householdStore';
@@ -49,6 +49,9 @@ export default function DashboardPage() {
   useEffect(() => { if (profile) setEditForm({ name: profile.name, email: profile.email, phone: profile.phone, address: profile.address, meter_number: profile.meter_number, household_size: profile.household_size }); }, [profile]);
 
   useEffect(() => {
+    // Real telemetry would arrive from the IoT oracle. Until that wiring is
+    // live, only render a simulated waveform when DEMO_MODE is enabled.
+    if (!DEMO_MODE) return;
     const interval = setInterval(() => {
       setLiveUsageKw(+(0.5 + Math.random() * 3).toFixed(2));
     }, 3000);
@@ -104,13 +107,18 @@ export default function DashboardPage() {
     const kwhAmount = Math.round(topUpAmountKes / 15);
     try {
       if (method === 'M-Pesa') {
-        const res = await fetch(`${API_BASE_URL}${API_V1}/mpesa/stk-push`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone_number: profile?.phone || '+254712345678', amount_kes: topUpAmountKes, account_reference: 'KilowattX Topup', transaction_desc: 'Energy Top-Up' }) });
+        const res = await fetch(`${API_BASE_URL}${API_V1}/mpesa/stk-push`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone_number: profile?.phone || '', amount_kes: topUpAmountKes, account_reference: 'KilowattX Topup', transaction_desc: 'Energy Top-Up' }) });
         if (!res.ok) throw new Error('Backend unreachable');
         const data = await res.json();
         setToast({ isVisible: true, message: data.customer_message || 'M-Pesa STK Push sent! Enter PIN.', type: 'info' }); setShowTopUpModal(false);
       } else if (method === 'USSD') {
-        const res = await fetch(`${API_BASE_URL}${API_V1}/ussd/initiate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone_number: profile?.phone || '+254712345678', amount_kes: topUpAmountKes }) });
-        if (!res.ok) throw new Error('USSD service unreachable'); setToast({ isVisible: true, message: 'USSD session initiated on your phone.', type: 'info' }); setShowTopUpModal(false);
+        // No server-initiated USSD session API: the user dials the gateway.
+        setToast({
+          isVisible: true,
+          message: 'Dial *384*1234# on your phone to top up via USSD.',
+          type: 'info',
+        });
+        setShowTopUpModal(false);
       } else if (method === 'USDC') {
         if (!METER_MANAGER_ADDRESS) throw new Error('Meter contract not configured');
         writeContract({ address: METER_MANAGER_ADDRESS, abi: meterManagerAbi, functionName: 'topUpEnergy', args: ['METER-001', parseUnits(String(kwhAmount), 18)] });
@@ -197,6 +205,11 @@ export default function DashboardPage() {
           <div>
             <p className="text-[11px] font-semibold tracking-widest uppercase text-white/50">Household Dashboard</p>
             <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 mt-1"><Home className="h-6 w-6 text-solar-flare-start" /> Welcome home, {profile.name}</h1>
+            {DEMO_MODE && (
+              <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-3 py-1 text-[11px] font-semibold text-amber-100">
+                Demo mode: live usage and balance values are simulated
+              </p>
+            )}
             <p className="text-white/60 text-sm mt-1">Your household • {profile.household_size} members • Meter {profile.meter_number}</p>
             <div className="flex flex-wrap gap-2 mt-3">
               <button onClick={() => setShowEditModal(true)} aria-label="Edit Profile" className="text-xs bg-white/10 border border-white/15 px-3 py-1.5 rounded-lg hover:bg-white/20 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-white/60"><Edit3 className="h-3 w-3" /> Edit Profile</button>

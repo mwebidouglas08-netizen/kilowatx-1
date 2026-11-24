@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import { Bell, BellOff, X } from 'lucide-react';
+import { API_BASE_URL } from '@/lib/api';
 
 export function PushNotifications() {
   const [permission, setPermission] = useState<NotificationPermission>('default');
@@ -38,8 +39,9 @@ export function PushNotifications() {
                 userVisibleOnly: true,
                 applicationServerKey: urlBase64ToUint8Array(vapidKey),
               });
-              // Persist to backend
-              await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL || 'https://kilowatx-1.onrender.com'}/api/v1/push/subscribe`, {
+              // Persist to backend. The backend push router is not implemented
+              // yet, so failures here are expected and intentionally non-fatal.
+              await fetch(`${API_BASE_URL}/api/v1/push/subscribe`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(sub.toJSON()),

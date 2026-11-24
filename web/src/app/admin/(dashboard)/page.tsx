@@ -10,14 +10,13 @@ import { careStore, useRealtimeApplications, useRealtimeRequests, useRealtimeTec
 import { solarCompanyStore, useSolarCompanies } from '@/lib/solarCompanyStore';
 import { householdStore } from '@/lib/householdStore';
 import { supabase } from '@/lib/supabase';
+import { API_BASE_URL as API_BASE } from '@/lib/api';
 import type { SolarPartner } from '@/lib/solarPartners';
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 
 type Tab = 'overview' | 'applications' | 'technicians' | 'users' | 'solar' | 'jobs' | 'notifications' | 'settings';
 
-const _rawAdminBase = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim().replace(/\/$/, '');
-const API_BASE = !_rawAdminBase || _rawAdminBase.includes('kilowattx-backend') ? 'https://kilowatx-1.onrender.com' : _rawAdminBase;
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -654,7 +653,7 @@ export default function AdminDashboard() {
             ) : (
               <div className="divide-y divide-gray-100 max-h-[60vh] overflow-y-auto">
                 {allNotifications.filter((n: any) => !notifSearch || `${n.title} ${n.message} ${n.user_id}`.toLowerCase().includes(notifSearch.toLowerCase())).length === 0 ? (
-                  <div className="p-8 text-center text-sm text-gray-500">No notifications match "{notifSearch}"</div>
+                  <div className="p-8 text-center text-sm text-gray-500">No notifications match &quot;{notifSearch}&quot;</div>
                 ) : allNotifications.filter((n: any) => !notifSearch || `${n.title} ${n.message} ${n.user_id}`.toLowerCase().includes(notifSearch.toLowerCase())).map((n: any) => (
                   <div key={n.id} onClick={() => handleNotificationClick(n)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && handleNotificationClick(n)} className={`p-4 hover:bg-gray-50 transition flex items-start gap-3 cursor-pointer focus:outline-none focus:bg-gray-50 ${!n.read ? 'bg-blue-50/50' : ''}`}>
                     <div className={`mt-0.5 p-1.5 rounded-full shrink-0 ${n.type === 'success' ? 'bg-green-100 text-green-600' : n.type === 'error' ? 'bg-red-100 text-red-600' : n.type === 'warning' ? 'bg-yellow-100 text-yellow-600' : 'bg-blue-100 text-blue-600'}`}>
