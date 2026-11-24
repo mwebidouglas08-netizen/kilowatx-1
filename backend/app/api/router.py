@@ -1,7 +1,9 @@
 from fastapi import APIRouter
-from app.api import mpesa, utility, iot, oracle, dashboard, care
+from app.api import auth, care, dashboard, iot, mpesa, oracle, utility
 
 api_router = APIRouter()
+
+api_router.include_router(auth.router, prefix="/auth", tags=["Auth"])
 
 api_router.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 api_router.include_router(iot.router, prefix="/iot", tags=["IoT"])

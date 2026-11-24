@@ -1,54 +1,123 @@
-from pydantic_settings import BaseSettings
-from typing import Optional
-import os
+from functools import lru_cache
+from typing import List, Optional
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    """Application settings loaded from environment / .env file.
+
+    All fields are read once via pydantic-settings (do not mix os.getenv,
+    which bypasses validation and defaults).
+    """
+
+    model_config = SettingsConfigDict(env_file=".env", case_sensitive=True, extra="ignore")
+
+    # App
     APP_NAME: str = "KilowattX Backend"
-    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "production")
+    ENVIRONMENT: str = "development"
     DEBUG: bool = False
     API_PREFIX: str = "/api/v1"
+    LOG_LEVEL: str = "INFO"
 
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "")
-    REDIS_URL: str = os.getenv("REDIS_URL", "")
+    # Database / cache
+    DATABASE_URL: str = ""
+    REDIS_URL: str = ""
 
-    RPC_URL: str = os.getenv("RPC_URL", "https://sepolia.base.org")
-    CHAIN_ID: int = int(os.getenv("CHAIN_ID", "84532"))
-    ORACLE_PRIVATE_KEY: str = os.getenv("ORACLE_PRIVATE_KEY", "")
-    ENERGY_TOKEN_ADDRESS: str = os.getenv("ENERGY_TOKEN_ADDRESS", "")
-    METER_MANAGER_ADDRESS: str = os.getenv("METER_MANAGER_ADDRESS", "")
+    # Blockchain
+    RPC_URL: str = "https://sepolia.base.org"
+    CHAIN_ID: int = 84532
+    ORACLE_PRIVATE_KEY: str = ""
+    ENERGY_TOKEN_ADDRESS: str = ""
+    METER_MANAGER_ADDRESS: str = ""
 
-    MPESA_CONSUMER_KEY: str = os.getenv("MPESA_CONSUMER_KEY", "")
-    MPESA_CONSUMER_SECRET: str = os.getenv("MPESA_CONSUMER_SECRET", "")
-    MPESA_SHORTCODE: str = os.getenv("MPESA_SHORTCODE", "174379")
-    MPESA_PASSKEY: str = os.getenv("MPESA_PASSKEY", "")
-    MPESA_CALLBACK_URL: str = os.getenv("MPESA_CALLBACK_URL", "")
-    MPESA_INITIATOR_NAME: str = os.getenv("MPESA_INITIATOR_NAME", "testapi")
-    MPESA_INITIATOR_PASSWORD: str = os.getenv("MPESA_INITIATOR_PASSWORD", "")
+    # M-Pesa (Safaricom Daraka)
+    MPESA_ENVIRONMENT: str = "sandbox"  # sandbox | production
+    MPESA_CONSUMER_KEY: str = ""
+    MPESA_CONSUMER_SECRET: str = ""
+    MPESA_SHORTCODE: str = "174379"
+    MPESA_PASSKEY: str = ""
+    MPESA_CALLBACK_URL: str = ""
+    MPESA_CALLBACK_TOKEN: str = ""
+    MPESA_INITIATOR_NAME: str = "testapi"
+    MPESA_INITIATOR_PASSWORD: str = ""
+    MPESA_SECURITY_CREDENTIAL: str = ""
 
-    KPLC_API_URL: str = os.getenv("KPLC_API_URL", "")
-    KPLC_API_KEY: str = os.getenv("KPLC_API_KEY", "")
+    # Kenya Power (KPLC)
+    KPLC_API_URL: str = ""
+    KPLC_API_KEY: str = ""
 
-    CARBON_REGISTRY_API_URL: str = os.getenv("CARBON_REGISTRY_API_URL", "")
-    CARBON_REGISTRY_API_KEY: str = os.getenv("CARBON_REGISTRY_API_KEY", "")
+    # Carbon registry
+    CARBON_REGISTRY_API_URL: str = ""
+    CARBON_REGISTRY_API_KEY: str = ""
 
-    RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "")
-    SMTP_HOST: str = os.getenv("SMTP_HOST", "")
-    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
-    SMTP_USER: str = os.getenv("SMTP_USER", "")
-    SMTP_PASS: str = os.getenv("SMTP_PASS", "")
-    EMAIL_FROM: str = os.getenv("EMAIL_FROM", "noreply@kilowattx.com")
-    EMAIL_FROM_NAME: str = os.getenv("EMAIL_FROM_NAME", "KilowattX")
+    # Email
+    RESEND_API_KEY: str = ""
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASS: str = ""
+    EMAIL_FROM: str = "noreply@kilowattx.com"
+    EMAIL_FROM_NAME: str = "KilowattX"
 
-    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "https://kilowattx-user-frontend-rouge.vercel.app")
+    # Frontend / CORS (comma-separated list of allowed origins)
+    FRONTEND_URL: str = "http://localhost:3000"
+    CORS_ORIGINS: str = ""
 
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "")
+    # IoT meter authentication
+    METER_AUTH_REQUIRED: bool = False
+    METER_HMAC_SECRET: str = ""
+
+    # Ops
+    ORACLE_API_KEY: str = ""
+    KEEPER_ENABLED: bool = True
+    AUTO_TOPUP_ENABLED: bool = False
+
+    # Security
+    SECRET_KEY: str = ""
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
+    # Energy economics (single source of truth; KES per kWh, integer-based)
+    KES_PER_KWH: float = Field(default=25.0, gt=0)
+
+    @field_validator("ENVIRONMENT")
+    @classmethod
+    def _validate_environment(cls, v: str) -> str:
+        allowed = {"development", "staging", "production", "test"}
+        if v.lower() not in allowed:
+            raise ValueError(f"ENVIRONMENT must be one of {sorted(allowed)}")
+        return v.lower()
+
+    @property
+    def is_production(self) -> bool:
+        return self.ENVIRONMENT == "production"
+
+    @property
+    def allowed_origins(self) -> List[str]:
+        origins = [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        if not origins:
+            origins = [self.FRONTEND_URL.rstrip("/")]
+        return origins
+
+    @property
+    def mpesa_base_url(self) -> str:
+        return (
+            "https://api.safaricom.co.ke"
+            if self.MPESA_ENVIRONMENT == "production"
+            else "https://sandbox.safaricom.co.ke"
+        )
+
+    def require(self, *names: str) -> None:
+        """Fail fast when a feature is used without its required settings."""
+        missing = [n for n in names if not getattr(self, n, "")]
+        if missing:
+            raise RuntimeError(f"Missing required configuration: {', '.join(missing)}")
 
 
-settings = Settings()
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

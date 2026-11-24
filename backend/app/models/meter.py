@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Boolean
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, Numeric, String
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.database import Base
@@ -12,9 +12,10 @@ class Meter(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     meter_type = Column(String(20), default="smart")  # smart, prepaid, solar
     is_active = Column(Boolean, default=True)
-    auto_topup_enabled = Column(Boolean, default=True)
-    auto_topup_threshold = Column(Float, default=5.0)  # kWh
-    auto_topup_amount = Column(Float, default=20.0)  # kWh
+    # Off by default: top-ups mint on-chain energy and must be opt-in.
+    auto_topup_enabled = Column(Boolean, default=False, nullable=False)
+    auto_topup_threshold = Column(Numeric(18, 6), default=5.0)  # kWh
+    auto_topup_amount = Column(Numeric(18, 6), default=20.0)  # kWh
     last_reading = Column(Float, default=0.0)
     last_reading_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
