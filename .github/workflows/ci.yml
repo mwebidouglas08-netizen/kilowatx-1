@@ -2,16 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   backend:
-    name: Backend (lint + tests)
+    name: Backend tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -28,13 +25,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install ruff
-      - name: Lint
-        run: ruff check app tests --select E9,F63,F7,F82 --ignore F821
+      - name: Lint (syntax and undefined names)
+        run: ruff check app tests --select E9,F63,F7,F82
       - name: Tests
         run: pytest -q
 
   web:
-    name: Web (typecheck + lint + build)
+    name: Web check
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -58,12 +55,10 @@ jobs:
       - run: npm run build
 
   security:
-    name: Secret and malware scan
+    name: Security scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Block committed env files
         run: |
           if git ls-files | grep -E '(^|/)\.env(\.local|\.production)?$'; then
@@ -76,11 +71,10 @@ jobs:
             echo "::error::.vscode/tasks.json must not run commands on folderOpen."
             exit 1
           fi
-      - name: Block obfuscated payload markers
+      - name: Block known malware markers
         run: |
-          if grep -rIl --exclude-dir=.git --exclude-dir=node_modules \
-              --exclude-dir=.github --exclude=ci.yml \
-              -E 'getDriveRoot|api\.jsonbin\.io|scoped_dir[0-9]+_' .; then
+          if grep -rIl --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.github \
+              -E 'getDriveRoot|jsonbin\.io|scoped_dir[0-9]+_' .; then
             echo "::error::Possible injected payload detected."
             exit 1
           fi
