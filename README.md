@@ -2,75 +2,137 @@
 
 **Decentralizing energy access across Africa.**
 
-KilowattX is a blockchain and IoT-powered platform that makes clean energy transparent, verifiable, and accessible. We connect underserved communities with verified solar providers, enabling real-time energy monitoring, fractional solar investments, and automated, trustless payments.
+KilowattX connects underserved communities with verified solar providers: real-time
+energy metering, prepaid payments over M-Pesa, an escrow-backed maintenance
+marketplace, and aggregated carbon credits.
 
-🌐 **Live Platform:** [kilowatx-1-nine.vercel.app](https://kilowatx-1-nine.vercel.app)
-
----
-
-## 💡 About the Project
-
-Over 600 million people in Africa lack reliable electricity, and those who do have it often face opaque billing and unpredictable outages. At the same time, local solar installers struggle with high equipment costs and a lack of trust in maintenance services.
-
-KilowattX solves this by building a unified ecosystem:
-- **For Users:** Transparent, prepaid energy access with real-time usage tracking.
-- **For Solar Companies:** A B2B collaboration hub for bulk equipment procurement, lead sharing, and co-investment.
-- **For Technicians:** An escrow-backed maintenance marketplace that guarantees fair pay for completed work.
-- **For the Planet:** An aggregated "Carbon Vault" that turns verified micro-grid energy data into tradeable carbon credits.
+🌐 Live platform: [kilowatx-1-nine.vercel.app](https://kilowatx-1-nine.vercel.app)
 
 ---
 
-## 🚀 Key Features
-
-- **Energy Dashboard:** Real-time tracking of consumption, spending trends, and carbon savings.
-- **Solar Collaboration Hub:** A verified directory of 90+ solar companies with co-investment and referral tools.
-- **KilowattX Care:** A trust-based maintenance booking system with secure escrow payments.
-- **B2B Bulk Buy:** Group procurement pools that help small installers unlock wholesale pricing on solar hardware.
-- **Carbon Vault:** Aggregates small-scale solar generation into verifiable, tradeable carbon credits for corporate buyers.
-
----
-
-## 🛠️ Tech Stack
-
-- **Frontend:** Next.js 14, React, TypeScript, Tailwind CSS
-- **Web3 / Blockchain:** Wagmi, Viem, Solidity (Base Sepolia)
-- **Backend:** Python, FastAPI, PostgreSQL (Deployed on Render)
-- **IoT & Hardware:** ESP32 Smart Meters, MQTT Protocol
-- **Payments:** Safaricom M-Pesa (Daraja API), Stablecoin integration
-- **Hosting:** Vercel (Frontend), Render (Backend)
-
----
-
-## 📂 Project Structure
-
-Here is a simplified overview of the codebase to help you navigate the project:
+## Repository layout
 
 ```text
 kilowatx-1/
-├── web/                          # Next.js Frontend Application
-│   ├── src/
-│   │   ├── app/                  # App Router Pages
-│   │   │   ├── page.tsx          # Homepage
-│   │   │   ├── dashboard/        # User energy monitoring dashboard
-│   │   │   ├── solar/            # Solar partner directory & co-investment
-│   │   │   ├── care/             # Maintenance booking (User & Technician portals)
-│   │   │   ├── bulkbuy/          # B2B equipment procurement pools
-│   │   │   ├── carbon/           # Carbon credit aggregation & marketplace
-│   │   │   ├── nfts/             # Fractional solar ownership
-│   │   │   ├── dao/              # Community energy governance
-│   │   │   └── utility/          # Kenya Power (KPLC) integration
-│   │   ├── components/           # Reusable UI components (Navbar, Modals, Charts)
-│   │   ├── hooks/                # Custom React hooks (e.g., wallet balance)
-│   │   └── lib/                  # Utilities, Web3 config, and local data stores
-│   ├── next.config.js            # Next.js configuration (image domains, webpack)
-│   ├── tailwind.config.js        # Styling and custom animations
-│   └── package.json              # Frontend dependencies
-│
-├── backend/                      # Python FastAPI Backend (Separate Repo/Directory)
-│   ├── app/
-│   │   ├── api/                  # REST API endpoints
-│   │   ├── models/               # Database models (SQLAlchemy)
-│   │   └── database.py           # Database connection setup
-│   └── requirements.txt          # Backend dependencies
-│
-└── README.md                     # This file
+├── web/            Next.js 14 app (App Router, TypeScript, Tailwind)
+├── backend/        FastAPI service (Python 3.11, async SQLAlchemy, web3)
+├── supabase/       SQL migrations — the source of truth for app tables
+├── mobile/         Expo (React Native) companion app
+├── ussd/           Minimal USSD gateway (Express)
+└── .github/        CI, Dependabot, funding
+```
+
+| Service | Stack | Deploy |
+| --- | --- | --- |
+| Web | Next.js 14, wagmi/viem (Base Sepolia), Tailwind | Vercel |
+| API | FastAPI, SQLAlchemy 2 (async), APScheduler, web3.py | Render (`backend/render.yaml`) |
+| Data | Supabase Postgres + RLS, migrations in `supabase/` | Supabase |
+| Mobile | Expo Router + NativeWind | Vercel (web export) |
+
+---
+
+## Quick start
+
+### Web
+
+```bash
+cd web
+cp .env.example .env.local       # fill in Supabase + WalletConnect + API URL
+npm install
+npm run dev                      # http://localhost:3000
+```
+
+Admin dashboard: `/admin` — credentials are `ADMIN_USERNAME` / `ADMIN_PASSWORD`
+from `.env.local`, verified **server-side** by `/api/admin/login`. Set
+`ADMIN_SESSION_SECRET` (32+ chars) or login returns 503.
+
+### Backend
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env             # DATABASE_URL etc.
+uvicorn app.main:app --reload    # http://localhost:8000/docs
+pytest                           # test suite
+```
+
+### Database
+
+Run `supabase/migrations/*.sql` in order — see [supabase/README.md](supabase/README.md).
+`006_rls_hardening.sql` is **required**; without it the anon key can read and
+write every table.
+
+---
+
+## Configuration
+
+### Web (`web/.env.example`)
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_API_BASE_URL` | Backend origin (defaults to the Render deployment) |
+| `NEXT_PUBLIC_SUPABASE_URL` / `_ANON_KEY` | Supabase project; data access is protected by RLS |
+| `NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID` | WalletConnect Cloud project id |
+| `NEXT_PUBLIC_ENERGY_TOKEN_ADDRESS` / `_METER_MANAGER_ADDRESS` | Contract addresses (Base Sepolia) |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Web Push public key |
+| `NEXT_PUBLIC_DEMO_MODE` | `true` renders simulated data with a visible badge |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Server-only admin login (never `NEXT_PUBLIC_`) |
+| `ADMIN_SESSION_SECRET` | HMAC key for the admin session cookie |
+
+### Backend (`backend/.env.example`)
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Postgres URL (`postgres://` is normalized to asyncpg) |
+| `SECRET_KEY` | JWT signing key — token issuance is disabled without it |
+| `ORACLE_API_KEY` | `X-API-Key` required by `/oracle/topup` |
+| `METER_AUTH_REQUIRED` / `METER_HMAC_SECRET` | HMAC device auth for `/iot/*` |
+| `MPESA_ENVIRONMENT` | `sandbox` or `production` (selects the Daraja host) |
+| `MPESA_CALLBACK_TOKEN` | Secret path segment for the M-Pesa callback |
+| `KES_PER_KWH` | Tariff used for every kWh conversion (single source of truth) |
+| `AUTO_TOPUP_ENABLED` / `KEEPER_ENABLED` | Background keeper switches |
+| `CORS_ORIGINS` | Comma-separated allowed origins |
+
+---
+
+## API overview
+
+| Group | Endpoints |
+| --- | --- |
+| Auth | `POST /api/v1/auth/token` |
+| Dashboard (JWT) | `/balance/{wallet}`, `/meters/{user}`, `/transactions/{user}`, `/carbon/{user}`, `/meter-readings/{meter}` |
+| IoT (HMAC) | `POST /readings`, `POST /readings/batch` |
+| Oracle (service key) | `GET /status`, `POST /topup`, `GET /balance/{meter}` |
+| M-Pesa | `POST /stk-push`, `POST /callback/{token}`, `GET /status/{id}` |
+| Care | `/request`, `/requests/available`, `/{id}/quote`, `/{id}/complete`, `/{id}/approve` |
+| Utility | `POST /purchase`, `GET /providers` |
+| Ops | `GET /health` (liveness), `GET /readyz` (readiness) |
+
+Interactive docs at `/docs`.
+
+---
+
+## Development
+
+```bash
+cd web && npm run typecheck && npm run lint && npm run build
+cd backend && pytest
+```
+
+CI runs both suites plus a secret/malware scan (`.github/workflows/ci.yml`).
+
+---
+
+## Security notes
+
+- The wallet/energy flow is on **Base Sepolia (testnet)**; no real funds move.
+- Payments are idempotent: callbacks only credit `INITIATED` transactions and
+  escrow payouts are keyed by a unique `Payout` row.
+- Money is `Numeric(12,2)` and computed with `Decimal`; never float.
+- Report vulnerabilities per [SECURITY.md](SECURITY.md).
+- See [CHANGELOG.md](CHANGELOG.md) for the security remediation history.
+
+## License
+
+© 2026 KilowattX. All rights reserved.
