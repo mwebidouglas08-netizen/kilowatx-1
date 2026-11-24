@@ -336,7 +336,7 @@ export default function AdminMonitorPage() {
                 <RefreshCw className={`h-4 w-4 text-gray-500 ${refreshing ? 'animate-spin' : ''}`} />
               </button>
               <button
-                onClick={() => { logout(); router.push('/admin/login'); }}
+                onClick={async () => { await logout(); router.push('/admin/login'); }}
                 className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
                 aria-label="Log out of admin monitor"
               >

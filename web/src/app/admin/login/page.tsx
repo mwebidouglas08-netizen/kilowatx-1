@@ -12,9 +12,9 @@ export default function AdminLoginPage() {
   const [error, setError] = useState('');
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'error' as 'error' | 'success' | 'info' });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (login(username, password)) {
+    if (await login(username, password)) {
       setToast({ isVisible: true, message: 'Login successful! Redirecting...', type: 'success' });
       setTimeout(() => router.push('/admin'), 1000);
     } else {

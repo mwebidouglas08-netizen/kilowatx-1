@@ -58,7 +58,7 @@ export default function AdminDashboard() {
 
   useEffect(() => { if (!isAuthenticated()) router.push('/admin/login'); }, [router]);
 
-  const handleLogout = () => { logout(); router.push('/admin/login'); };
+  const handleLogout = async () => { await logout(); router.push('/admin/login'); };
 
   // derived stats
   const pendingApps = applications.filter((a) => a.status === 'pending');
