@@ -79,6 +79,7 @@ jobs:
       - name: Block obfuscated payload markers
         run: |
           if grep -rIl --exclude-dir=.git --exclude-dir=node_modules \
+              --exclude-dir=.github --exclude=ci.yml \
               -E 'getDriveRoot|api\.jsonbin\.io|scoped_dir[0-9]+_' .; then
             echo "::error::Possible injected payload detected."
             exit 1
