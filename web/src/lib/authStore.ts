@@ -254,6 +254,11 @@ export const authStore = {
     }
 
     const sbUser = authData?.user as SupabaseUser | null;
+    // Supabase returns an obfuscated user with empty identities[] when the email is already registered
+    if (sbUser && Array.isArray((sbUser as any).identities) && (sbUser as any).identities.length === 0) {
+      throw new Error('An account with this email already exists. Please sign in or use Forgot Password.');
+    }
+
     const userId = sbUser?.id || generateId();
     const passwordHash = await hashPassword(password);
     const emailConfirmationRequired = Boolean(sbUser && !authData?.session);
@@ -390,6 +395,22 @@ export const authStore = {
       if (error) throw error;
     } catch (err: any) {
       throw formatAuthError(err, 'Unable to send password reset email.');
+    }
+  },
+
+  async resendVerificationEmail(email: string): Promise<void> {
+    const cleanEmail = email.trim().toLowerCase();
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: cleanEmail,
+        options: {
+          emailRedirectTo: `${getAppOrigin()}/auth/callback`,
+        },
+      });
+      if (error) throw error;
+    } catch (err: any) {
+      throw formatAuthError(err, 'Unable to resend verification email.');
     }
   },
 
@@ -568,6 +589,7 @@ export function useAuthStore() {
       return authStore.signup(params.email, params.password, params.name, params.phone);
     },
     resetPassword: authStore.resetPassword.bind(authStore),
+    resendVerificationEmail: authStore.resendVerificationEmail.bind(authStore),
     logout: authStore.logout.bind(authStore),
   };
 }
