@@ -522,8 +522,36 @@ export const authStore = {
       if (!isNetworkFetchError(err)) throw err;
     }
 
-    const user = loadLocalUsers().find((u) => u.id === userId);
-    if (user) upsertLocalUser({ ...user, ...patch, updated_at: new Date().toISOString() });
+    const existing = loadLocalUsers().find((u) => u.id === userId) || (await this.getCurrentUser());
+    if (existing) upsertLocalUser({ ...existing, ...patch, updated_at: new Date().toISOString() });
+
+    // Send account update notification email via Supabase Edge Function (non-blocking)
+    const targetEmail = patch.email || existing?.email;
+    if (targetEmail) {
+      const fieldLabels: Record<string, string> = {
+        name: 'Full Name',
+        phone: 'Phone Number',
+        email: 'Email Address',
+        preferred_currency: 'Preferred Currency',
+        avatar_url: 'Profile Photo',
+      };
+      const changedFields = Object.keys(patch)
+        .filter((k) => k !== 'updated_at' && k !== 'last_login' && (patch as any)[k] !== undefined)
+        .map((k) => fieldLabels[k] || k);
+
+      supabase.functions
+        .invoke('send-account-update-email', {
+          body: {
+            email: targetEmail,
+            name: patch.name || existing?.name || targetEmail.split('@')[0],
+            changedFields: changedFields.length > 0 ? changedFields : ['Account Profile'],
+            updatedAt: new Date().toUTCString(),
+            appUrl: getAppOrigin(),
+          },
+        })
+        .catch(() => {});
+    }
+
     notify();
   },
 
@@ -533,6 +561,21 @@ export const authStore = {
       if (error) throw error;
     } catch (err: any) {
       throw formatAuthError(err, 'Unable to update password.');
+    }
+
+    const currentUser = await this.getCurrentUser();
+    if (currentUser?.email) {
+      supabase.functions
+        .invoke('send-account-update-email', {
+          body: {
+            email: currentUser.email,
+            name: currentUser.name || currentUser.email.split('@')[0],
+            changedFields: ['Account Password'],
+            updatedAt: new Date().toUTCString(),
+            appUrl: getAppOrigin(),
+          },
+        })
+        .catch(() => {});
     }
   },
 
