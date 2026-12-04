@@ -13,6 +13,7 @@ import { Toast } from '@/components/ui/Toast';
 import { Modal } from '@/components/ui/Modal';
 import { gisStore } from '@/lib/gisStore';
 import { useRealtimeTechnicians } from '@/lib/careStore';
+import { GISPairingPanel } from '@/components/GISPairingPanel';
 
 type FlowStep = 'create' | 'waiting' | 'quotations' | 'escrow' | 'tracking' | 'review' | 'history';
 
@@ -357,8 +358,11 @@ export default function EnhancedCarePage() {
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-3">
           <Wrench className="text-blue-600 h-7 w-7" /> KilowattX Care
         </h1>
-        <p className="text-gray-500 mt-1 text-sm">AI-powered service requests with escrow protection.</p>
+        <p className="text-gray-500 mt-1 text-sm">AI-powered service requests with live GIS technician pairing &amp; escrow protection.</p>
       </div>
+
+      {/* Live GIS Nearest Technician Auto-Pairing */}
+      <GISPairingPanel />
 
       {/* Location Prompt Banner */}
       {!userLocation && (
