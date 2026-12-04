@@ -54,14 +54,40 @@ export default function AuthCallbackPage() {
           throw new Error('Verification link expired or already used. Please sign in with your email and password.');
         }
 
-        const role = (data.session.user.user_metadata?.role as string) || 'household';
+        const verifiedUser = data.session.user;
+        const role = (verifiedUser.user_metadata?.role as string) || 'household';
+        const displayName =
+          (verifiedUser.user_metadata?.name as string) ||
+          (verifiedUser.user_metadata?.full_name as string) ||
+          (verifiedUser.email ? verifiedUser.email.split('@')[0] : 'there');
         const destination =
           role === 'admin' ? '/admin' : role === 'technician' ? '/care/technician' : '/dashboard';
+
+        // Trigger the branded KilowattX Welcome Email immediately after verification (once per user)
+        if (verifiedUser.email) {
+          const sentKey = `kilowattx_welcome_sent_${verifiedUser.id}`;
+          const alreadySent = typeof window !== 'undefined' && localStorage.getItem(sentKey) === '1';
+          if (!alreadySent) {
+            try {
+              localStorage.setItem(sentKey, '1');
+            } catch {}
+            const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://kilowatx-1.onrender.com';
+            fetch(`${apiBase}/api/v1/care/email/notify`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                to_email: verifiedUser.email,
+                name: displayName,
+                type: 'household_welcome',
+              }),
+            }).catch(() => {});
+          }
+        }
 
         if (!active) return;
         setTargetPath(destination);
         setStatus('success');
-        setMessage('Your email is verified! Taking you to your KilowattX dashboard...');
+        setMessage('Your email is verified! A welcome email is on its way — taking you to your KilowattX dashboard...');
 
         setTimeout(() => {
           if (active) router.replace(destination);
