@@ -1,22 +1,66 @@
 'use client';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Zap, Menu, X, Wallet, ChevronDown, User, Home, Sun, Wrench, Leaf, Package, Shield, Globe, TrendingUp, BarChart3, Coins, Vote, ArrowUpRight, Building2 } from 'lucide-react';
+import {
+  Zap,
+  Menu,
+  X,
+  Wallet,
+  ChevronDown,
+  User,
+  Home,
+  Sun,
+  Wrench,
+  Leaf,
+  Package,
+  Shield,
+  Globe,
+  TrendingUp,
+  BarChart3,
+  Coins,
+  Vote,
+  ArrowUpRight,
+  Building2,
+  LayoutGrid,
+  HelpCircle,
+  Mail,
+} from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAccount, useDisconnect, useConnect } from 'wagmi';
 import { CurrencySelector } from '@/components/ui/CurrencySelector';
 
+const CORE_LINKS = [
+  { href: '/dashboard', label: 'Dashboard', desc: 'Live meter usage & savings', icon: Home },
+  { href: '/solar', label: 'Solar Hub', desc: 'Browse clean solar systems', icon: Sun },
+  { href: '/care/enhanced', label: 'KilowattX Care', desc: 'Verified solar technicians', icon: Wrench },
+  { href: '/meter', label: 'My Meter', desc: 'Smart metering & audit trail', icon: BarChart3 },
+];
+
+const MARKETPLACE_LINKS = [
+  { href: '/bulkbuy', label: 'Bulk Buy', desc: 'Pool demand for wholesale pricing', icon: Package },
+  { href: '/carbon', label: 'Carbon Vault', desc: 'Earn & track carbon credits', icon: Leaf },
+  { href: '/utility', label: 'Utility', desc: 'M-Pesa & multi-currency pay', icon: Globe },
+  { href: '/nfts', label: 'Solar NFTs', desc: 'Fractional solar ownership', icon: Coins },
+  { href: '/dao', label: 'Energy DAO', desc: 'Community governance', icon: Vote },
+];
+
+const COMPANY_LINKS = [
+  { href: '/invest', label: 'Invest in KilowattX', desc: 'Partner & funding tiers', icon: TrendingUp },
+  { href: '/about', label: 'About Us', desc: 'Our mission in East Africa', icon: Shield },
+  { href: '/faq', label: 'FAQ', desc: 'Common questions answered', icon: HelpCircle },
+  { href: '/contact', label: 'Contact', desc: 'Reach our Nairobi team', icon: Mail },
+];
+
 export function Navbar() {
   const pathname = usePathname();
-  const [isOpen, setIsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [showConnect, setShowConnect] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [showMore, setShowMore] = useState(false);
   const { address, isConnected } = useAccount();
   const { disconnect } = useDisconnect();
   const { connectors, connect, isPending } = useConnect();
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const moreRef = useRef<HTMLDivElement>(null);
+  const walletRef = useRef<HTMLDivElement>(null);
 
   const fmt = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;
 
@@ -28,125 +72,103 @@ export function Navbar() {
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) setShowConnect(false);
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setShowMore(false);
+      if (walletRef.current && !walletRef.current.contains(e.target as Node)) {
+        setShowConnect(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setShowConnect(false); setShowMore(false); setIsOpen(false); }
+      if (e.key === 'Escape') {
+        setShowConnect(false);
+        setMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', onKey); };
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', onKey);
+    };
   }, []);
 
-  useEffect(() => { setIsOpen(false); }, [pathname]);
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
-    document.body.style.overflow = isOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
-  }, [isOpen]);
+    document.body.style.overflow = menuOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [menuOpen]);
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
 
-  const mainLinks = [
-    { href: '/dashboard', label: 'Dashboard', icon: Home },
-    { href: '/solar', label: 'Solar Hub', icon: Sun },
-    { href: '/care/enhanced', label: 'Care', icon: Wrench },
-    { href: '/bulkbuy', label: 'Bulk Buy', icon: Package },
-    { href: '/carbon', label: 'Carbon Vault', icon: Leaf },
-    { href: '/utility', label: 'Utility', icon: Globe },
-    { href: '/invest', label: 'Invest', icon: TrendingUp },
-  ];
-
-  const moreLinks = [
-    { href: '/nfts', label: 'Solar NFTs', icon: Coins },
-    { href: '/dao', label: 'Energy DAO', icon: Vote },
-    { href: '/meter', label: 'My Meter', icon: BarChart3 },
-    { href: '/about', label: 'About', icon: Shield },
-    { href: '/faq', label: 'FAQ', icon: Shield },
-    { href: '/contact', label: 'Contact', icon: Shield },
-  ];
-
   return (
     <>
-      <nav className={`bg-white sticky top-0 z-50 border-b ${scrolled ? 'border-[#d1d5db]' : 'border-[#e5e7eb]'}`}>
+      <header
+        className={`sticky top-0 z-50 transition-all duration-200 ${
+          scrolled
+            ? 'bg-white/95 backdrop-blur-md border-b border-[#e5e7eb] shadow-sm'
+            : 'bg-white border-b border-[#eceee9]'
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-2 shrink-0">
-              <div className="bg-olive p-1.5 rounded-lg"><Zap className="h-5 w-5 text-white" /></div>
-              <span className="font-heading text-xl font-bold text-gray-900">KilowattX</span>
+          <div className="flex items-center justify-between h-16 lg:h-[72px] gap-4">
+            {/* Brand */}
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-olive rounded-lg"
+            >
+              <div className="bg-olive group-hover:bg-olive-deep transition-colors p-2 rounded-xl shadow-sm">
+                <Zap className="h-5 w-5 text-white" aria-hidden="true" />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-heading text-xl font-bold text-ink tracking-tight leading-none">
+                  KilowattX
+                </span>
+                <span className="hidden sm:block text-[10px] font-semibold uppercase tracking-[0.9px] text-olive mt-0.5">
+                  Clean Energy Network
+                </span>
+              </div>
             </Link>
 
-            <div className="hidden lg:flex items-center gap-1">
-              {mainLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isActive(link.href)
-                      ? 'bg-[#eef1ea] text-olive'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-                  }`}
-                >
-                  <link.icon className="h-4 w-4" />
-                  {link.label}
-                </Link>
-              ))}
-              <div className="relative" ref={moreRef}>
-                <button
-                  type="button"
-                  onClick={() => setShowMore(!showMore)}
-                  aria-label="More options"
-                  aria-expanded={showMore}
-                  aria-haspopup="menu"
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors focus:outline-none focus:ring-olive"
-                >
-                  More <ChevronDown className={`h-4 w-4 transition-transform ${showMore ? 'rotate-180' : ''}`} />
-                </button>
-                {showMore && (
-                  <div className="absolute right-0 mt-1 w-48 bg-white rounded-lg border border-[#e5e7eb] shadow-sm py-1 z-[60]">
-                    {moreLinks.map((link) => (
-                      <Link
-                        key={link.href}
-                        href={link.href}
-                        className={`flex items-center gap-2 px-4 py-2.5 text-sm transition-colors ${
-                          isActive(link.href) ? 'text-olive bg-[#eef1ea]' : 'text-gray-700 hover:bg-gray-50'
-                        }`}
-                      >
-                        <link.icon className="h-4 w-4" />
-                        {link.label}
-                      </Link>
-                    ))}
-                    <div className="my-1 border-t border-gray-100" />
-                    <a
-                      href="https://investorlist.com/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="InvestorList — Find startup investors (opens in a new tab)"
-                      className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-olive hover:bg-[#eef1ea] transition-colors"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Building2 className="h-4 w-4" aria-hidden="true" />
-                        InvestorList
-                      </span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="hidden lg:flex items-center gap-3">
-              <CurrencySelector compact />
-              <Link href="/login" className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-olive px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors">
-                <User className="h-4 w-4" /> Login
+            {/* Right Controls — clean, uncluttered on all laptop & desktop widths */}
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              {/* Quick Dashboard pill on desktop */}
+              <Link
+                href="/dashboard"
+                className={`hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
+                  isActive('/dashboard')
+                    ? 'bg-[#eef2e8] text-olive-deep'
+                    : 'text-[#333333] hover:text-olive-deep hover:bg-[#f6f8f3]'
+                }`}
+              >
+                <Home className="h-4 w-4" aria-hidden="true" />
+                <span>Dashboard</span>
               </Link>
-              <div className="relative" ref={dropdownRef}>
+
+              {/* Login link on desktop */}
+              <Link
+                href="/login"
+                className="hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold text-[#333333] hover:text-olive-deep hover:bg-[#f6f8f3] transition-colors"
+              >
+                <User className="h-4 w-4" aria-hidden="true" />
+                <span>Login</span>
+              </Link>
+
+              {/* Wallet status / Connect button on desktop */}
+              <div className="hidden sm:block relative" ref={walletRef}>
                 {isConnected ? (
-                  <div className="flex items-center gap-2 bg-gray-100 px-3 py-2 rounded-lg">
-                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                    <span className="text-sm font-medium text-gray-700">{fmt(address!)}</span>
-                    <button type="button" onClick={() => disconnect()} className="text-xs text-red-500 hover:text-red-700 font-medium ml-1">Disconnect</button>
+                  <div className="flex items-center gap-2 bg-[#f6f8f3] border border-olive/20 px-3.5 py-2 rounded-full">
+                    <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                    <span className="text-xs font-semibold text-ink">{fmt(address!)}</span>
+                    <button
+                      type="button"
+                      onClick={() => disconnect()}
+                      className="text-xs text-red-600 hover:text-red-700 font-semibold ml-1"
+                    >
+                      Disconnect
+                    </button>
                   </div>
                 ) : (
                   <button
@@ -155,113 +177,283 @@ export function Navbar() {
                     aria-label="Connect wallet"
                     aria-expanded={showConnect}
                     aria-haspopup="menu"
-                    className="bg-olive text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-olive-deep transition-colors flex items-center gap-2 focus:outline-none focus:ring-olive"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#d9dfd2] bg-white hover:border-olive hover:bg-[#f6f8f3] text-ink text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-olive"
                   >
-                    <Wallet className="h-4 w-4" /> Connect
-                    <ChevronDown className={`h-4 w-4 transition-transform ${showConnect ? 'rotate-180' : ''}`} />
+                    <Wallet className="h-4 w-4 text-olive" aria-hidden="true" />
+                    <span>Connect</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-[#525252] transition-transform ${
+                        showConnect ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
                   </button>
                 )}
+
                 {showConnect && !isConnected && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg border border-[#e5e7eb] shadow-sm p-2 z-[60]">
-                    <p className="text-xs font-semibold text-gray-400 uppercase px-3 py-1.5">Select Wallet</p>
+                  <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl border border-[#e5e7eb] shadow-xl p-2 z-[60]">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#737373] px-3 py-2">
+                      Select Wallet
+                    </p>
                     {connectors.map((c) => (
-                      <button key={c.uid} type="button" onClick={(e) => { e.preventDefault(); connect({ connector: c }); setShowConnect(false); }} disabled={isPending} className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors disabled:opacity-50">
-                        <span className="font-medium">{c.name}</span>
+                      <button
+                        key={c.uid}
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          connect({ connector: c });
+                          setShowConnect(false);
+                        }}
+                        disabled={isPending}
+                        className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-ink hover:bg-[#f6f8f3] rounded-xl transition-colors disabled:opacity-50"
+                      >
+                        <span className="font-semibold">{c.name}</span>
                         {isPending && <span className="text-xs text-olive">Connecting...</span>}
                       </button>
                     ))}
                   </div>
                 )}
               </div>
-            </div>
 
-            <button type="button" onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Close menu' : 'Open menu'} aria-expanded={isOpen} aria-controls="mobile-menu" className="lg:hidden p-2 text-gray-600 hover:text-gray-900 focus:outline-none focus:ring-olive rounded-lg">
-              {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
+              {/* Primary Navigation Menu Button — visible on BOTH desktop/laptop AND mobile */}
+              <button
+                type="button"
+                onClick={() => setMenuOpen(!menuOpen)}
+                aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                aria-expanded={menuOpen}
+                aria-controls="kilowattx-nav-menu"
+                className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-sm font-bold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2 ${
+                  menuOpen
+                    ? 'bg-ink text-white hover:bg-[#2a2a2a]'
+                    : 'bg-olive text-white hover:bg-olive-deep shadow-sm'
+                }`}
+              >
+                {menuOpen ? (
+                  <>
+                    <X className="h-4 w-4" aria-hidden="true" />
+                    <span>Close</span>
+                  </>
+                ) : (
+                  <>
+                    <LayoutGrid className="h-4 w-4 hidden sm:inline" aria-hidden="true" />
+                    <Menu className="h-4 w-4 sm:hidden" aria-hidden="true" />
+                    <span>Menu</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
-      </nav>
+      </header>
 
-      {isOpen && (
-        <div id="mobile-menu" className="fixed inset-0 z-[55] bg-white lg:hidden overflow-y-auto">
-          <div className="flex items-center justify-between h-16 px-4 border-b border-gray-100">
-            <Link href="/" className="flex items-center gap-2" onClick={() => setIsOpen(false)}>
-              <div className="bg-olive p-1.5 rounded-lg"><Zap className="h-5 w-5 text-white" /></div>
-              <span className="font-heading text-xl font-bold text-gray-900">KilowattX</span>
-            </Link>
-            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close menu" className="p-2 text-gray-600 focus:outline-none focus:ring-2 focus:ring-olive rounded-lg">
-              <X className="h-6 w-6" />
-            </button>
-          </div>
-          <div className="p-4 space-y-1">
-            <div className="px-4 py-2 flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-500">Currency</span>
-              <CurrencySelector compact />
+      {/* ================= UNIFIED DESKTOP & MOBILE NAVIGATION DRAWER / MEGA-MENU ================= */}
+      {menuOpen && (
+        <div
+          id="kilowattx-nav-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label="KilowattX navigation menu"
+          className="fixed inset-0 z-[60] flex justify-end"
+        >
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
+            onClick={() => setMenuOpen(false)}
+            aria-hidden="true"
+          />
+
+          {/* Slide-over panel */}
+          <div className="relative z-10 w-full max-w-2xl bg-white h-full overflow-y-auto shadow-2xl border-l border-[#e5e7eb] flex flex-col">
+            {/* Panel Header */}
+            <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md flex items-center justify-between px-6 py-4 border-b border-[#eceee9]">
+              <div className="flex items-center gap-2.5">
+                <div className="bg-olive p-1.5 rounded-lg">
+                  <Zap className="h-4 w-4 text-white" aria-hidden="true" />
+                </div>
+                <span className="font-heading font-bold text-lg text-ink">Explore KilowattX</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <CurrencySelector compact />
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="p-2 rounded-full text-[#525252] hover:text-ink hover:bg-[#f6f6f6] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-olive"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
-            <Link href="/login" onClick={() => setIsOpen(false)} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#eef1ea] text-olive font-semibold text-base">
-              <User className="h-5 w-5" /> Login / Sign Up
-            </Link>
-            <div className="border-t border-gray-100 my-3" />
-            {mainLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setIsOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-colors ${
-                  isActive(link.href) ? 'bg-[#eef1ea] text-olive' : 'text-gray-700 hover:bg-gray-50'
-                }`}
+
+            {/* Panel Body */}
+            <div className="p-6 space-y-8 flex-1">
+              {/* Core Platform */}
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[1px] text-olive mb-3">
+                  Core Platform
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {CORE_LINKS.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setMenuOpen(false)}
+                      className={`group flex items-start gap-3 p-3.5 rounded-2xl border transition-all duration-150 ${
+                        isActive(link.href)
+                          ? 'bg-[#eef2e8] border-olive/40 text-olive-deep'
+                          : 'bg-white border-[#eceee9] hover:border-olive/40 hover:bg-[#f9faf7]'
+                      }`}
+                    >
+                      <div
+                        className={`p-2 rounded-xl shrink-0 transition-colors ${
+                          isActive(link.href)
+                            ? 'bg-olive text-white'
+                            : 'bg-[#f3f5ef] text-olive group-hover:bg-olive group-hover:text-white'
+                        }`}
+                      >
+                        <link.icon className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <p className="font-heading font-bold text-sm text-ink">{link.label}</p>
+                        <p className="text-xs text-[#525252] mt-0.5">{link.desc}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              {/* Marketplace & Web3 */}
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[1px] text-olive mb-3">
+                  Marketplace &amp; Finance
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {MARKETPLACE_LINKS.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setMenuOpen(false)}
+                      className={`group flex items-start gap-3 p-3.5 rounded-2xl border transition-all duration-150 ${
+                        isActive(link.href)
+                          ? 'bg-[#eef2e8] border-olive/40 text-olive-deep'
+                          : 'bg-white border-[#eceee9] hover:border-olive/40 hover:bg-[#f9faf7]'
+                      }`}
+                    >
+                      <div
+                        className={`p-2 rounded-xl shrink-0 transition-colors ${
+                          isActive(link.href)
+                            ? 'bg-olive text-white'
+                            : 'bg-[#f3f5ef] text-olive group-hover:bg-olive group-hover:text-white'
+                        }`}
+                      >
+                        <link.icon className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <p className="font-heading font-bold text-sm text-ink">{link.label}</p>
+                        <p className="text-xs text-[#525252] mt-0.5">{link.desc}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              {/* Featured Partner: InvestorList */}
+              <a
+                href="https://investorlist.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Visit InvestorList to discover and connect with startup investors (opens in a new tab)"
+                className="group flex items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-[#f3f6ee] to-[#eef2e8] border border-olive/30 hover:border-olive transition-all"
               >
-                <link.icon className="h-5 w-5" />
-                {link.label}
-              </Link>
-            ))}
-            <div className="border-t border-gray-100 my-3" />
-            {moreLinks.map((link) => (
+                <div className="flex items-center gap-3.5">
+                  <div className="p-2.5 rounded-xl bg-olive text-white shrink-0">
+                    <Building2 className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="font-heading font-bold text-sm text-olive-deep flex items-center gap-1.5">
+                      <span>InvestorList &mdash; Find Investors</span>
+                    </p>
+                    <p className="text-xs text-[#525252] mt-0.5">
+                      Curated global directory of VCs, angels &amp; impact funds at investorlist.com
+                    </p>
+                  </div>
+                </div>
+                <ArrowUpRight
+                  className="h-5 w-5 text-olive shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </a>
+
+              {/* Company & Support */}
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[1px] text-olive mb-3">
+                  Company &amp; Support
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {COMPANY_LINKS.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setMenuOpen(false)}
+                      className={`group flex items-center gap-3 p-3 rounded-xl border transition-all duration-150 ${
+                        isActive(link.href)
+                          ? 'bg-[#eef2e8] border-olive/40 text-olive-deep'
+                          : 'bg-white border-[#eceee9] hover:border-olive/40 hover:bg-[#f9faf7]'
+                      }`}
+                    >
+                      <link.icon className="h-4 w-4 text-olive shrink-0" aria-hidden="true" />
+                      <div>
+                        <p className="font-heading font-bold text-sm text-ink">{link.label}</p>
+                        <p className="text-xs text-[#525252]">{link.desc}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Panel Footer — Account & Wallet Actions */}
+            <div className="sticky bottom-0 bg-[#f9faf7] border-t border-[#e5e7eb] p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setIsOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-colors ${
-                  isActive(link.href) ? 'bg-[#eef1ea] text-olive' : 'text-gray-600 hover:bg-gray-50'
-                }`}
+                href="/login"
+                onClick={() => setMenuOpen(false)}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-olive text-white font-bold text-sm hover:bg-olive-deep transition-colors"
               >
-                <link.icon className="h-5 w-5" />
-                {link.label}
+                <User className="h-4 w-4" aria-hidden="true" />
+                <span>Login / Sign Up</span>
               </Link>
-            ))}
-            <a
-              href="https://investorlist.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setIsOpen(false)}
-              aria-label="InvestorList — Find startup investors (opens in a new tab)"
-              className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-base font-semibold bg-[#f6f8f3] text-olive-deep hover:bg-[#eef1ea] transition-colors"
-            >
-              <span className="flex items-center gap-3">
-                <Building2 className="h-5 w-5 text-olive" aria-hidden="true" />
-                InvestorList — Find Investors
-              </span>
-              <ArrowUpRight className="h-4 w-4 text-olive" aria-hidden="true" />
-            </a>
-            <div className="border-t border-gray-100 my-3" />
-            <div className="pt-2 px-4">
+
               {isConnected ? (
-                <div className="flex items-center gap-2 bg-gray-100 px-4 py-3 rounded-xl">
-                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                  <span className="text-sm font-medium text-gray-700">{fmt(address!)}</span>
-                  <button type="button" onClick={() => { disconnect(); setIsOpen(false); }} className="text-xs text-red-500 font-semibold ml-auto">Disconnect</button>
+                <div className="flex items-center justify-between sm:justify-end gap-2 bg-white border border-[#e5e7eb] px-4 py-2 rounded-full">
+                  <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                  <span className="text-xs font-semibold text-ink">{fmt(address!)}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      disconnect();
+                      setMenuOpen(false);
+                    }}
+                    className="text-xs text-red-600 font-semibold ml-1"
+                  >
+                    Disconnect
+                  </button>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  {connectors.map((c) => (
+                <div className="flex flex-wrap gap-2">
+                  {connectors.slice(0, 2).map((c) => (
                     <button
                       key={c.uid}
                       type="button"
-                      onClick={() => { connect({ connector: c }); setIsOpen(false); }}
+                      onClick={() => {
+                        connect({ connector: c });
+                        setMenuOpen(false);
+                      }}
                       disabled={isPending}
-                      className="w-full bg-olive text-white px-4 py-3 rounded-xl font-semibold text-base flex items-center justify-center gap-2 disabled:opacity-50"
+                      className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full border border-[#d9dfd2] bg-white hover:border-olive text-ink font-semibold text-xs transition-colors disabled:opacity-50"
                     >
-                      <Wallet className="h-5 w-5" /> {c.name}
+                      <Wallet className="h-3.5 w-3.5 text-olive" aria-hidden="true" />
+                      <span>{c.name}</span>
                     </button>
                   ))}
                 </div>
