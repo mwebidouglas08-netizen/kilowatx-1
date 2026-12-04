@@ -1,6 +1,38 @@
+# Dependencies
 node_modules/
+.pnp
+.pnp.js
+
+# Build output
 .next/
+out/
 dist/
-.env.local
+build/
+*.tsbuildinfo
+
+# Environment / secrets
 .env
+.env.local
+.env.*.local
+.env.*.production
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Supabase / local tooling
+supabase/.branches/
+supabase/.temp/
+
+# OS / editor
+.DS_Store
+Thumbs.db
 *.zip
+tsconfig.tsbuildinfo

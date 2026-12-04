@@ -1,15 +1,14 @@
+import { API_BASE_URL, API_V1 } from './api';
+
+export { API_BASE_URL, API_V1 };
+
 export const ENERGY_TOKEN_ADDRESS = process.env.NEXT_PUBLIC_ENERGY_TOKEN_ADDRESS as `0x${string}` | undefined;
 export const METER_MANAGER_ADDRESS = process.env.NEXT_PUBLIC_METER_MANAGER_ADDRESS as `0x${string}` | undefined;
 export const NFT_CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_NFT_CONTRACT_ADDRESS as `0x${string}` | undefined;
 export const DAO_CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_DAO_CONTRACT_ADDRESS as `0x${string}` | undefined;
 
-const _rawApiBase = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim().replace(/\/$/, '');
-const apiBaseUrl = !_rawApiBase || _rawApiBase.includes('kilowattx-backend') ? 'https://kilowatx-1.onrender.com' : _rawApiBase;
-if (!process.env.NEXT_PUBLIC_API_BASE_URL && typeof window !== 'undefined') {
-  console.warn('NEXT_PUBLIC_API_BASE_URL is not set. Using fallback:', apiBaseUrl);
-}
-export const API_BASE_URL = apiBaseUrl;
-export const API_V1 = '/api/v1';
+/** True when the app is not talking to a real backend yet. */
+export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE !== 'false';
 
 export const energyTokenAbi = [
   {
@@ -25,7 +24,7 @@ export const energyTokenAbi = [
     outputs: [{ name: '', type: 'uint256' }],
     stateMutability: 'view',
     type: 'function',
-  }
+  },
 ] as const;
 
 export const meterManagerAbi = [
@@ -35,7 +34,7 @@ export const meterManagerAbi = [
     outputs: [],
     stateMutability: 'nonpayable',
     type: 'function',
-  }
+  },
 ] as const;
 
 export const nftAbi = [
@@ -45,7 +44,7 @@ export const nftAbi = [
     outputs: [],
     stateMutability: 'payable',
     type: 'function',
-  }
+  },
 ] as const;
 
 export const daoAbi = [
@@ -55,5 +54,8 @@ export const daoAbi = [
     outputs: [],
     stateMutability: 'nonpayable',
     type: 'function',
-  }
+  },
 ] as const;
+
+/** Display toggle used by pages that render simulated values. */
+export const showDemoBadge = DEMO_MODE;

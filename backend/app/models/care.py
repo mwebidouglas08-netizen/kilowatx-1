@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Enum as SQLEnum
+from sqlalchemy import Column, DateTime, Enum as SQLEnum, Float, ForeignKey, Integer, Numeric, String
 from sqlalchemy.sql import func
 import enum
 from app.database import Base
@@ -21,9 +21,9 @@ class ServiceRequest(Base):
     issue_type = Column(String(100), nullable=False) # e.g., "Inverter Error", "Panel Cleaning"
     description = Column(String(1000), nullable=True)
     photo_url = Column(String(500), nullable=True)
-    estimated_min = Column(Float, nullable=True)
-    estimated_max = Column(Float, nullable=True)
-    quoted_price = Column(Float, nullable=True)
+    estimated_min = Column(Numeric(12, 2), nullable=True)
+    estimated_max = Column(Numeric(12, 2), nullable=True)
+    quoted_price = Column(Numeric(12, 2), nullable=True)
     status = Column(SQLEnum(RequestStatus), default=RequestStatus.PENDING)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())

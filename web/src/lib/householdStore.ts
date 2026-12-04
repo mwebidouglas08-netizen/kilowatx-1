@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
+import { API_BASE_URL } from './api';
 
 export interface HouseholdProfile {
   id: string;
@@ -16,10 +17,7 @@ export interface HouseholdProfile {
 
 const CURRENT_HOUSEHOLD_KEY = 'kilowattx_household_id';
 const LOCAL_HOUSEHOLDS_KEY = 'kilowattx_household_profiles_local';
-const API_BASE = (() => {
-  const raw = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim().replace(/\/$/, '');
-  return !raw || raw.includes('kilowattx-backend') ? 'https://kilowatx-1.onrender.com' : raw;
-})();
+const API_BASE = API_BASE_URL;
 
 function isMissingTableError(err: any): boolean {
   const msg = (err?.message || '') + (err?.details || '') + (err?.hint || '');

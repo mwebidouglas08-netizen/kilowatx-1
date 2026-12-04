@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
 import { adminMonitorStore } from './adminMonitorStore';
+import { API_BASE_URL } from './api';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 export type UserRole = 'household' | 'technician' | 'admin';
@@ -219,8 +220,7 @@ export const authStore = {
 
     // Fire welcome email (non-blocking)
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://kilowatx-1.onrender.com';
-      fetch(`${apiBase}/api/v1/care/email/notify`, {
+      fetch(`${API_BASE_URL}/api/v1/care/email/notify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to_email: email, name, type: 'household_welcome' }),

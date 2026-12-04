@@ -1,163 +1,146 @@
-from web3 import AsyncWeb3, AsyncHTTPProvider
-from web3.middleware import geth_poa_middleware
-from eth_account import Account
-from app.config import settings
+import asyncio
 import json
 import logging
+from typing import Optional
+
+from eth_account import Account
+from web3 import AsyncHTTPProvider, AsyncWeb3
+from web3.middleware import async_geth_poa_middleware
+
+from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-ENERGY_TOKEN_ABI = json.loads("""[
-    {
-        "inputs": [{"name": "account", "type": "address"}],
-        "name": "balanceOf",
-        "outputs": [{"name": "", "type": "uint256"}],
-        "stateMutability": "view",
-        "type": "function"
-    },
-    {
-        "inputs": [{"name": "to", "type": "address"}, {"name": "amount", "type": "uint256"}],
-        "name": "transfer",
-        "outputs": [{"name": "", "type": "bool"}],
-        "stateMutability": "nonpayable",
-        "type": "function"
-    }
-]""")
+ENERGY_TOKEN_ABI = json.loads(
+    """[
+    {"inputs":[{"name":"account","type":"address"}],"name":"balanceOf","outputs":[{"name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+    {"inputs":[{"name":"to","type":"address"},{"name":"amount","type":"uint256"}],"name":"transfer","outputs":[{"name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"}
+]"""
+)
 
-METER_MANAGER_ABI = json.loads("""[
-    {
-        "inputs": [{"name": "_meterId", "type": "string"}, {"name": "_kwhAmount", "type": "uint256"}],
-        "name": "topUpEnergy",
-        "outputs": [],
-        "stateMutability": "nonpayable",
-        "type": "function"
-    },
-    {
-        "inputs": [{"name": "_meterId", "type": "string"}, {"name": "_kwhConsumed", "type": "uint256"}],
-        "name": "recordConsumption",
-        "outputs": [],
-        "stateMutability": "nonpayable",
-        "type": "function"
-    },
-    {
-        "inputs": [{"name": "", "type": "string"}],
-        "name": "meterOwners",
-        "outputs": [{"name": "", "type": "address"}],
-        "stateMutability": "view",
-        "type": "function"
-    }
-]""")
+METER_MANAGER_ABI = json.loads(
+    """[
+    {"inputs":[{"name":"_meterId","type":"string"},{"name":"_kwhAmount","type":"uint256"}],"name":"topUpEnergy","outputs":[],"stateMutability":"nonpayable","type":"function"},
+    {"inputs":[{"name":"_meterId","type":"string"},{"name":"_kwhConsumed","type":"uint256"}],"name":"recordConsumption","outputs":[],"stateMutability":"nonpayable","type":"function"},
+    {"inputs":[{"name":"","type":"string"}],"name":"meterOwners","outputs":[{"name":"","type":"address"}],"stateMutability":"view","type":"function"}
+]"""
+)
+
+# Single source of truth for token decimals: 1 kWh == 1e18 base units.
+KWH_DECIMALS = 18
+ZERO_ADDRESS = "0x0000000000000000000000000000000000000000"
+
+
+def kwh_to_units(kwh: float) -> int:
+    if kwh < 0:
+        raise ValueError("kwh must be non-negative")
+    return int(round(kwh * 10**KWH_DECIMALS))
+
+
+def units_to_kwh(units: int) -> float:
+    return units / 10**KWH_DECIMALS
 
 
 class BlockchainService:
-    def __init__(self):
-        self.w3 = AsyncWeb3(AsyncHTTPProvider(settings.RPC_URL))
-        self.w3.middleware_onion.inject(geth_poa_middleware, layer=0)
-        
+    def __init__(self) -> None:
+        self.w3 = AsyncWeb3(AsyncHTTPProvider(settings.RPC_URL, request_kwargs={"timeout": 20}))
+        self.w3.middleware_onion.inject(async_geth_poa_middleware, layer=0)
+
         self.account = None
-        self.oracle_address = None
-        
+        self.oracle_address: Optional[str] = None
+        self._nonce_lock = asyncio.Lock()
+
         pk = settings.ORACLE_PRIVATE_KEY
         if pk and pk.startswith("0x") and len(pk) == 66:
             try:
                 self.account = Account.from_key(pk)
                 self.oracle_address = self.account.address
-                logger.info("Oracle initialized successfully")
-            except Exception as e:
-                logger.error("Failed to parse ORACLE_PRIVATE_KEY")
+                logger.info("Oracle account initialized")
+            except Exception:
+                logger.exception("Failed to parse ORACLE_PRIVATE_KEY")
         else:
-            logger.warning("ORACLE_PRIVATE_KEY is missing or invalid. Oracle write operations will be disabled.")
+            logger.warning("ORACLE_PRIVATE_KEY missing or invalid; oracle writes are disabled")
 
     async def get_energy_balance(self, wallet_address: str) -> float:
+        if not settings.ENERGY_TOKEN_ADDRESS:
+            return 0.0
         try:
-            if not settings.ENERGY_TOKEN_ADDRESS:
-                return 0.0
             contract = self.w3.eth.contract(
-                address=settings.ENERGY_TOKEN_ADDRESS,
-                abi=ENERGY_TOKEN_ABI
+                address=AsyncWeb3.to_checksum_address(settings.ENERGY_TOKEN_ADDRESS),
+                abi=ENERGY_TOKEN_ABI,
             )
-            balance_wei = await contract.functions.balanceOf(wallet_address).call()
-            return balance_wei / 10**18
-        except Exception as e:
-            logger.error("Error getting balance")
+            balance = await contract.functions.balanceOf(
+                AsyncWeb3.to_checksum_address(wallet_address)
+            ).call()
+            return units_to_kwh(balance)
+        except Exception:
+            logger.exception("Error reading energy balance")
             return 0.0
 
     async def get_meter_owner(self, meter_id: str) -> str:
+        if not settings.METER_MANAGER_ADDRESS:
+            return ZERO_ADDRESS
         try:
-            if not settings.METER_MANAGER_ADDRESS:
-                return "0x0000000000000000000000000000000000000000"
             contract = self.w3.eth.contract(
-                address=settings.METER_MANAGER_ADDRESS,
-                abi=METER_MANAGER_ABI
+                address=AsyncWeb3.to_checksum_address(settings.METER_MANAGER_ADDRESS),
+                abi=METER_MANAGER_ABI,
             )
             return await contract.functions.meterOwners(meter_id).call()
-        except Exception as e:
-            logger.error("Error getting meter owner")
-            return "0x0000000000000000000000000000000000000000"
+        except Exception:
+            logger.exception("Error reading meter owner")
+            return ZERO_ADDRESS
+
+    async def _submit(self, function_name: str, *fn_args, kwh_amount: float) -> str:
+        if not self.account:
+            raise RuntimeError("Oracle account not initialized (ORACLE_PRIVATE_KEY).")
+        if not settings.METER_MANAGER_ADDRESS:
+            raise RuntimeError("METER_MANAGER_ADDRESS is not configured.")
+
+        contract = self.w3.eth.contract(
+            address=AsyncWeb3.to_checksum_address(settings.METER_MANAGER_ADDRESS),
+            abi=METER_MANAGER_ABI,
+        )
+        call = contract.functions[function_name](*fn_args, kwh_to_units(kwh_amount))
+
+        async with self._nonce_lock:
+            nonce = await self.w3.eth.get_transaction_count(self.oracle_address, "pending")
+            try:
+                priority_fee = await self.w3.eth.max_priority_fee
+            except Exception:
+                priority_fee = self.w3.to_wei("0.001", "gwei")
+            latest = await self.w3.eth.get_block("latest")
+            base_fee = latest.get("baseFeePerGas") or self.w3.to_wei("0.01", "gwei")
+            max_fee = int(base_fee * 2 + priority_fee)
+
+            tx = await call.build_transaction(
+                {
+                    "from": self.oracle_address,
+                    "nonce": nonce,
+                    "chainId": settings.CHAIN_ID,
+                    "maxFeePerGas": max_fee,
+                    "maxPriorityFeePerGas": priority_fee,
+                }
+            )
+            # Let the node estimate gas; fall back to a safe default.
+            try:
+                tx["gas"] = int((await self.w3.eth.estimate_gas(tx)) * 1.2)
+            except Exception:
+                tx["gas"] = 250_000
+
+            signed = self.account.sign_transaction(tx)
+            tx_hash = await self.w3.eth.send_raw_transaction(signed.rawTransaction)
+
+        receipt = await self.w3.eth.wait_for_transaction_receipt(tx_hash, timeout=120)
+        if receipt.get("status") != 1:
+            raise RuntimeError(f"Transaction reverted: {tx_hash.hex()}")
+        logger.info("%s confirmed: %s", function_name, tx_hash.hex())
+        return tx_hash.hex()
 
     async def top_up_energy(self, meter_id: str, kwh_amount: float) -> str:
-        if not self.account:
-            raise Exception("Oracle account not initialized. Check ORACLE_PRIVATE_KEY in environment variables.")
-        try:
-            contract = self.w3.eth.contract(
-                address=settings.METER_MANAGER_ADDRESS,
-                abi=METER_MANAGER_ABI
-            )
-            amount_wei = int(kwh_amount * 10**18)
-
-            nonce = await self.w3.eth.get_transaction_count(self.oracle_address)
-            tx = contract.functions.topUpEnergy(
-                meter_id, amount_wei
-            ).build_transaction({
-                'from': self.oracle_address,
-                'nonce': nonce,
-                'gas': 200000,
-                'maxFeePerGas': self.w3.to_wei('2', 'gwei'),
-                'maxPriorityFeePerGas': self.w3.to_wei('1', 'gwei'),
-                'chainId': settings.CHAIN_ID,
-            })
-
-            signed_tx = self.account.sign_transaction(tx)
-            tx_hash = await self.w3.eth.send_raw_transaction(signed_tx.rawTransaction)
-            receipt = await self.w3.eth.wait_for_transaction_receipt(tx_hash)
-
-            logger.info("Top-up transaction successful")
-            return tx_hash.hex()
-        except Exception as e:
-            logger.error("Top-up failed")
-            raise
+        return await self._submit("topUpEnergy", meter_id, kwh_amount=kwh_amount)
 
     async def record_consumption(self, meter_id: str, kwh_consumed: float) -> str:
-        if not self.account:
-            raise Exception("Oracle account not initialized. Check ORACLE_PRIVATE_KEY in environment variables.")
-        try:
-            contract = self.w3.eth.contract(
-                address=settings.METER_MANAGER_ADDRESS,
-                abi=METER_MANAGER_ABI
-            )
-            amount_wei = int(kwh_consumed * 10**18)
-
-            nonce = await self.w3.eth.get_transaction_count(self.oracle_address)
-            tx = contract.functions.recordConsumption(
-                meter_id, amount_wei
-            ).build_transaction({
-                'from': self.oracle_address,
-                'nonce': nonce,
-                'gas': 200000,
-                'maxFeePerGas': self.w3.to_wei('2', 'gwei'),
-                'maxPriorityFeePerGas': self.w3.to_wei('1', 'gwei'),
-                'chainId': settings.CHAIN_ID,
-            })
-
-            signed_tx = self.account.sign_transaction(tx)
-            tx_hash = await self.w3.eth.send_raw_transaction(signed_tx.rawTransaction)
-            receipt = await self.w3.eth.wait_for_transaction_receipt(tx_hash)
-
-            logger.info("Consumption recorded successfully")
-            return tx_hash.hex()
-        except Exception as e:
-            logger.error("Record consumption failed")
-            raise
+        return await self._submit("recordConsumption", meter_id, kwh_amount=kwh_consumed)
 
 
 blockchain_service = BlockchainService()

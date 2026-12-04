@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
+import { API_BASE_URL as API_BASE } from './api';
 import { adminMonitorStore } from './adminMonitorStore';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
@@ -70,9 +71,6 @@ export interface Notification {
 
 const CURRENT_TECH_KEY = 'kilowattx_current_tech_id';
 const CURRENT_USER_KEY = 'kilowattx_current_user_id';
-const _rawBase = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim().replace(/\/$/, '');
-const API_BASE = !_rawBase || _rawBase.includes('kilowattx-backend') ? 'https://kilowatx-1.onrender.com' : _rawBase;
-
 function fireAndForgetEmail(body: Record<string, any>) {
   const base = API_BASE;
   try {

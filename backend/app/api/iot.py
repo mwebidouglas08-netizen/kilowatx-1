@@ -1,18 +1,18 @@
-from fastapi import APIRouter, HTTPException
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException
+
 from app.schemas.meter import MeterReadingCreate
 from app.services.oracle import oracle_service
-import logging
+from app.utils.security import require_meter_signature
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.post("/reading")
+@router.post("/reading", dependencies=[Depends(require_meter_signature)])
 async def receive_meter_reading(reading: MeterReadingCreate):
-    """
-    Receive telemetry from IoT smart meters.
-    This endpoint is called by the physical meters or IoT gateway.
-    """
+    """Receive telemetry from IoT smart meters (HMAC-authenticated when enabled)."""
     try:
         result = await oracle_service.process_meter_reading(
             meter_id=reading.meter_id,
@@ -23,16 +23,19 @@ async def receive_meter_reading(reading: MeterReadingCreate):
             is_clean_energy=reading.is_clean_energy,
         )
         return result
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
-    except Exception as e:
-        logger.error(f"Meter reading failed: {e}")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Telemetry storage unavailable")
+    except Exception:
+        logger.exception("Meter reading failed")
         raise HTTPException(status_code=500, detail="Failed to process meter reading")
 
 
-@router.post("/readings/batch")
+@router.post("/readings/batch", dependencies=[Depends(require_meter_signature)])
 async def receive_batch_readings(readings: list[MeterReadingCreate]):
-    """Process multiple meter readings at once (for IoT gateways)"""
+    if len(readings) > 500:
+        raise HTTPException(status_code=413, detail="Batch too large (max 500)")
     results = []
     for reading in readings:
         try:
@@ -45,6 +48,6 @@ async def receive_batch_readings(readings: list[MeterReadingCreate]):
                 is_clean_energy=reading.is_clean_energy,
             )
             results.append({"meter_id": reading.meter_id, "success": True, "tx_hash": result["tx_hash"]})
-        except Exception as e:
-            results.append({"meter_id": reading.meter_id, "success": False, "error": str(e)})
+        except Exception as exc:
+            results.append({"meter_id": reading.meter_id, "success": False, "error": str(exc)})
     return {"results": results}

@@ -5,7 +5,9 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: starter
-    healthCheckPath: /health
+    # /readyz fails when the database is unreachable, so Render restarts
+    # unhealthy instances instead of routing traffic to them.
+    healthCheckPath: /readyz
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -19,7 +21,7 @@ services:
       - key: ENVIRONMENT
         value: production
       - key: DEBUG
-        value: false
+        value: "false"
       - key: RPC_URL
         sync: false
       - key: CHAIN_ID
@@ -30,6 +32,8 @@ services:
         sync: false
       - key: METER_MANAGER_ADDRESS
         sync: false
+      - key: MPESA_ENVIRONMENT
+        value: sandbox
       - key: MPESA_CONSUMER_KEY
         sync: false
       - key: MPESA_CONSUMER_SECRET
@@ -40,14 +44,30 @@ services:
         sync: false
       - key: MPESA_CALLBACK_URL
         sync: false
+      - key: MPESA_CALLBACK_TOKEN
+        generateValue: true
       - key: KPLC_API_URL
         sync: false
       - key: KPLC_API_KEY
         sync: false
       - key: FRONTEND_URL
-        value: https://kilowattx-user-frontend-rouge.vercel.app
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
       - key: SECRET_KEY
         generateValue: true
+      - key: ORACLE_API_KEY
+        generateValue: true
+      - key: METER_AUTH_REQUIRED
+        value: "true"
+      - key: METER_HMAC_SECRET
+        generateValue: true
+      - key: KEEPER_ENABLED
+        value: "true"
+      - key: AUTO_TOPUP_ENABLED
+        value: "false"
+      - key: KES_PER_KWH
+        value: "25"
 
   - type: redis
     name: kilowattx-redis
