@@ -238,7 +238,7 @@ export const authStore = {
         email: cleanEmail,
         password,
         options: {
-          emailRedirectTo: `${getAppOrigin()}/dashboard`,
+          emailRedirectTo: `${getAppOrigin()}/auth/callback`,
           data: {
             name: name.trim(),
             full_name: name.trim(),
@@ -385,7 +385,7 @@ export const authStore = {
     const cleanEmail = email.trim().toLowerCase();
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-        redirectTo: `${getAppOrigin()}/login`,
+        redirectTo: `${getAppOrigin()}/reset-password`,
       });
       if (error) throw error;
     } catch (err: any) {
