@@ -27,7 +27,40 @@ export default function AdminDashboard() {
   const solarCompanies = useSolarCompanies();
   const [tab, setTab] = useState<Tab>('overview');
   const [households, setHouseholds] = useState<any[]>([]);
-  useEffect(() => { householdStore.getAll().then(setHouseholds); }, [tab]);
+  const [registeredUsers, setRegisteredUsers] = useState<any[]>([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [roleFilter, setRoleFilter] = useState<'all' | 'household' | 'technician' | 'admin'>('all');
+
+  const loadRegisteredUsers = async () => {
+    setUsersLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('user_accounts')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (!error && Array.isArray(data)) {
+        setRegisteredUsers(data);
+      }
+    } catch {}
+    setUsersLoading(false);
+  };
+
+  useEffect(() => {
+    householdStore.getAll().then(setHouseholds);
+    loadRegisteredUsers();
+  }, [tab]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('admin-user-accounts')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_accounts' }, () => {
+        loadRegisteredUsers();
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
   const [allNotifications, setAllNotifications] = useState<any[]>([]);
   useEffect(() => { if (tab === 'notifications') careStore.getAllNotifications().then(setAllNotifications); }, [tab]);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
@@ -508,6 +541,115 @@ export default function AdminDashboard() {
 
         {tab === 'users' && (
           <div className="space-y-6">
+            {/* Registered App Users (synced from Supabase Auth -> public.user_accounts) */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <div className="p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h2 className="font-bold flex items-center gap-2 text-gray-900">
+                    <Users className="h-4 w-4 text-olive" /> Registered App Users ({registeredUsers.length})
+                  </h2>
+                  <p className="text-xs text-gray-500 mt-0.5">Live synced from Supabase Auth &bull; all signups appear automatically</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={roleFilter}
+                    onChange={(e) => setRoleFilter(e.target.value as any)}
+                    aria-label="Filter users by role"
+                    className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700"
+                  >
+                    <option value="all">All Roles</option>
+                    <option value="household">Household</option>
+                    <option value="technician">Technician</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={loadRegisteredUsers}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${usersLoading ? 'animate-spin' : ''}`} />
+                    Refresh
+                  </button>
+                </div>
+              </div>
+              {registeredUsers.length === 0 ? (
+                <div className="p-8 text-center text-sm text-gray-500">
+                  {usersLoading ? 'Loading registered users...' : 'No registered users yet.'}
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-gray-50 text-xs text-gray-500">
+                      <tr>
+                        <th className="text-left p-3 font-semibold">User</th>
+                        <th className="text-left p-3 font-semibold">Contact</th>
+                        <th className="text-left p-3 font-semibold">Role</th>
+                        <th className="text-left p-3 font-semibold">Joined / Last Login</th>
+                        <th className="text-right p-3 font-semibold">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {registeredUsers
+                        .filter((u) => roleFilter === 'all' || u.role === roleFilter)
+                        .filter((u) => !search || `${u.name} ${u.email} ${u.phone} ${u.role}`.toLowerCase().includes(search.toLowerCase()))
+                        .map((u: any) => (
+                          <tr key={u.id} className="hover:bg-gray-50">
+                            <td className="p-3">
+                              <p className="font-semibold text-gray-900">{u.name || 'Unnamed User'}</p>
+                              <p className="text-[11px] text-gray-400 font-mono">{u.id}</p>
+                            </td>
+                            <td className="p-3 text-xs">
+                              <p className="text-gray-800 font-medium">{u.email}</p>
+                              <p className="text-gray-500">{u.phone || '—'}</p>
+                            </td>
+                            <td className="p-3">
+                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                                u.role === 'admin'
+                                  ? 'bg-purple-100 text-purple-800'
+                                  : u.role === 'technician'
+                                  ? 'bg-blue-100 text-blue-800'
+                                  : 'bg-emerald-100 text-emerald-800'
+                              }`}>
+                                {u.role || 'household'}
+                              </span>
+                            </td>
+                            <td className="p-3 text-xs text-gray-500">
+                              <p>Joined: {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</p>
+                              <p className="text-gray-400">Last login: {u.last_login ? new Date(u.last_login).toLocaleString() : '—'}</p>
+                            </td>
+                            <td className="p-3">
+                              <div className="flex justify-end gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setContactModal({ email: u.email, name: u.name || u.email })}
+                                  className="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100"
+                                  title="Email user"
+                                >
+                                  <Mail className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (!confirm(`Remove user record ${u.email} from user_accounts?`)) return;
+                                    await supabase.from('user_accounts').delete().eq('id', u.id);
+                                    loadRegisteredUsers();
+                                    setToast({ isVisible: true, message: `Removed ${u.email}`, type: 'info' });
+                                  }}
+                                  className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
+                                  title="Delete user record"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
               <div className="p-6 border-b border-gray-100 flex justify-between">
                 <h2 className="font-bold flex items-center gap-2"><Home className="h-4 w-4" /> Households ({households.length})</h2>
