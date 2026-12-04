@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Zap, Menu, X, Wallet, ChevronDown, User, Home, Sun, Wrench, Leaf, Package, Shield, Globe, TrendingUp, BarChart3, Coins, Vote } from 'lucide-react';
+import { Zap, Menu, X, Wallet, ChevronDown, User, Home, Sun, Wrench, Leaf, Package, Shield, Globe, TrendingUp, BarChart3, Coins, Vote, ArrowUpRight, Building2 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAccount, useDisconnect, useConnect } from 'wagmi';
 import { CurrencySelector } from '@/components/ui/CurrencySelector';
@@ -117,6 +117,20 @@ export function Navbar() {
                         {link.label}
                       </Link>
                     ))}
+                    <div className="my-1 border-t border-gray-100" />
+                    <a
+                      href="https://investorlist.com/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="InvestorList — Find startup investors (opens in a new tab)"
+                      className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-olive hover:bg-[#eef1ea] transition-colors"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Building2 className="h-4 w-4" aria-hidden="true" />
+                        InvestorList
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
                   </div>
                 )}
               </div>
@@ -215,6 +229,20 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
+            <a
+              href="https://investorlist.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setIsOpen(false)}
+              aria-label="InvestorList — Find startup investors (opens in a new tab)"
+              className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-base font-semibold bg-[#f6f8f3] text-olive-deep hover:bg-[#eef1ea] transition-colors"
+            >
+              <span className="flex items-center gap-3">
+                <Building2 className="h-5 w-5 text-olive" aria-hidden="true" />
+                InvestorList — Find Investors
+              </span>
+              <ArrowUpRight className="h-4 w-4 text-olive" aria-hidden="true" />
+            </a>
             <div className="border-t border-gray-100 my-3" />
             <div className="pt-2 px-4">
               {isConnected ? (
