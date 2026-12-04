@@ -3,7 +3,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { CountUp } from '@/components/TextAnimation';
-import { Zap, Phone, Mail, MapPin, ArrowRight, ArrowUp, CheckCircle2, Facebook, Instagram, Linkedin } from 'lucide-react';
+import { InvestorListBanner } from '@/components/InvestorListBanner';
+import { Zap, Phone, Mail, MapPin, ArrowRight, ArrowUp, ArrowUpRight, CheckCircle2, Facebook, Instagram, Linkedin } from 'lucide-react';
 
 /* Real HD images — all verified Pexels 200 OK (no AI imagery) */
 /* HERO: woman crouching over a smoky open wood fire — the energy-poverty struggle KilowattX solves.
@@ -213,7 +214,7 @@ export default function Home() {
       <section className="w-full bg-warmpaper py-16 sm:py-24">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="font-heading font-bold text-2xl sm:text-3xl text-center tracking-tight mb-10 sm:mb-12">Our Network</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-l border-[#e5e7eb] bg-white">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 border-t border-l border-[#e5e7eb] bg-white">
             {[
               { name: 'M-KOPA', domain: 'm-kopa.com' },
               { name: 'd.light', domain: 'dlight.com' },
@@ -233,9 +234,22 @@ export default function Home() {
                 <span className="text-sm font-semibold text-[#525252]">{co.name}</span>
               </div>
             ))}
+            <a
+              href="https://investorlist.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Visit InvestorList — curated global investor directory for startup founders (opens in a new tab)"
+              className="group col-span-2 sm:col-span-3 lg:col-span-1 flex items-center justify-center gap-1.5 border-b border-r border-[#e5e7eb] px-4 py-6 bg-[#f6f8f3] hover:bg-olive hover:text-white transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-inset"
+            >
+              <span className="text-sm font-bold text-olive-deep group-hover:text-white transition-colors">InvestorList</span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-olive group-hover:text-white transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+            </a>
           </div>
         </div>
       </section>
+
+      {/* ================= INVESTORLIST — featured founder & investor directory ================= */}
+      <InvestorListBanner variant="light" />
 
       {/* ================= IMPACT — big honest numbers ================= */}
       <section className="w-full bg-olive py-16 sm:py-20 text-white">
@@ -330,6 +344,18 @@ export default function Home() {
                 ].map((l) => (
                   <li key={l.href}><Link href={l.href} className="hover:text-white hover:underline underline-offset-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-olive rounded-sm">{l.label}</Link></li>
                 ))}
+                <li className="pt-2 border-t border-white/10">
+                  <a
+                    href="https://investorlist.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Visit InvestorList to find startup investors (opens in a new tab)"
+                    className="inline-flex items-center gap-1.5 text-olive-soft font-semibold hover:text-white hover:underline underline-offset-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-olive rounded-sm"
+                  >
+                    <span>InvestorList — Find Investors</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </li>
               </ul>
             </div>
             <div className="lg:col-span-4">
