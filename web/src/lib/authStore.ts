@@ -317,6 +317,25 @@ export const authStore = {
       } as any);
     } catch {}
 
+    // Send branded KilowattX Welcome Email via Supabase Edge Function immediately on signup
+    try {
+      const sentKey = `kilowattx_welcome_sent_${userId}`;
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(sentKey, '1');
+        } catch {}
+      }
+      supabase.functions
+        .invoke('send-welcome-email', {
+          body: {
+            email: cleanEmail,
+            name: name.trim(),
+            appUrl: getAppOrigin(),
+          },
+        })
+        .catch(() => {});
+    } catch {}
+
     notify();
     adminMonitorStore
       .logEvent(
