@@ -63,7 +63,7 @@ export default function AuthCallbackPage() {
         const destination =
           role === 'admin' ? '/admin' : role === 'technician' ? '/care/technician' : '/dashboard';
 
-        // Trigger the branded KilowattX Welcome Email immediately after verification (once per user)
+        // Trigger the KilowattX Welcome Email via Supabase Edge Function (once per user)
         if (verifiedUser.email) {
           const sentKey = `kilowattx_welcome_sent_${verifiedUser.id}`;
           const alreadySent = typeof window !== 'undefined' && localStorage.getItem(sentKey) === '1';
@@ -71,16 +71,15 @@ export default function AuthCallbackPage() {
             try {
               localStorage.setItem(sentKey, '1');
             } catch {}
-            const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://kilowatx-1.onrender.com';
-            fetch(`${apiBase}/api/v1/care/email/notify`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                to_email: verifiedUser.email,
-                name: displayName,
-                type: 'household_welcome',
-              }),
-            }).catch(() => {});
+            supabase.functions
+              .invoke('send-welcome-email', {
+                body: {
+                  email: verifiedUser.email,
+                  name: displayName,
+                  appUrl: window.location.origin,
+                },
+              })
+              .catch(() => {});
           }
         }
 
