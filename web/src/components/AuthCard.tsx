@@ -184,7 +184,7 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
 
 function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
   const router = useRouter();
-  const { signup, loading } = useAuthStore();
+  const { signup, resendVerificationEmail, loading } = useAuthStore();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -193,6 +193,21 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  const handleResend = async () => {
+    if (!email.trim()) return;
+    setError('');
+    setResending(true);
+    try {
+      await resendVerificationEmail(email.trim());
+      setNotice(`Verification email resent to ${email.trim()}. Please check your inbox and spam folder.`);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to resend verification email.');
+    } finally {
+      setResending(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -229,9 +244,17 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
     <form className="signup" onSubmit={handleSubmit}>
       {error && <p className="form-error">{error}</p>}
       {notice && (
-        <p className="mb-3 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-800">
-          {notice}
-        </p>
+        <div className="mb-3 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2.5 text-xs font-medium text-emerald-800 space-y-1.5">
+          <p>{notice}</p>
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resending}
+            className="underline font-bold text-emerald-900 hover:text-emerald-700 disabled:opacity-50"
+          >
+            {resending ? 'Resending...' : 'Resend verification email'}
+          </button>
+        </div>
       )}
       <label htmlFor="auth-signup-name">Full name</label>
       <div className="field">
