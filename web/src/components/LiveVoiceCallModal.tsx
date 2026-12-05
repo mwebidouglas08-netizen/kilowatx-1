@@ -41,6 +41,7 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
   );
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [muted, setMuted] = useState(false);
+  const [audioBlocked, setAudioBlocked] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -148,7 +149,11 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
           const [remoteStream] = event.streams;
           if (remoteAudioRef.current && remoteStream) {
             remoteAudioRef.current.srcObject = remoteStream;
-            remoteAudioRef.current.play().catch(() => {});
+            remoteAudioRef.current.muted = false;
+            remoteAudioRef.current.volume = 1.0;
+            remoteAudioRef.current.play().catch(() => {
+              setAudioBlocked(true);
+            });
           }
           setCallState('active');
         };
@@ -360,6 +365,22 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
             <div className="mt-4 p-3 rounded-xl bg-red-500/20 border border-red-400/40 text-xs text-red-100">
               {errorMsg}
             </div>
+          )}
+
+          {audioBlocked && (
+            <button
+              type="button"
+              onClick={() => {
+                if (remoteAudioRef.current) {
+                  remoteAudioRef.current.muted = false;
+                  remoteAudioRef.current.volume = 1.0;
+                  remoteAudioRef.current.play().then(() => setAudioBlocked(false)).catch(() => {});
+                }
+              }}
+              className="mt-4 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-md"
+            >
+              Tap to Enable Speaker Audio
+            </button>
           )}
 
           {/* Hidden remote audio element for live peer voice playback */}

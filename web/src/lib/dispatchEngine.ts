@@ -201,7 +201,7 @@ export async function dispatchBooking(params: {
   customerName?: string;
   customerEmail?: string;
   customerPhone?: string;
-}): Promise<{ booking: BookingRecord; clientEmailSent: boolean; technicianEmailSent: boolean }> {
+}): Promise<{ booking: BookingRecord; clientEmailSent: boolean; technicianEmailSent: boolean; emailError?: string }> {
   const { data: authData } = await supabase.auth.getUser();
   const user = authData?.user;
 
@@ -248,35 +248,62 @@ export async function dispatchBooking(params: {
   // Trigger real bidirectional emails + attached official receipt + in-app notifications
   let clientEmailSent = false;
   let technicianEmailSent = false;
+  let emailError: string | undefined;
+  const emailPayload = {
+    eventType: 'booking_created',
+    bookingId,
+    issueType: params.issueType,
+    locationAddress: params.locationLabel,
+    distanceKm: params.technician.distanceKm,
+    etaMinutes: params.technician.etaMinutes,
+    technicianId: params.technician.id,
+    technicianName: params.technician.name,
+    technicianEmail: params.technician.email,
+    technicianPhone: params.technician.phone,
+    technicianSpecialty: params.technician.specialty,
+    technicianRating: params.technician.rating,
+    customerId: finalId,
+    customerName: finalName,
+    customerEmail: finalEmail,
+    customerPhone: finalPhone,
+    appUrl: typeof window !== 'undefined' ? window.location.origin : 'https://kilowatx-1-nine.vercel.app',
+  };
+
   try {
-    const { data: fnData } = await supabase.functions.invoke('send-booking-lifecycle-email', {
-      body: {
-        eventType: 'booking_created',
-        bookingId,
-        issueType: params.issueType,
-        locationAddress: params.locationLabel,
-        distanceKm: params.technician.distanceKm,
-        etaMinutes: params.technician.etaMinutes,
-        technicianId: params.technician.id,
-        technicianName: params.technician.name,
-        technicianEmail: params.technician.email,
-        technicianPhone: params.technician.phone,
-        technicianSpecialty: params.technician.specialty,
-        technicianRating: params.technician.rating,
-        customerId: finalId,
-        customerName: finalName,
-        customerEmail: finalEmail,
-        customerPhone: finalPhone,
-        appUrl: typeof window !== 'undefined' ? window.location.origin : 'https://kilowatx-1-nine.vercel.app',
-      },
+    const { data: fnData, error: fnErr } = await supabase.functions.invoke('send-booking-lifecycle-email', {
+      body: emailPayload,
     });
     clientEmailSent = Boolean(fnData?.clientEmailWithReceiptSent);
     technicianEmailSent = Boolean(fnData?.technicianEmailSent);
-  } catch {
-    // non-fatal
+    emailError = fnErr?.message || fnData?.clientEmailError || fnData?.technicianEmailError || fnData?.error;
+  } catch (e: any) {
+    emailError = e?.message || 'Edge function call failed';
   }
 
-  return { booking: record, clientEmailSent, technicianEmailSent };
+  // Automatic fallback to Vercel Node.js SMTP API route if Edge Function didn't deliver
+  if (!clientEmailSent && typeof window !== 'undefined') {
+    try {
+      const res = await fetch('/api/booking-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(emailPayload),
+      });
+      if (res.ok) {
+        const nodeData = await res.json();
+        if (nodeData?.clientEmailWithReceiptSent) {
+          clientEmailSent = true;
+          emailError = undefined;
+        }
+        if (nodeData?.technicianEmailSent) {
+          technicianEmailSent = true;
+        }
+      }
+    } catch {
+      // keep existing emailError
+    }
+  }
+
+  return { booking: record, clientEmailSent, technicianEmailSent, emailError };
 }
 
 export async function acceptBookingAtomic(
