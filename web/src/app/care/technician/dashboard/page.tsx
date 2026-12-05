@@ -241,7 +241,7 @@ export default function TechnicianDashboard() {
         </section>
       )}
 
-      {/* Live Uber-Style Dispatch & Client Messaging Center */}
+      {/* KilowattX Instant Dispatch & Client Messaging Center */}
       <TechnicianDispatchCenter
         technicianId={currentTech.id}
         technicianName={currentTech.name}
