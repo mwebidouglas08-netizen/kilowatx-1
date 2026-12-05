@@ -201,7 +201,7 @@ export async function dispatchBooking(params: {
   customerName?: string;
   customerEmail?: string;
   customerPhone?: string;
-}): Promise<{ booking: BookingRecord; clientEmailSent: boolean; technicianEmailSent: boolean }> {
+}): Promise<{ booking: BookingRecord; clientEmailSent: boolean; technicianEmailSent: boolean; emailError?: string }> {
   const { data: authData } = await supabase.auth.getUser();
   const user = authData?.user;
 
@@ -248,8 +248,9 @@ export async function dispatchBooking(params: {
   // Trigger real bidirectional emails + attached official receipt + in-app notifications
   let clientEmailSent = false;
   let technicianEmailSent = false;
+  let emailError: string | undefined;
   try {
-    const { data: fnData } = await supabase.functions.invoke('send-booking-lifecycle-email', {
+    const { data: fnData, error: fnErr } = await supabase.functions.invoke('send-booking-lifecycle-email', {
       body: {
         eventType: 'booking_created',
         bookingId,
@@ -272,11 +273,12 @@ export async function dispatchBooking(params: {
     });
     clientEmailSent = Boolean(fnData?.clientEmailWithReceiptSent);
     technicianEmailSent = Boolean(fnData?.technicianEmailSent);
-  } catch {
-    // non-fatal
+    emailError = fnErr?.message || fnData?.clientEmailError || fnData?.technicianEmailError || fnData?.error;
+  } catch (e: any) {
+    emailError = e?.message || 'Edge function call failed';
   }
 
-  return { booking: record, clientEmailSent, technicianEmailSent };
+  return { booking: record, clientEmailSent, technicianEmailSent, emailError };
 }
 
 export async function acceptBookingAtomic(

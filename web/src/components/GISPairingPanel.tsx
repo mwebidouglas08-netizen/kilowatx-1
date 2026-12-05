@@ -246,7 +246,7 @@ export function GISPairingPanel() {
     setBookingIdInFlight(tech.id);
     setStatusMessage('');
     try {
-      const { booking, clientEmailSent } = await dispatchBooking({
+      const { booking, clientEmailSent, emailError } = await dispatchBooking({
         technician: tech,
         issueType: issueCategory,
         description: issueNotes,
@@ -262,7 +262,7 @@ export function GISPairingPanel() {
       setStatusMessage(
         clientEmailSent
           ? `Dispatched to ${tech.name}! Confirmation email with your official booking receipt attached was delivered to ${clientEmail.trim()}, and ${tech.name} was notified in-app & via email.`
-          : `Dispatched to ${tech.name}! Booking confirmed in-app and sent to ${tech.name}'s dashboard. You can also download your official receipt below.`
+          : `Dispatched to ${tech.name}! Booking confirmed in-app (download your official receipt below). Email delivery note: ${emailError || 'Check SMTP_USER / SMTP_PASS Google App Password in Supabase Secrets.'}`
       );
     } catch (err: any) {
       setStatusMessage(err?.message || 'Could not dispatch technician. Please try again.');
