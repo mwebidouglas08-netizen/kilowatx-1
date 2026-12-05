@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Wrench, DollarSign, Star, Briefcase, CheckCircle, AlertTriangle, Clock, Bell, X, LogOut, Shield, FileText, Lock } from 'lucide-react';
 import { careStore, useTechnicianStatus, useTechnicianNotifications, Notification } from '@/lib/careStore';
+import TechnicianDispatchCenter from '@/components/TechnicianDispatchCenter';
 
 function NotificationBell({ notifications, onMarkRead }: { notifications: Notification[]; onMarkRead: (id: string) => void }) {
   const [showPanel, setShowPanel] = useState(false);
@@ -239,6 +240,13 @@ export default function TechnicianDashboard() {
           </div>
         </section>
       )}
+
+      {/* Live Uber-Style Dispatch & Client Messaging Center */}
+      <TechnicianDispatchCenter
+        technicianId={currentTech.id}
+        technicianName={currentTech.name}
+        technicianPhone={currentTech.phone}
+      />
 
       {/* Dashboard Stats */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
