@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   MapPin,
   Navigation,
@@ -9,391 +9,570 @@ import {
   Mail,
   CheckCircle2,
   Loader2,
-  Wrench,
+  Radar,
   ShieldCheck,
-  AlertCircle,
+  Clock,
+  Sparkles,
   Send,
+  MessageSquare,
+  Award,
+  Zap,
+  RotateCcw,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import {
+  rankTechniciansForRequest,
+  dispatchBooking,
+  sendBookingMessage,
+  type RankedTechnician,
+  type BookingRecord,
+  type BookingMessage,
+  type DispatchStatus,
+} from '@/lib/dispatchEngine';
 
-interface PairedTechnician {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  specialty: string;
-  rating: number;
-  total_jobs: number;
-  city: string;
-  county: string;
-  address: string;
-  latitude: number;
-  longitude: number;
-  is_available: boolean;
-  distanceKm: number;
-}
-
-const FALLBACK_CITIES = [
-  { name: 'Kisii Town', lat: -0.6817, lng: 34.7667 },
-  { name: 'Nairobi CBD', lat: -1.2921, lng: 36.8219 },
-  { name: 'Kisumu', lat: -0.0917, lng: 34.768 },
-  { name: 'Nakuru', lat: -0.3031, lng: 36.08 },
-  { name: 'Mombasa', lat: -4.0435, lng: 39.6682 },
-  { name: 'Machakos', lat: -1.5177, lng: 37.2634 },
+const KENYA_HUBS = [
+  { label: 'Nairobi CBD', lat: -1.2921, lng: 36.8219 },
+  { label: 'Kisii Town', lat: -0.6817, lng: 34.7667 },
+  { label: 'Kisumu City', lat: -0.0917, lng: 34.768 },
+  { label: 'Mombasa', lat: -4.0435, lng: 39.6682 },
+  { label: 'Nakuru', lat: -0.3031, lng: 36.08 },
+  { label: 'Eldoret', lat: 0.5143, lng: 35.2698 },
 ];
 
-function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const toRad = (v: number) => (v * Math.PI) / 180;
-  const R = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
-}
+const ISSUE_CATEGORIES = [
+  'Solar Panel Repair',
+  'Battery & Storage',
+  'Inverter & Electrical',
+  'Emergency Outage',
+  'Routine Maintenance',
+];
 
-export function GISPairingPanel({
-  issueType = 'Solar System Service',
-  customerName = '',
-  customerPhone = '',
-  customerEmail = '',
-}: {
-  issueType?: string;
-  customerName?: string;
-  customerPhone?: string;
-  customerEmail?: string;
-}) {
-  const [coords, setCoords] = useState<{ lat: number; lng: number; label: string } | null>(null);
+const STATUS_STEPS: { key: DispatchStatus; label: string }[] = [
+  { key: 'offered', label: 'Dispatched' },
+  { key: 'accepted', label: 'Accepted' },
+  { key: 'en_route', label: 'En Route' },
+  { key: 'arrived', label: 'Arrived' },
+  { key: 'in_progress', label: 'Working' },
+  { key: 'completed', label: 'Completed' },
+];
+
+export function GISPairingPanel() {
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number; label: string }>({
+    lat: -1.2921,
+    lng: 36.8219,
+    label: 'Nairobi CBD',
+  });
+  const [issueCategory, setIssueCategory] = useState<string>(ISSUE_CATEGORIES[0]);
+  const [issueNotes, setIssueNotes] = useState<string>('');
   const [locating, setLocating] = useState(false);
-  const [locError, setLocError] = useState('');
-  const [technicians, setTechnicians] = useState<PairedTechnician[]>([]);
-  const [loadingTechs, setLoadingTechs] = useState(false);
-  const [selectingId, setSelectingId] = useState<string | null>(null);
-  const [pairedSuccess, setPairedSuccess] = useState<PairedTechnician | null>(null);
-  const [pairError, setPairError] = useState('');
+  const [loadingTechs, setLoadingTechs] = useState(true);
+  const [technicians, setTechnicians] = useState<RankedTechnician[]>([]);
+  const [bookingIdInFlight, setBookingIdInFlight] = useState<string | null>(null);
+  const [activeBooking, setActiveBooking] = useState<BookingRecord | null>(null);
+  const [bookedTech, setBookedTech] = useState<RankedTechnician | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string>('');
 
-  const fetchAndRankTechnicians = useCallback(async (lat: number, lng: number) => {
-    setLoadingTechs(true);
-    setPairError('');
-    try {
-      const [{ data: techs }, { data: locs }] = await Promise.all([
-        supabase.from('technicians').select('*').eq('status', 'approved'),
-        supabase.from('technician_locations').select('*'),
-      ]);
+  // Live messaging state
+  const [messages, setMessages] = useState<BookingMessage[]>([]);
+  const [chatInput, setChatInput] = useState('');
+  const [sendingMsg, setSendingMsg] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
-      const locMap = new Map<string, any>();
-      (locs || []).forEach((l: any) => locMap.set(l.technician_id, l));
-
-      const ranked: PairedTechnician[] = (techs || [])
-        .map((t: any) => {
-          const l = locMap.get(t.id);
-          const tLat = l?.latitude ?? -1.2921;
-          const tLng = l?.longitude ?? 36.8219;
-          return {
-            id: t.id,
-            name: t.name,
-            email: t.email,
-            phone: t.phone,
-            specialty: t.specialty,
-            rating: Number(t.rating || 4.8),
-            total_jobs: Number(t.total_jobs || 0),
-            city: l?.city || 'Nairobi',
-            county: l?.county || 'Nairobi',
-            address: l?.address || 'Kenya',
-            latitude: tLat,
-            longitude: tLng,
-            is_available: l?.is_available !== false,
-            distanceKm: haversineKm(lat, lng, tLat, tLng),
-          };
-        })
-        .sort((a, b) => {
-          if (a.is_available !== b.is_available) return a.is_available ? -1 : 1;
-          return a.distanceKm - b.distanceKm;
-        });
-
-      setTechnicians(ranked);
-    } catch {
-      setPairError('Unable to load nearby technicians. Please try again.');
-    } finally {
-      setLoadingTechs(false);
-    }
-  }, []);
-
-  const detectLocation = useCallback(() => {
-    setLocating(true);
-    setLocError('');
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setLocError('GPS is not supported in this browser. Choose your nearest town below.');
-      setLocating(false);
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        setCoords({ lat, lng, label: `GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})` });
-        setLocating(false);
-        fetchAndRankTechnicians(lat, lng);
-      },
-      () => {
-        setLocError('Location permission denied. Select your nearest town below to pair with a technician.');
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
-    );
-  }, [fetchAndRankTechnicians]);
+  const loadRankedTechnicians = useCallback(
+    async (lat: number, lng: number, category: string) => {
+      setLoadingTechs(true);
+      try {
+        const ranked = await rankTechniciansForRequest(lat, lng, category);
+        setTechnicians(ranked);
+      } catch {
+        setTechnicians([]);
+      } finally {
+        setLoadingTechs(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
-    detectLocation();
-  }, [detectLocation]);
+    loadRankedTechnicians(userCoords.lat, userCoords.lng, issueCategory);
+  }, [userCoords.lat, userCoords.lng, issueCategory, loadRankedTechnicians]);
 
-  const handleSelectTechnician = async (tech: PairedTechnician) => {
-    setSelectingId(tech.id);
-    setPairError('');
+  // Realtime subscription for active booking status & messages
+  useEffect(() => {
+    if (!activeBooking?.id) return;
+
+    const loadMsgs = async () => {
+      const { data } = await supabase
+        .from('booking_messages')
+        .select('*')
+        .eq('service_request_id', activeBooking.id)
+        .order('created_at', { ascending: true });
+      if (data) setMessages(data as BookingMessage[]);
+    };
+    loadMsgs();
+
+    const channel = supabase
+      .channel(`client-booking-${activeBooking.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'service_requests', filter: `id=eq.${activeBooking.id}` },
+        (payload) => {
+          const updated = payload.new as BookingRecord;
+          setActiveBooking(updated);
+          if (updated.dispatch_status === 'accepted') {
+            setStatusMessage(`${updated.technician_name} accepted your booking! Email & app update sent.`);
+          } else if (updated.dispatch_status === 'en_route') {
+            setStatusMessage(`${updated.technician_name} is now en route to your location.`);
+          } else if (updated.dispatch_status === 'arrived') {
+            setStatusMessage(`${updated.technician_name} has arrived at your site.`);
+          } else if (updated.dispatch_status === 'in_progress') {
+            setStatusMessage(`${updated.technician_name} has started the repair.`);
+          } else if (updated.dispatch_status === 'completed') {
+            setStatusMessage(`Service completed by ${updated.technician_name}!`);
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'booking_messages', filter: `service_request_id=eq.${activeBooking.id}` },
+        (payload) => {
+          const msg = payload.new as BookingMessage;
+          setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [activeBooking?.id]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages.length]);
+
+  const handleDetectGPS = () => {
+    if (typeof window === 'undefined' || !navigator.geolocation) {
+      setStatusMessage('GPS is not supported in this browser. Pick a Kenyan town below.');
+      return;
+    }
+    setLocating(true);
+    setStatusMessage('Detecting your live GPS coordinates...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(4));
+        const lng = Number(pos.coords.longitude.toFixed(4));
+        setUserCoords({ lat, lng, label: `My GPS (${lat}, ${lng})` });
+        setLocating(false);
+        setStatusMessage(`GPS locked at ${lat}, ${lng}. Ranked best-fit technicians by skills, ETA & rating.`);
+      },
+      () => {
+        setLocating(false);
+        setStatusMessage('Location permission denied. Choose your town below to rank technicians.');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const handleDispatch = async (tech: RankedTechnician) => {
+    setBookingIdInFlight(tech.id);
+    setStatusMessage('');
     try {
-      const reqId = `req_${Date.now()}`;
-      const { data: authData } = await supabase.auth.getUser();
-      const user = authData?.user;
-      const finalName =
-        customerName ||
-        (user?.user_metadata?.name as string) ||
-        (user?.email ? user.email.split('@')[0] : 'KilowattX Customer');
-      const finalEmail = customerEmail || user?.email || '';
-      const finalPhone = customerPhone || (user?.user_metadata?.phone as string) || '';
-
-      await supabase.from('service_requests').insert({
-        id: reqId,
-        customer_id: user?.id || `guest_${Date.now()}`,
-        customer_name: finalName,
-        customer_email: finalEmail,
-        customer_phone: finalPhone,
-        service_type: issueType,
-        description: `GIS-paired request (${tech.distanceKm} km away) from ${coords?.label || 'GPS'}`,
-        location: coords?.label || tech.city,
-        status: 'pending',
-        technician_id: tech.id,
-        technician_name: tech.name,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      } as any);
-
-      await supabase.functions.invoke('send-technician-notification', {
-        body: {
-          technicianId: tech.id,
-          technicianEmail: tech.email,
-          technicianName: tech.name,
-          customerName: finalName,
-          customerPhone: finalPhone,
-          issueType,
-          locationAddress: coords?.label || tech.city,
-          distanceKm: tech.distanceKm,
-          appUrl: typeof window !== 'undefined' ? window.location.origin : 'https://kilowatx-1-nine.vercel.app',
-        },
+      const booking = await dispatchBooking({
+        technician: tech,
+        issueType: issueCategory,
+        description: issueNotes,
+        customerLat: userCoords.lat,
+        customerLng: userCoords.lng,
+        locationLabel: userCoords.label,
       });
-
-      setPairedSuccess(tech);
+      setBookedTech(tech);
+      setActiveBooking(booking);
+      setStatusMessage(
+        `Dispatched to ${tech.name}! Confirmation email sent to you and booking alert sent to ${tech.name}'s dashboard & email.`
+      );
     } catch (err: any) {
-      setPairError(err?.message || 'Could not notify technician. Please try again.');
+      setStatusMessage(err?.message || 'Could not dispatch technician. Please try again.');
     } finally {
-      setSelectingId(null);
+      setBookingIdInFlight(null);
     }
   };
 
+  const handleSendChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!chatInput.trim() || !activeBooking || !activeBooking.technician_id) return;
+    setSendingMsg(true);
+    try {
+      const msg = await sendBookingMessage({
+        serviceRequestId: activeBooking.id,
+        senderId: activeBooking.customer_id,
+        senderName: activeBooking.customer_name,
+        senderRole: 'client',
+        recipientId: activeBooking.technician_id,
+        content: chatInput,
+      });
+      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+      setChatInput('');
+    } catch {
+      // ignore
+    } finally {
+      setSendingMsg(false);
+    }
+  };
+
+  const currentStepIndex = activeBooking
+    ? Math.max(
+        0,
+        STATUS_STEPS.findIndex((s) => s.key === activeBooking.dispatch_status)
+      )
+    : -1;
+
   return (
     <section
-      aria-labelledby="gis-pairing-heading"
-      className="bg-white rounded-3xl border border-[#e5e9df] shadow-sm p-6 sm:p-8 mb-8"
+      aria-label="KilowattX Smart GIS Technician Dispatch"
+      className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden mb-8"
     >
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-[#eceee9]">
-        <div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-olive/10 text-olive-deep text-xs font-bold uppercase tracking-wider mb-2">
-            <Navigation className="h-3.5 w-3.5 text-olive" aria-hidden="true" />
-            Live GIS Auto-Pairing
-          </span>
-          <h2 id="gis-pairing-heading" className="font-heading font-bold text-xl sm:text-2xl text-ink">
-            Nearest Verified Solar Technicians
-          </h2>
-          <p className="text-sm text-[#525252] mt-1">
-            {coords
-              ? `Paired using your location: ${coords.label}`
-              : 'Share your GPS location or pick your town to match with the closest available technician.'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={detectLocation}
-            disabled={locating}
-            aria-label="Detect my exact GPS location"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-olive text-white text-xs sm:text-sm font-bold hover:bg-olive-deep transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2"
-          >
-            {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
-            <span>{locating ? 'Locating...' : 'Use My Exact GPS'}</span>
-          </button>
-
-          <select
-            aria-label="Or choose your nearest town"
-            defaultValue=""
-            onChange={(e) => {
-              const city = FALLBACK_CITIES.find((c) => c.name === e.target.value);
-              if (city) {
-                setLocError('');
-                setCoords({ lat: city.lat, lng: city.lng, label: city.name });
-                fetchAndRankTechnicians(city.lat, city.lng);
-              }
-            }}
-            className="px-3.5 py-2.5 rounded-full border border-[#d9dfd2] bg-white text-xs sm:text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-olive"
-          >
-            <option value="" disabled>
-              Or pick town...
-            </option>
-            {FALLBACK_CITIES.map((c) => (
-              <option key={c.name} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {locError && (
-        <div role="alert" className="mt-4 flex items-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-800">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{locError}</span>
-        </div>
-      )}
-
-      {pairError && (
-        <div role="alert" className="mt-4 flex items-center gap-2 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs sm:text-sm text-red-700">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{pairError}</span>
-        </div>
-      )}
-
-      {pairedSuccess && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mt-5 rounded-2xl bg-emerald-50 border border-emerald-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        >
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="h-6 w-6 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              <p className="font-heading font-bold text-base text-emerald-950">
-                {pairedSuccess.name} has been notified!
-              </p>
-              <p className="text-xs sm:text-sm text-emerald-800 mt-0.5">
-                A real-time alert was sent to their Technician Dashboard and registered email ({pairedSuccess.email}). Distance: <strong>{pairedSuccess.distanceKm} km away</strong>.
-              </p>
+      {/* Header */}
+      <div className="bg-gradient-to-r from-[#1d2817] via-[#2b3b22] to-[#3d4b2e] p-6 sm:p-8 text-white">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider mb-3">
+              <Radar className="w-3.5 h-3.5 text-[#c8e2a8]" />
+              Uber-Style Smart Dispatch &amp; Live Tracking
             </div>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              Match &amp; Dispatch Certified Solar Technicians
+            </h2>
+            <p className="text-white/80 text-sm mt-1.5 max-w-2xl">
+              Ranked in real time by <strong>skills &amp; certifications (35%)</strong>,{' '}
+              <strong>proximity &amp; ETA (25%)</strong>, <strong>live availability (20%)</strong>, and{' '}
+              <strong>verified ratings (20%)</strong>.
+            </p>
           </div>
-          <a
-            href={`tel:${pairedSuccess.phone}`}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shrink-0"
-          >
-            <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Call {pairedSuccess.phone}</span>
-          </a>
+          {!activeBooking && (
+            <button
+              type="button"
+              onClick={handleDetectGPS}
+              disabled={locating}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#a2b591] hover:bg-[#b5c9a3] text-[#141e11] font-bold text-sm transition-all shadow-md disabled:opacity-60 shrink-0"
+            >
+              {locating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />}
+              {locating ? 'Locating...' : 'Use My Live GPS'}
+            </button>
+          )}
         </div>
-      )}
 
-      {/* Nearest Technicians Grid */}
-      <div className="mt-6">
-        {loadingTechs ? (
-          <div className="py-10 flex items-center justify-center gap-2 text-sm text-[#525252]">
-            <Loader2 className="h-5 w-5 animate-spin text-olive" />
-            <span>Finding nearest verified technicians...</span>
-          </div>
-        ) : technicians.length === 0 ? (
-          <p className="py-6 text-center text-sm text-[#525252]">
-            Click <strong>Use My Exact GPS</strong> or choose your town above to see the nearest technicians.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {technicians.slice(0, 3).map((tech, idx) => (
-              <div
-                key={tech.id}
-                className={`rounded-2xl border p-5 flex flex-col justify-between transition-all ${
-                  idx === 0
-                    ? 'bg-[#f6f8f3] border-olive/50 shadow-sm'
-                    : 'bg-white border-[#e5e7eb] hover:border-olive/40'
-                }`}
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <div>
-                      {idx === 0 && (
-                        <span className="inline-block mb-1.5 px-2.5 py-0.5 rounded-full bg-olive text-white text-[10px] font-bold uppercase tracking-wider">
-                          Nearest Match
-                        </span>
-                      )}
-                      <h3 className="font-heading font-bold text-base text-ink">{tech.name}</h3>
-                      <p className="text-xs text-[#525252] flex items-center gap-1 mt-0.5">
-                        <Wrench className="h-3 w-3 text-olive" aria-hidden="true" />
-                        <span>{tech.specialty}</span>
-                      </p>
-                    </div>
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
-                        tech.is_available
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-gray-100 text-gray-600'
-                      }`}
-                    >
-                      {tech.is_available ? 'Available Now' : 'Busy'}
-                    </span>
-                  </div>
-
-                  <div className="space-y-1.5 text-xs text-[#404040] mb-4">
-                    <p className="flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-olive shrink-0" aria-hidden="true" />
-                      <span>
-                        <strong>{tech.distanceKm} km away</strong> &middot; {tech.address}
-                      </span>
-                    </p>
-                    <p className="flex items-center gap-1.5">
-                      <Star className="h-3.5 w-3.5 text-amber-500 shrink-0" aria-hidden="true" />
-                      <span>
-                        <strong>{tech.rating.toFixed(1)}</strong> ({tech.total_jobs} completed jobs)
-                      </span>
-                    </p>
-                    <p className="flex items-center gap-1.5">
-                      <ShieldCheck className="h-3.5 w-3.5 text-olive shrink-0" aria-hidden="true" />
-                      <span>KYC Verified &middot; Escrow Protected</span>
-                    </p>
-                    <p className="flex items-center gap-1.5 text-[#525252]">
-                      <Mail className="h-3.5 w-3.5 text-[#737373] shrink-0" aria-hidden="true" />
-                      <span className="truncate">{tech.email}</span>
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleSelectTechnician(tech)}
-                  disabled={selectingId === tech.id}
-                  aria-label={`Select and notify ${tech.name}, ${tech.distanceKm} km away`}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-olive text-white text-xs sm:text-sm font-bold hover:bg-olive-deep transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2"
-                >
-                  {selectingId === tech.id ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Notifying Technician...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Select &amp; Notify Technician</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            ))}
+        {/* Controls: Location + Issue Category */}
+        {!activeBooking && (
+          <div className="mt-5 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-white/70 font-semibold mr-1">Location:</span>
+              {KENYA_HUBS.map((hub) => {
+                const active = userCoords.label === hub.label;
+                return (
+                  <button
+                    key={hub.label}
+                    type="button"
+                    onClick={() => setUserCoords({ lat: hub.lat, lng: hub.lng, label: hub.label })}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                      active
+                        ? 'bg-white text-[#1d2817] shadow-sm'
+                        : 'bg-white/10 text-white/90 hover:bg-white/20'
+                    }`}
+                  >
+                    {hub.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-white/70 font-semibold mr-1">Issue Type:</span>
+              {ISSUE_CATEGORIES.map((cat) => {
+                const active = issueCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setIssueCategory(cat)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                      active
+                        ? 'bg-[#c8e2a8] text-[#141e11] shadow-sm'
+                        : 'bg-white/10 text-white/90 hover:bg-white/20'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              type="text"
+              value={issueNotes}
+              onChange={(e) => setIssueNotes(e.target.value)}
+              placeholder="Optional: Describe your issue (e.g. inverter showing fault code E04, battery not charging)..."
+              className="w-full max-w-2xl px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/60 text-sm focus:outline-none focus:bg-white/15"
+            />
           </div>
         )}
       </div>
+
+      {/* Status Banner */}
+      {statusMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="px-6 py-3 bg-[#f3f6ef] border-b border-[#d5e0ca] text-sm text-[#2b3b22] font-medium flex items-center gap-2"
+        >
+          <CheckCircle2 className="w-4 h-4 text-[#6b8253] shrink-0" />
+          <span>{statusMessage}</span>
+        </div>
+      )}
+
+      {/* ACTIVE BOOKING LIVE TRACKER + REAL-TIME CHAT */}
+      {activeBooking ? (
+        <div className="p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#eef3e8] text-[#3d4b2e] text-xs font-bold uppercase tracking-wider">
+                <Zap className="w-3.5 h-3.5" />
+                Live Booking #{activeBooking.id.slice(-6)}
+              </span>
+              <h3 className="text-xl font-bold text-gray-900 mt-1">
+                {activeBooking.service_type} — {activeBooking.technician_name}
+              </h3>
+              <p className="text-xs text-gray-500 mt-0.5">
+                {activeBooking.location} &middot; {activeBooking.distance_km ?? bookedTech?.distanceKm} km away &middot; ETA ~{activeBooking.eta_minutes ?? bookedTech?.etaMinutes} min
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveBooking(null);
+                setBookedTech(null);
+                setMessages([]);
+                setStatusMessage('');
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              New Booking
+            </button>
+          </div>
+
+          {/* Live Uber-Style Stepper */}
+          <div className="bg-gray-50 rounded-2xl p-4 sm:p-5 border border-gray-200">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              {STATUS_STEPS.map((step, idx) => {
+                const done = idx <= currentStepIndex;
+                const current = idx === currentStepIndex;
+                return (
+                  <div
+                    key={step.key}
+                    className={`rounded-xl p-2.5 text-center border transition-all ${
+                      current
+                        ? 'bg-[#3d4b2e] text-white border-[#3d4b2e] shadow-sm'
+                        : done
+                        ? 'bg-[#eef3e8] text-[#3d4b2e] border-[#c8d8b7]'
+                        : 'bg-white text-gray-400 border-gray-200'
+                    }`}
+                  >
+                    <div className="text-[11px] font-bold">{idx + 1}. {step.label}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Booked Technician Full Details */}
+            <div className="rounded-2xl border border-gray-200 p-5 bg-white space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="font-bold text-gray-900">Assigned Technician Details</h4>
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                  {(bookedTech?.rating ?? 4.9).toFixed(1)}
+                </span>
+              </div>
+              <div className="space-y-1.5 text-sm text-gray-700">
+                <p><strong>Name:</strong> {activeBooking.technician_name}</p>
+                <p><strong>Specialty:</strong> {bookedTech?.specialty || activeBooking.service_type}</p>
+                <p className="flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-[#6b8253]" />
+                  <strong>Phone:</strong> {bookedTech?.phone || 'Available in email'}
+                </p>
+                <p className="flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-[#6b8253]" />
+                  <strong>Email:</strong> {bookedTech?.email || 'Notified via KilowattX'}
+                </p>
+              </div>
+              <div className="pt-2 border-t border-gray-100 text-xs text-emerald-700 bg-emerald-50 rounded-xl p-3">
+                Confirmation email sent to your registered address with full technician details. You will also receive live updates as your technician accepts and heads to your location.
+              </div>
+            </div>
+
+            {/* Real-Time In-App Chat with Booked Technician */}
+            <div className="rounded-2xl border border-gray-200 bg-white flex flex-col h-[320px]">
+              <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between bg-gray-50 rounded-t-2xl">
+                <div className="flex items-center gap-2 font-bold text-sm text-gray-900">
+                  <MessageSquare className="w-4 h-4 text-[#6b8253]" />
+                  Message {activeBooking.technician_name}
+                </div>
+                <span className="text-[11px] font-semibold text-emerald-600">Live Sync</span>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+                {messages.length === 0 ? (
+                  <p className="text-xs text-gray-400 text-center py-8">
+                    Send a message to share gate directions, inverter photos, or arrival instructions. Messages appear immediately on {activeBooking.technician_name}&apos;s Technician Dashboard.
+                  </p>
+                ) : (
+                  messages.map((m) => {
+                    const isClient = m.sender_role === 'client';
+                    return (
+                      <div key={m.id} className={`flex ${isClient ? 'justify-end' : 'justify-start'}`}>
+                        <div
+                          className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs ${
+                            isClient
+                              ? 'bg-[#3d4b2e] text-white rounded-br-sm'
+                              : 'bg-gray-100 text-gray-800 rounded-bl-sm'
+                          }`}
+                        >
+                          <div className="font-semibold text-[10px] opacity-75 mb-0.5">{m.sender_name}</div>
+                          <div>{m.content}</div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+                <div ref={chatEndRef} />
+              </div>
+
+              <form onSubmit={handleSendChat} className="p-3 border-t border-gray-100 flex gap-2">
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder="Type a message to your technician..."
+                  className="flex-1 px-3.5 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-[#6b8253]"
+                />
+                <button
+                  type="submit"
+                  disabled={sendingMsg || !chatInput.trim()}
+                  className="px-3.5 py-2 rounded-xl bg-[#6b8253] hover:bg-[#586d43] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  Send
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* RANKED TECHNICIANS LIST */
+        <div className="p-6 sm:p-8">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm text-gray-600">
+              Showing best-matched available technicians for{' '}
+              <strong className="text-gray-900">{issueCategory}</strong> near{' '}
+              <strong className="text-gray-900">{userCoords.label}</strong>
+            </p>
+            <span className="text-xs font-semibold text-[#6b8253] bg-[#f3f6ef] px-3 py-1 rounded-full">
+              {technicians.length} Online &amp; Eligible
+            </span>
+          </div>
+
+          {loadingTechs ? (
+            <div className="py-12 flex flex-col items-center justify-center text-gray-500 gap-2">
+              <Loader2 className="w-6 h-6 animate-spin text-[#6b8253]" />
+              <span className="text-sm">Scoring technicians by skills, proximity, availability &amp; rating...</span>
+            </div>
+          ) : technicians.length === 0 ? (
+            <div className="py-10 text-center text-sm text-gray-500">
+              No online technicians matched right now. Try selecting a nearby hub.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {technicians.map((tech, idx) => (
+                <article
+                  key={tech.id}
+                  className={`rounded-2xl border p-5 transition-all flex flex-col justify-between ${
+                    idx === 0
+                      ? 'border-[#6b8253] bg-[#fafcf8] shadow-sm ring-1 ring-[#6b8253]/20'
+                      : 'border-gray-200 bg-white hover:border-gray-300'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-3">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                          idx === 0
+                            ? 'bg-[#6b8253] text-white'
+                            : 'bg-gray-100 text-gray-700'
+                        }`}
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        {tech.matchScore}% Match {idx === 0 ? '· Top Pick' : ''}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        {tech.availability_status === 'online' ? 'Online' : 'Busy'}
+                      </span>
+                    </div>
+
+                    <h3 className="text-lg font-bold text-gray-900">{tech.name}</h3>
+                    <p className="text-xs font-semibold text-[#6b8253] mt-0.5">{tech.specialty}</p>
+
+                    <div className="mt-3 space-y-1.5 text-xs text-gray-600">
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-[#6b8253] shrink-0" />
+                        <span>
+                          ETA <strong>~{tech.etaMinutes} min</strong> &middot; {tech.distanceKm} km away ({tech.city})
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400 shrink-0" />
+                        <span>
+                          <strong>{tech.rating.toFixed(1)}</strong> ({tech.total_jobs} jobs &middot; {tech.experience_years} yrs exp)
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Award className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                        <span className="truncate">{tech.certifications.join(', ')}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                        <span>{tech.phone}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDispatch(tech)}
+                    disabled={bookingIdInFlight === tech.id}
+                    className="mt-4 w-full py-2.5 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 bg-[#3d4b2e] hover:bg-[#2b3b22] text-white disabled:opacity-60"
+                  >
+                    {bookingIdInFlight === tech.id ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Dispatching...
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck className="w-4 h-4" />
+                        Book &amp; Dispatch Now
+                      </>
+                    )}
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }
+
+export default GISPairingPanel;
+
