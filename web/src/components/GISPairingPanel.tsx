@@ -56,7 +56,7 @@ const STATUS_STEPS: { key: DispatchStatus; label: string }[] = [
   { key: 'completed', label: 'Completed' },
 ];
 
-export default function GISPairingPanel() {
+export function GISPairingPanel() {
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number; label: string }>({
     lat: -1.2921,
     lng: 36.8219,
@@ -573,3 +573,6 @@ export default function GISPairingPanel() {
     </section>
   );
 }
+
+export default GISPairingPanel;
+
