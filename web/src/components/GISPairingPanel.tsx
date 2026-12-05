@@ -18,6 +18,7 @@ import {
   Award,
   Zap,
   RotateCcw,
+  FileDown,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import {
@@ -189,7 +190,7 @@ export function GISPairingPanel() {
       setBookedTech(tech);
       setActiveBooking(booking);
       setStatusMessage(
-        `Dispatched to ${tech.name}! Confirmation email sent to you and booking alert sent to ${tech.name}'s dashboard & email.`
+        `Dispatched to ${tech.name}! Confirmation email with your official booking receipt attached has been sent, and ${tech.name} has been notified in-app & via email.`
       );
     } catch (err: any) {
       setStatusMessage(err?.message || 'Could not dispatch technician. Please try again.');
@@ -218,6 +219,26 @@ export function GISPairingPanel() {
     } finally {
       setSendingMsg(false);
     }
+  };
+
+  const handleDownloadReceipt = () => {
+    if (!activeBooking) return;
+    const receiptNo = `KWX-${activeBooking.id.replace(/[^a-zA-Z0-9]/g, '').slice(-8).toUpperCase()}`;
+    const issuedAt = new Date(activeBooking.created_at || Date.now()).toLocaleString();
+    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>KilowattX Official Receipt ${receiptNo}</title>
+<style>body{margin:0;padding:32px 16px;background:#f4f6f1;font-family:Georgia,serif;color:#1b2216}.sheet{max-width:700px;margin:0 auto;background:#fff;border:2px solid #3d4b2e;border-radius:14px;overflow:hidden}.hdr{background:linear-gradient(135deg,#141e11,#2b3b22,#3d4b2e);color:#fff;padding:28px 34px;display:flex;justify-content:space-between;align-items:center}.brand{font-size:26px;font-weight:700}.brand span{color:#d8c17a}.tag{font-family:Arial,sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#c8e2a8;margin-top:4px}.badge{border:1px solid #d8c17a;color:#f6e7b8;padding:7px 14px;border-radius:999px;font-family:Arial,sans-serif;font-size:11px;font-weight:700;text-transform:uppercase}.body{padding:28px 34px;font-family:Arial,sans-serif;font-size:13px;line-height:1.6}.box{background:#f8faf5;border:1px solid #dde6d3;border-radius:10px;padding:16px;margin:14px 0}.seal{background:#eef4e8;border-left:4px solid #6b8253;padding:12px 16px;border-radius:6px;font-size:12px}</style></head>
+<body><div class="sheet"><div class="hdr"><div><div class="brand">Kilowatt<span>X</span></div><div class="tag">Official Solar Dispatch &amp; Care Receipt</div></div><div class="badge">${(activeBooking.dispatch_status || 'CONFIRMED').toUpperCase()}</div></div>
+<div class="body"><p><strong>Receipt No:</strong> ${receiptNo} &nbsp;|&nbsp; <strong>Issued:</strong> ${issuedAt}</p>
+<div class="box"><strong>Client:</strong> ${activeBooking.customer_name} (${activeBooking.customer_email || 'Registered'})<br/><strong>Location:</strong> ${activeBooking.location}<br/><strong>Service:</strong> ${activeBooking.service_type}</div>
+<div class="box"><strong>Assigned Technician:</strong> ${activeBooking.technician_name}<br/><strong>Specialty:</strong> ${bookedTech?.specialty || activeBooking.service_type}<br/><strong>Phone:</strong> ${bookedTech?.phone || 'On file'} &nbsp;|&nbsp; <strong>Email:</strong> ${bookedTech?.email || 'Verified'}<br/><strong>Distance / ETA:</strong> ${activeBooking.distance_km ?? bookedTech?.distanceKm ?? '—'} km (~${activeBooking.eta_minutes ?? bookedTech?.etaMinutes ?? '—'} min)</div>
+<div class="seal"><strong>Official KilowattX Guarantee:</strong> Verified GIS solar dispatch. Keep this receipt for your service warranty and records.</div></div></div></body></html>`;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `KilowattX-Receipt-${receiptNo}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const currentStepIndex = activeBooking
@@ -344,19 +365,29 @@ export function GISPairingPanel() {
                 {activeBooking.location} &middot; {activeBooking.distance_km ?? bookedTech?.distanceKm} km away &middot; ETA ~{activeBooking.eta_minutes ?? bookedTech?.etaMinutes} min
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveBooking(null);
-                setBookedTech(null);
-                setMessages([]);
-                setStatusMessage('');
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              New Booking
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleDownloadReceipt}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#3d4b2e] hover:bg-[#2b3b22] text-white text-xs font-bold shadow-sm transition-all"
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                Download Official Receipt
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveBooking(null);
+                  setBookedTech(null);
+                  setMessages([]);
+                  setStatusMessage('');
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                New Booking
+              </button>
+            </div>
           </div>
 
           {/* Live Uber-Style Stepper */}
