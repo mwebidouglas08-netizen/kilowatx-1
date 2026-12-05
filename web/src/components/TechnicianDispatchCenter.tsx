@@ -72,7 +72,11 @@ export default function TechnicianDispatchCenter({
         .order('created_at', { ascending: false })
         .limit(20);
 
-      if (technicianId) {
+      if (technicianId && technicianName) {
+        query = query.or(
+          `technician_id.eq.${technicianId},technician_name.ilike.${technicianName},dispatch_status.eq.offered`
+        );
+      } else if (technicianId) {
         query = query.or(`technician_id.eq.${technicianId},dispatch_status.eq.offered`);
       }
 
@@ -160,13 +164,24 @@ export default function TechnicianDispatchCenter({
   useEffect(() => {
     if (!selectedBooking?.id) return;
 
+    const markClientMsgsRead = async (list: BookingMessage[]) => {
+      const unreadIds = list.filter((m) => m.sender_role === 'client' && !m.read).map((m) => m.id);
+      if (unreadIds.length > 0) {
+        await supabase.from('booking_messages').update({ read: true } as any).in('id', unreadIds);
+      }
+    };
+
     supabase
       .from('booking_messages')
       .select('*')
       .eq('service_request_id', selectedBooking.id)
       .order('created_at', { ascending: true })
       .then(({ data }) => {
-        if (data) setMessages(data as BookingMessage[]);
+        if (data) {
+          const list = data as BookingMessage[];
+          setMessages(list);
+          markClientMsgsRead(list);
+        }
       });
 
     const channel = supabase
@@ -182,6 +197,22 @@ export default function TechnicianDispatchCenter({
         (payload) => {
           const msg = payload.new as BookingMessage;
           setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+          if (msg.sender_role === 'client' && !msg.read) {
+            supabase.from('booking_messages').update({ read: true } as any).eq('id', msg.id).then(() => {});
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'booking_messages',
+          filter: `service_request_id=eq.${selectedBooking.id}`,
+        },
+        (payload) => {
+          const updated = payload.new as BookingMessage;
+          setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
         }
       )
       .subscribe();
@@ -590,8 +621,15 @@ export default function TechnicianDispatchCenter({
                           : 'bg-gray-100 text-gray-800 rounded-bl-sm'
                       }`}
                     >
-                      <div className="font-semibold text-[10px] opacity-75 mb-0.5">{m.sender_name}</div>
+                      <div className="font-semibold text-[10px] opacity-75 mb-0.5">
+                        {m.sender_name} · {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </div>
                       <div>{m.content}</div>
+                      {isTech && (
+                        <div className="mt-1 text-right text-[10px] font-semibold opacity-80">
+                          {m.read ? '✓✓ Read' : '✓ Delivered'}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
