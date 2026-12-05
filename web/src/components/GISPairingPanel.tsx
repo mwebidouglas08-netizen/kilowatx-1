@@ -30,6 +30,7 @@ import {
   type BookingMessage,
   type DispatchStatus,
 } from '@/lib/dispatchEngine';
+import { LiveVoiceCallModal, type CallSessionRecord } from '@/components/LiveVoiceCallModal';
 
 const KENYA_HUBS = [
   { label: 'Nairobi CBD', lat: -1.2921, lng: 36.8219 },
@@ -76,10 +77,11 @@ export function GISPairingPanel() {
   const [bookedTech, setBookedTech] = useState<RankedTechnician | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
 
-  // Live messaging state
+  // Live messaging & online calling state
   const [messages, setMessages] = useState<BookingMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
+  const [activeCall, setActiveCall] = useState<CallSessionRecord | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const loadRankedTechnicians = useCallback(
@@ -311,6 +313,20 @@ export function GISPairingPanel() {
     URL.revokeObjectURL(url);
   };
 
+  const handleStartOnlineCall = () => {
+    if (!activeBooking || !activeBooking.technician_id) return;
+    setActiveCall({
+      id: `call_${Date.now()}`,
+      service_request_id: activeBooking.id,
+      caller_id: activeBooking.customer_id,
+      caller_name: activeBooking.customer_name,
+      caller_role: 'client',
+      callee_id: activeBooking.technician_id,
+      callee_name: activeBooking.technician_name || bookedTech?.name || 'Assigned Technician',
+      status: 'ringing',
+    });
+  };
+
   const currentStepIndex = activeBooking
     ? Math.max(
         0,
@@ -523,6 +539,16 @@ export function GISPairingPanel() {
                   <strong>Email:</strong> {bookedTech?.email || 'Notified via KilowattX'}
                 </p>
               </div>
+              <div className="pt-2 border-t border-gray-100 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handleStartOnlineCall}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all"
+                >
+                  <Phone className="w-4 h-4" />
+                  Call Technician Online
+                </button>
+              </div>
               <div className="pt-2 border-t border-gray-100 text-xs text-emerald-700 bg-emerald-50 rounded-xl p-3">
                 Confirmation email sent to your registered address with full technician details. You will also receive live updates as your technician accepts and heads to your location.
               </div>
@@ -687,6 +713,14 @@ export function GISPairingPanel() {
             </div>
           )}
         </div>
+      )}
+
+      {activeCall && (
+        <LiveVoiceCallModal
+          mode="caller"
+          session={activeCall}
+          onClose={() => setActiveCall(null)}
+        />
       )}
     </section>
   );

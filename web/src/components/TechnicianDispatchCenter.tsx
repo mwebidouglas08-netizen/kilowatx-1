@@ -27,6 +27,7 @@ import {
   type BookingRecord,
   type BookingMessage,
 } from '@/lib/dispatchEngine';
+import { LiveVoiceCallModal, type CallSessionRecord } from '@/components/LiveVoiceCallModal';
 
 interface Props {
   technicianId?: string;
@@ -53,11 +54,13 @@ export default function TechnicianDispatchCenter({
   const [busyBookingId, setBusyBookingId] = useState<string | null>(null);
   const [banner, setBanner] = useState<string>('');
 
-  // Messaging state
+  // Messaging & Live Online Calling state
   const [selectedBooking, setSelectedBooking] = useState<BookingRecord | null>(null);
   const [messages, setMessages] = useState<BookingMessage[]>([]);
   const [replyText, setReplyText] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
+  const [incomingCall, setIncomingCall] = useState<CallSessionRecord | null>(null);
+  const [answeredCall, setAnsweredCall] = useState<CallSessionRecord | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const loadBookings = useCallback(async () => {
@@ -104,7 +107,33 @@ export default function TechnicianDispatchCenter({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'service_requests' }, () => {
         loadBookings();
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_sessions' }, (payload) => {
+        const call = payload.new as CallSessionRecord;
+        if (!call) return;
+        const forThisTech = !technicianId || call.callee_id === technicianId;
+        if (forThisTech && call.status === 'ringing') {
+          setIncomingCall(call);
+        } else if (call.status === 'ended' || call.status === 'declined') {
+          setIncomingCall((prev) => (prev?.id === call.id ? null : prev));
+        }
+      })
       .subscribe();
+
+    // Check if there is already a ringing call waiting
+    let callQuery = supabase
+      .from('call_sessions')
+      .select('*')
+      .eq('status', 'ringing')
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (technicianId) {
+      callQuery = callQuery.eq('callee_id', technicianId);
+    }
+    callQuery.then(({ data }) => {
+      if (data && data.length > 0) {
+        setIncomingCall(data[0] as CallSessionRecord);
+      }
+    });
 
     return () => {
       supabase.removeChannel(channel);
@@ -286,6 +315,45 @@ export default function TechnicianDispatchCenter({
           </button>
         </div>
       </div>
+
+      {incomingCall && !answeredCall && (
+        <div className="px-6 py-4 bg-emerald-600 text-white flex flex-wrap items-center justify-between gap-3 animate-pulse">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+              <Phone className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="font-bold text-sm">Incoming Online Voice Call from {incomingCall.caller_name}</div>
+              <div className="text-xs text-white/85">Live encrypted in-app voice call · Click Answer to talk now</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setAnsweredCall(incomingCall);
+                setIncomingCall(null);
+              }}
+              className="px-4 py-2 rounded-xl bg-white text-emerald-700 font-bold text-xs shadow-sm hover:bg-emerald-50"
+            >
+              Answer Call
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await supabase
+                  .from('call_sessions')
+                  .update({ status: 'declined', ended_at: new Date().toISOString() } as any)
+                  .eq('id', incomingCall.id);
+                setIncomingCall(null);
+              }}
+              className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs"
+            >
+              Decline
+            </button>
+          </div>
+        </div>
+      )}
 
       {banner && (
         <div className="px-6 py-3 bg-[#f3f6ef] border-b border-[#d5e0ca] text-xs font-semibold text-[#2b3b22] flex items-center gap-2">
@@ -504,6 +572,14 @@ export default function TechnicianDispatchCenter({
           </form>
         </div>
       </div>
+
+      {answeredCall && (
+        <LiveVoiceCallModal
+          mode="callee"
+          session={answeredCall}
+          onClose={() => setAnsweredCall(null)}
+        />
+      )}
     </section>
   );
 }
