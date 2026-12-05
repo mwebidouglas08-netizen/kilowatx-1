@@ -38,6 +38,7 @@ export function PageLoader() {
     }, 550);
   }, [exiting]);
 
+  // First-visit cinematic startup screen (once per browser session)
   useEffect(() => {
     if (typeof window !== 'undefined' && sessionStorage.getItem('kwx_splash_seen') === '1') {
       setShowSplash(false);
