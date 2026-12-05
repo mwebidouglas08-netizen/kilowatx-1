@@ -10,6 +10,7 @@ import { InstallBanner } from "@/components/InstallBanner";
 import { SWRegister } from "@/components/SWRegister";
 import { PageLoader } from "@/components/ui/PageLoader";
 import { PushNotifications } from "@/components/PushNotifications";
+import { GlobalCallAndPushListener } from "@/components/GlobalCallAndPushListener";
 
 const lato = Lato({ subsets: ["latin"], weight: ["300", "400", "700", "900"], style: ["normal", "italic"], display: "swap", variable: "--font-lato" });
 const cabin = Cabin({ subsets: ["latin"], weight: ["400", "700"], display: "swap", variable: "--font-cabin" });
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main id="main-content">{children}</main>
           <InstallBanner />
           <PushNotifications />
+          <GlobalCallAndPushListener />
           <WhatsAppWidget />
           <ChatBotWidget />
           <CookieBanner />

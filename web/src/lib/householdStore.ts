@@ -50,20 +50,40 @@ function removeLocal(id: string) {
 
 function fireHouseholdEmail(body: Record<string, any>) {
   try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 8000);
-    fetch(`${API_BASE}/api/v1/care/email/notify`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: ctrl.signal,
-    })
-      .then(async (res) => {
-        const j = await res.json().catch(() => ({}));
-        if (j.email_sent === false) console.warn('Household email not sent:', j.reason || JSON.stringify(j));
-      })
-      .catch(() => {})
-      .finally(() => clearTimeout(t));
+    const email = body.to_email || body.email;
+    const name = body.name || 'there';
+    if (!email) return;
+
+    const appUrl =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://kilowatx-1-nine.vercel.app';
+
+    if (body.type === 'household_welcome') {
+      supabase.functions
+        .invoke('send-welcome-email', {
+          body: { email, name, appUrl },
+        })
+        .catch(() => {});
+      return;
+    }
+
+    if (body.type === 'household_update') {
+      supabase.functions
+        .invoke('send-account-update-email', {
+          body: {
+            email,
+            name,
+            changedFields: Array.isArray(body.changedFields) && body.changedFields.length > 0
+              ? body.changedFields
+              : ['Household Profile'],
+            updatedAt: new Date().toUTCString(),
+            appUrl,
+          },
+        })
+        .catch(() => {});
+      return;
+    }
   } catch {}
 }
 
@@ -150,7 +170,18 @@ export const householdStore = {
         message: `Your household profile was updated successfully.`,
         type: 'info', read: false, created_at: new Date().toISOString(),
       } as any) as unknown as Promise<any>).catch(() => {});
-      fireHouseholdEmail({ to_email: profile.email, name: profile.name, type: 'household_update' });
+      const fieldLabels: Record<string, string> = {
+        name: 'Full Name',
+        email: 'Email Address',
+        phone: 'Phone Number',
+        address: 'Home Address',
+        meter_number: 'Meter Number',
+        household_size: 'Household Size',
+      };
+      const changedFields = Object.keys(patch)
+        .filter((k) => k !== 'updated_at' && (patch as any)[k] !== undefined)
+        .map((k) => fieldLabels[k] || k);
+      fireHouseholdEmail({ to_email: profile.email, name: profile.name, type: 'household_update', changedFields });
     }
   },
 

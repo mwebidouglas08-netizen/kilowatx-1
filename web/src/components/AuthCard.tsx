@@ -60,17 +60,19 @@ function Hero({ variant, title, subtitle }: { variant: View; title: string; subt
 
 function SignInForm({ onSwitch }: { onSwitch: () => void }) {
   const router = useRouter();
-  const { login, loading } = useAuthStore();
+  const { login, resetPassword, loading } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setNotice('');
     if (!email.trim() || !password.trim()) {
       setError('Please fill in all fields.');
       return;
@@ -86,9 +88,32 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
     }
   };
 
+  const handleForgotPassword = async () => {
+    setError('');
+    setNotice('');
+    if (!email.trim()) {
+      setError('Enter your email address first, then click Forgot password.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await resetPassword(email.trim());
+      setNotice(`Password reset email sent to ${email.trim()}. Check your inbox.`);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to send password reset email.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <form className="signin" onSubmit={handleSubmit}>
       {error && <p className="form-error">{error}</p>}
+      {notice && (
+        <p className="mb-3 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-800">
+          {notice}
+        </p>
+      )}
       <label htmlFor="auth-signin-email">Email</label>
       <div className="field">
         <input
@@ -120,7 +145,7 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
           Remember
         </label>
-        <button type="button" className="link" onClick={() => {}}>
+        <button type="button" className="link" onClick={handleForgotPassword}>
           Forgot password?
         </button>
       </div>
@@ -159,18 +184,35 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
 
 function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
   const router = useRouter();
-  const { signup, loading } = useAuthStore();
+  const { signup, resendVerificationEmail, loading } = useAuthStore();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  const handleResend = async () => {
+    if (!email.trim()) return;
+    setError('');
+    setResending(true);
+    try {
+      await resendVerificationEmail(email.trim());
+      setNotice(`Verification email resent to ${email.trim()}. Please check your inbox and spam folder.`);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to resend verification email.');
+    } finally {
+      setResending(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setNotice('');
     if (!name.trim() || !email.trim() || !password) {
       setError('Please fill in name, email and password.');
       return;
@@ -185,8 +227,12 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
     }
     setSubmitting(true);
     try {
-      await signup({ name: name.trim(), email: email.trim(), password, phone: phone.trim(), address: '' });
-      router.push('/dashboard');
+      const created = await signup({ name: name.trim(), email: email.trim(), password, phone: phone.trim(), address: '' });
+      if (created.emailConfirmationRequired) {
+        setNotice(`Account created! We sent a verification email to ${email.trim()}. Please check your inbox and click the link to sign in.`);
+      } else {
+        router.push('/dashboard');
+      }
     } catch (err: any) {
       setError(err?.message || 'Signup failed. Please try again.');
     } finally {
@@ -197,6 +243,19 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
   return (
     <form className="signup" onSubmit={handleSubmit}>
       {error && <p className="form-error">{error}</p>}
+      {notice && (
+        <div className="mb-3 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2.5 text-xs font-medium text-emerald-800 space-y-1.5">
+          <p>{notice}</p>
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resending}
+            className="underline font-bold text-emerald-900 hover:text-emerald-700 disabled:opacity-50"
+          >
+            {resending ? 'Resending...' : 'Resend verification email'}
+          </button>
+        </div>
+      )}
       <label htmlFor="auth-signup-name">Full name</label>
       <div className="field">
         <input
