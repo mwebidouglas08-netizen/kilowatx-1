@@ -8,6 +8,7 @@ import { careStore, useCareStore, ServiceRequest } from '@/lib/careStore';
 import Link from 'next/link';
 import { FadeInText } from '@/components/TextAnimation';
 import { GISPairingPanel } from '@/components/GISPairingPanel';
+import { ClientMessagesInbox } from '@/components/ClientMessagesInbox';
 
 const ISSUE_TYPES = [
   { id: 'cleaning', label: 'Panel Cleaning', est: '$10 - $15', min: 10, max: 15, icon: '🧹' },
@@ -185,6 +186,7 @@ export default function CarePage() {
       </div>
 
       <GISPairingPanel />
+      <ClientMessagesInbox />
 
       <div role="tablist" aria-label="Care service tabs" className="flex gap-2 p-1 bg-gray-100 rounded-xl mb-6 overflow-x-auto">
         {[

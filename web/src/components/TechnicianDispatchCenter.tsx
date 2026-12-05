@@ -102,6 +102,34 @@ export default function TechnicianDispatchCenter({
         });
     }
 
+    const matchesThisTechnician = (call: CallSessionRecord) => {
+      if (!technicianId && !technicianName) return true;
+      if (technicianId && call.callee_id === technicianId) return true;
+      if (
+        technicianName &&
+        call.callee_name &&
+        call.callee_name.trim().toLowerCase() === technicianName.trim().toLowerCase()
+      ) {
+        return true;
+      }
+      return false;
+    };
+
+    const fetchRingingCall = async () => {
+      const { data } = await supabase
+        .from('call_sessions')
+        .select('*')
+        .eq('status', 'ringing')
+        .order('created_at', { ascending: false })
+        .limit(5);
+      if (data && data.length > 0) {
+        const match = (data as CallSessionRecord[]).find(matchesThisTechnician);
+        if (match) {
+          setIncomingCall(match);
+        }
+      }
+    };
+
     const channel = supabase
       .channel('tech-dispatch-inbox')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'service_requests' }, () => {
@@ -110,35 +138,23 @@ export default function TechnicianDispatchCenter({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'call_sessions' }, (payload) => {
         const call = payload.new as CallSessionRecord;
         if (!call) return;
-        const forThisTech = !technicianId || call.callee_id === technicianId;
-        if (forThisTech && call.status === 'ringing') {
+        if (matchesThisTechnician(call) && call.status === 'ringing') {
           setIncomingCall(call);
-        } else if (call.status === 'ended' || call.status === 'declined') {
+        } else if (call.status === 'ended' || call.status === 'declined' || call.status === 'active') {
           setIncomingCall((prev) => (prev?.id === call.id ? null : prev));
         }
       })
       .subscribe();
 
-    // Check if there is already a ringing call waiting
-    let callQuery = supabase
-      .from('call_sessions')
-      .select('*')
-      .eq('status', 'ringing')
-      .order('created_at', { ascending: false })
-      .limit(1);
-    if (technicianId) {
-      callQuery = callQuery.eq('callee_id', technicianId);
-    }
-    callQuery.then(({ data }) => {
-      if (data && data.length > 0) {
-        setIncomingCall(data[0] as CallSessionRecord);
-      }
-    });
+    // Immediate check + 3-second polling fallback for mobile & laptop reliability
+    fetchRingingCall();
+    const pollTimer = setInterval(fetchRingingCall, 3000);
 
     return () => {
+      clearInterval(pollTimer);
       supabase.removeChannel(channel);
     };
-  }, [loadBookings, technicianId]);
+  }, [loadBookings, technicianId, technicianName]);
 
   // Subscribe to messages for selected booking
   useEffect(() => {
@@ -178,6 +194,38 @@ export default function TechnicianDispatchCenter({
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
+
+  // Audible Web Audio ringtone when an incoming call is ringing
+  useEffect(() => {
+    if (!incomingCall || answeredCall) return;
+    let ctx: AudioContext | null = null;
+    const playBeep = () => {
+      try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!ctx) ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch {
+        // autoplay may require prior user gesture
+      }
+    };
+    playBeep();
+    const timer = setInterval(playBeep, 2000);
+    return () => {
+      clearInterval(timer);
+      ctx?.close().catch(() => {});
+    };
+  }, [incomingCall, answeredCall]);
 
   const handleAvailabilityChange = async (next: AvailabilityStatus) => {
     setAvailability(next);
