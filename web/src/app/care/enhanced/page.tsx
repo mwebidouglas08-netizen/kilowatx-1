@@ -14,6 +14,7 @@ import { Modal } from '@/components/ui/Modal';
 import { gisStore } from '@/lib/gisStore';
 import { useRealtimeTechnicians } from '@/lib/careStore';
 import { GISPairingPanel } from '@/components/GISPairingPanel';
+import { ClientMessagesInbox } from '@/components/ClientMessagesInbox';
 
 type FlowStep = 'create' | 'waiting' | 'quotations' | 'escrow' | 'tracking' | 'review' | 'history';
 
@@ -363,6 +364,7 @@ export default function EnhancedCarePage() {
 
       {/* Live GIS Nearest Technician Auto-Pairing */}
       <GISPairingPanel />
+      <ClientMessagesInbox />
 
       {/* Location Prompt Banner */}
       {!userLocation && (
