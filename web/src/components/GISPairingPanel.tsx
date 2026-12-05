@@ -65,6 +65,9 @@ export function GISPairingPanel() {
   });
   const [issueCategory, setIssueCategory] = useState<string>(ISSUE_CATEGORIES[0]);
   const [issueNotes, setIssueNotes] = useState<string>('');
+  const [clientEmail, setClientEmail] = useState<string>('');
+  const [clientPhone, setClientPhone] = useState<string>('');
+  const [clientName, setClientName] = useState<string>('');
   const [locating, setLocating] = useState(false);
   const [loadingTechs, setLoadingTechs] = useState(true);
   const [technicians, setTechnicians] = useState<RankedTechnician[]>([]);
@@ -93,6 +96,15 @@ export function GISPairingPanel() {
     },
     []
   );
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      const u = data?.user;
+      if (u?.email) setClientEmail((prev) => prev || u.email || '');
+      if (u?.user_metadata?.name) setClientName((prev) => prev || String(u.user_metadata.name));
+      if (u?.user_metadata?.phone) setClientPhone((prev) => prev || String(u.user_metadata.phone));
+    });
+  }, []);
 
   useEffect(() => {
     loadRankedTechnicians(userCoords.lat, userCoords.lng, issueCategory);
@@ -152,45 +164,103 @@ export function GISPairingPanel() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
-  const handleDetectGPS = () => {
+  const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=14`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const addr = data?.address || {};
+        const place =
+          addr.suburb || addr.town || addr.city || addr.county || addr.state || data?.display_name?.split(',')[0];
+        const region = addr.county || addr.state || addr.country || '';
+        if (place && region && place !== region) return `${place}, ${region}`;
+        if (place) return place;
+      }
+    } catch {
+      // ignore
+    }
+    return `Live GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+  };
+
+  const detectViaIpFallback = useCallback(async () => {
+    try {
+      const res = await fetch('https://ipapi.co/json/');
+      if (res.ok) {
+        const d = await res.json();
+        if (typeof d.latitude === 'number' && typeof d.longitude === 'number') {
+          const label = [d.city, d.region, d.country_name].filter(Boolean).join(', ') || 'Detected Location';
+          setUserCoords({ lat: Number(d.latitude.toFixed(4)), lng: Number(d.longitude.toFixed(4)), label });
+          setStatusMessage(`Live location detected: ${label}. Paired with your nearest certified technicians.`);
+          return true;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return false;
+  }, []);
+
+  const handleDetectGPS = useCallback(() => {
     if (typeof window === 'undefined' || !navigator.geolocation) {
-      setStatusMessage('GPS is not supported in this browser. Pick a Kenyan town below.');
+      setLocating(true);
+      detectViaIpFallback().finally(() => setLocating(false));
       return;
     }
     setLocating(true);
-    setStatusMessage('Detecting your live GPS coordinates...');
+    setStatusMessage('Detecting your real live GPS location...');
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         const lat = Number(pos.coords.latitude.toFixed(4));
         const lng = Number(pos.coords.longitude.toFixed(4));
-        setUserCoords({ lat, lng, label: `My GPS (${lat}, ${lng})` });
+        const placeName = await reverseGeocode(lat, lng);
+        setUserCoords({ lat, lng, label: placeName });
         setLocating(false);
-        setStatusMessage(`GPS locked at ${lat}, ${lng}. Ranked best-fit technicians by skills, ETA & rating.`);
+        setStatusMessage(`Live GPS locked: ${placeName} (${lat}, ${lng}). Matched with your nearest certified technicians.`);
       },
-      () => {
+      async () => {
+        const ok = await detectViaIpFallback();
         setLocating(false);
-        setStatusMessage('Location permission denied. Choose your town below to rank technicians.');
+        if (!ok) {
+          setStatusMessage('Please allow location access in your browser or choose your town below.');
+        }
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
-  };
+  }, [detectViaIpFallback]);
+
+  // Automatically detect user's real location on mount
+  useEffect(() => {
+    handleDetectGPS();
+  }, [handleDetectGPS]);
 
   const handleDispatch = async (tech: RankedTechnician) => {
+    if (!clientEmail.trim() || !clientEmail.includes('@')) {
+      setStatusMessage('Please enter your email address above so we can send your confirmation email and official booking receipt.');
+      return;
+    }
     setBookingIdInFlight(tech.id);
     setStatusMessage('');
     try {
-      const booking = await dispatchBooking({
+      const { booking, clientEmailSent } = await dispatchBooking({
         technician: tech,
         issueType: issueCategory,
         description: issueNotes,
         customerLat: userCoords.lat,
         customerLng: userCoords.lng,
         locationLabel: userCoords.label,
+        customerName: clientName.trim() || undefined,
+        customerEmail: clientEmail.trim(),
+        customerPhone: clientPhone.trim() || undefined,
       });
       setBookedTech(tech);
       setActiveBooking(booking);
       setStatusMessage(
-        `Dispatched to ${tech.name}! Confirmation email with your official booking receipt attached has been sent, and ${tech.name} has been notified in-app & via email.`
+        clientEmailSent
+          ? `Dispatched to ${tech.name}! Confirmation email with your official booking receipt attached was delivered to ${clientEmail.trim()}, and ${tech.name} was notified in-app & via email.`
+          : `Dispatched to ${tech.name}! Booking confirmed in-app and sent to ${tech.name}'s dashboard. You can also download your official receipt below.`
       );
     } catch (err: any) {
       setStatusMessage(err?.message || 'Could not dispatch technician. Please try again.');
@@ -259,7 +329,7 @@ export function GISPairingPanel() {
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider mb-3">
               <Radar className="w-3.5 h-3.5 text-[#c8e2a8]" />
-              Uber-Style Smart Dispatch &amp; Live Tracking
+              KilowattX Instant Dispatch &amp; Live Tracking
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Match &amp; Dispatch Certified Solar Technicians
@@ -326,13 +396,30 @@ export function GISPairingPanel() {
                 );
               })}
             </div>
-            <input
-              type="text"
-              value={issueNotes}
-              onChange={(e) => setIssueNotes(e.target.value)}
-              placeholder="Optional: Describe your issue (e.g. inverter showing fault code E04, battery not charging)..."
-              className="w-full max-w-2xl px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/60 text-sm focus:outline-none focus:bg-white/15"
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-3xl">
+              <input
+                type="email"
+                required
+                value={clientEmail}
+                onChange={(e) => setClientEmail(e.target.value)}
+                placeholder="Your email (for booking confirmation & receipt)*"
+                className="px-4 py-2.5 rounded-xl bg-white/10 border border-white/25 text-white placeholder-white/70 text-sm focus:outline-none focus:bg-white/15"
+              />
+              <input
+                type="tel"
+                value={clientPhone}
+                onChange={(e) => setClientPhone(e.target.value)}
+                placeholder="Your phone number (optional)"
+                className="px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/60 text-sm focus:outline-none focus:bg-white/15"
+              />
+              <input
+                type="text"
+                value={issueNotes}
+                onChange={(e) => setIssueNotes(e.target.value)}
+                placeholder="Issue details (e.g. inverter fault E04)..."
+                className="px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/60 text-sm focus:outline-none focus:bg-white/15"
+              />
+            </div>
           </div>
         )}
       </div>
@@ -390,7 +477,7 @@ export function GISPairingPanel() {
             </div>
           </div>
 
-          {/* Live Uber-Style Stepper */}
+          {/* Live Dispatch Status Stepper */}
           <div className="bg-gray-50 rounded-2xl p-4 sm:p-5 border border-gray-200">
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
               {STATUS_STEPS.map((step, idx) => {

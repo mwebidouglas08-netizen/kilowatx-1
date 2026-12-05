@@ -201,7 +201,7 @@ export async function dispatchBooking(params: {
   customerName?: string;
   customerEmail?: string;
   customerPhone?: string;
-}): Promise<BookingRecord> {
+}): Promise<{ booking: BookingRecord; clientEmailSent: boolean; technicianEmailSent: boolean }> {
   const { data: authData } = await supabase.auth.getUser();
   const user = authData?.user;
 
@@ -209,7 +209,7 @@ export async function dispatchBooking(params: {
   const finalName =
     params.customerName?.trim() ||
     (user?.user_metadata?.name as string) ||
-    (user?.email ? user.email.split('@')[0] : 'KilowattX Client');
+    (params.customerEmail ? params.customerEmail.split('@')[0] : user?.email ? user.email.split('@')[0] : 'KilowattX Client');
   const finalEmail = params.customerEmail?.trim() || user?.email || '';
   const finalPhone = params.customerPhone?.trim() || (user?.user_metadata?.phone as string) || '';
 
@@ -245,9 +245,11 @@ export async function dispatchBooking(params: {
   const { error } = await supabase.from('service_requests').insert(record as any);
   if (error) throw new Error(error.message || 'Failed to create booking.');
 
-  // Trigger real bidirectional emails + in-app notifications via Supabase Edge Function
-  await supabase.functions
-    .invoke('send-booking-lifecycle-email', {
+  // Trigger real bidirectional emails + attached official receipt + in-app notifications
+  let clientEmailSent = false;
+  let technicianEmailSent = false;
+  try {
+    const { data: fnData } = await supabase.functions.invoke('send-booking-lifecycle-email', {
       body: {
         eventType: 'booking_created',
         bookingId,
@@ -267,10 +269,14 @@ export async function dispatchBooking(params: {
         customerPhone: finalPhone,
         appUrl: typeof window !== 'undefined' ? window.location.origin : 'https://kilowatx-1-nine.vercel.app',
       },
-    })
-    .catch(() => {});
+    });
+    clientEmailSent = Boolean(fnData?.clientEmailWithReceiptSent);
+    technicianEmailSent = Boolean(fnData?.technicianEmailSent);
+  } catch {
+    // non-fatal
+  }
 
-  return record;
+  return { booking: record, clientEmailSent, technicianEmailSent };
 }
 
 export async function acceptBookingAtomic(

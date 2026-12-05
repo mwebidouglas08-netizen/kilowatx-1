@@ -248,7 +248,7 @@ export default function TechnicianDispatchCenter({
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider mb-2">
             <Radio className="w-3.5 h-3.5 text-[#c8e2a8] animate-pulse" />
-            Live Uber-Style Dispatch Center
+            KilowattX Instant Dispatch Center
           </div>
           <h2 className="text-xl font-bold">Incoming GIS Bookings &amp; Client Messaging</h2>
           <p className="text-xs text-white/75 mt-0.5">
