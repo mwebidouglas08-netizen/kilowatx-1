@@ -251,6 +251,30 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
 
     startWebRTC();
 
+    const syncFromSessionRow = async (updated: CallSessionRecord) => {
+      if (!updated) return;
+      if (updated.status === 'ended' || updated.status === 'declined') {
+        endedRef.current = true;
+        setCallState('ended');
+        cleanupMedia();
+        setTimeout(() => onClose(), 800);
+        return;
+      }
+
+      if (mode === 'caller' && updated.answer_sdp && pcRef.current && !remoteDescSetRef.current) {
+        setCallState('connecting');
+        await pcRef.current.setRemoteDescription(new RTCSessionDescription(updated.answer_sdp));
+        remoteDescSetRef.current = true;
+        await flushPendingCandidates();
+      }
+
+      if (mode === 'caller' && updated.callee_candidates) {
+        await applyRemoteCandidates(updated.callee_candidates);
+      } else if (mode === 'callee' && updated.caller_candidates) {
+        await applyRemoteCandidates(updated.caller_candidates);
+      }
+    };
+
     // Realtime signaling listener on call_sessions
     const channel = supabase
       .channel(`webrtc-call-${session.id}`)
@@ -258,33 +282,21 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'call_sessions', filter: `id=eq.${session.id}` },
         async (payload) => {
-          const updated = payload.new as CallSessionRecord;
-          if (updated.status === 'ended' || updated.status === 'declined') {
-            endedRef.current = true;
-            setCallState('ended');
-            cleanupMedia();
-            setTimeout(() => onClose(), 800);
-            return;
-          }
-
-          if (mode === 'caller' && updated.answer_sdp && pcRef.current && !remoteDescSetRef.current) {
-            setCallState('connecting');
-            await pcRef.current.setRemoteDescription(new RTCSessionDescription(updated.answer_sdp));
-            remoteDescSetRef.current = true;
-            await flushPendingCandidates();
-          }
-
-          if (mode === 'caller' && updated.callee_candidates) {
-            await applyRemoteCandidates(updated.callee_candidates);
-          } else if (mode === 'callee' && updated.caller_candidates) {
-            await applyRemoteCandidates(updated.caller_candidates);
-          }
+          await syncFromSessionRow(payload.new as CallSessionRecord);
         }
       )
       .subscribe();
 
+    // 2-second polling fallback for mobile & laptop network reliability
+    const pollSignaling = setInterval(async () => {
+      if (endedRef.current) return;
+      const { data } = await supabase.from('call_sessions').select('*').eq('id', session.id).single();
+      if (data) await syncFromSessionRow(data as CallSessionRecord);
+    }, 2000);
+
     return () => {
       active = false;
+      clearInterval(pollSignaling);
       supabase.removeChannel(channel);
       cleanupMedia();
     };
