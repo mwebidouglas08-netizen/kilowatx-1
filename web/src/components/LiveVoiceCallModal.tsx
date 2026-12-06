@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Phone, PhoneOff, Mic, MicOff, Volume2, ShieldCheck, Loader2 } from 'lucide-react';
+import { Phone, PhoneOff, Mic, MicOff, Volume2, ShieldCheck, Loader2, Wifi } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 export interface CallSessionRecord {
@@ -48,9 +48,7 @@ const RTC_CONFIG: RTCConfiguration = {
 };
 
 export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: LiveVoiceCallModalProps) {
-  const [callState, setCallState] = useState<'initializing' | 'ringing' | 'connecting' | 'active' | 'ended' | 'error'>(
-    'initializing'
-  );
+  const [callState, setCallState] = useState<'initializing' | 'ringing' | 'connecting' | 'active' | 'ended' | 'error'>('initializing');
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [muted, setMuted] = useState(false);
   const [audioBlocked, setAudioBlocked] = useState(false);
@@ -58,7 +56,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
-  // Use a visible-but-tiny audio element so mobile browsers reliably play remote audio
+  // Audio element rendered in the DOM but visually hidden — browsers reliably play audio when the element is in the document
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
   const appliedCandidatesRef = useRef<Set<string>>(new Set());
   const localCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
@@ -66,6 +64,8 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
   const endedRef = useRef<boolean>(false);
   const candidateFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectAttemptsRef = useRef<number>(0);
+  const sessionStatusRef = useRef<string>(session.status);
 
   const peerName = mode === 'caller' ? session.callee_name : session.caller_name;
 
@@ -96,7 +96,9 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
         updated_at: new Date().toISOString(),
       } as any)
       .eq('id', session.id);
-    onClose();
+    // Also delete the call session to clean up for future calls
+    await supabase.from('call_sessions').delete().eq('id', session.id);
+    setTimeout(() => onClose(), 500);
   }, [cleanupMedia, onClose, session.id]);
 
   // Call duration timer when active
@@ -137,6 +139,19 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
     }
   }, []);
 
+  // Persist local ICE candidates to DB (batched)
+  const flushLocalCandidates = useCallback(async () => {
+    if (localCandidatesRef.current.length === 0) return;
+    const field = mode === 'caller' ? 'caller_candidates' : 'callee_candidates';
+    await supabase
+      .from('call_sessions')
+      .update({
+        [field]: localCandidatesRef.current,
+        updated_at: new Date().toISOString(),
+      } as any)
+      .eq('id', session.id);
+  }, [mode, session.id]);
+
   useEffect(() => {
     let active = true;
     let candidateFlushInterval: ReturnType<typeof setInterval> | null = null;
@@ -145,6 +160,30 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
       try {
         if (typeof window === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
           throw new Error('Your browser does not support live microphone calling. Please use Chrome, Safari, or Edge over HTTPS.');
+        }
+
+        // IMPORTANT: For the caller, check if the call is already active before creating a new offer.
+        // If the callee already answered, we must NOT reset the status to 'ringing' — that would disconnect the call.
+        if (mode === 'caller') {
+          const { data: existingCall } = await supabase
+            .from('call_sessions')
+            .select('status, answer_sdp, callee_candidates')
+            .eq('id', session.id)
+            .single();
+
+          if (existingCall && (existingCall.status === 'active' || existingCall.status === 'ringing')) {
+            // Call is already in progress — adopt the existing state instead of creating a new offer
+            if (existingCall.answer_sdp && pcRef.current && !remoteDescSetRef.current) {
+              setCallState('connecting');
+              await pcRef.current.setRemoteDescription(new RTCSessionDescription(existingCall.answer_sdp));
+              remoteDescSetRef.current = true;
+              await flushPendingCandidates();
+            }
+            if (existingCall.callee_candidates) {
+              await applyRemoteCandidates(existingCall.callee_candidates);
+            }
+            return;
+          }
         }
 
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -179,12 +218,11 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
               setAudioBlocked(false);
             }).catch(() => {
               setAudioBlocked(true);
-              // Auto-retry after a short delay (user may have interacted by now)
               setTimeout(() => {
                 if (remoteAudioRef.current) {
                   remoteAudioRef.current.play().then(() => setAudioBlocked(false)).catch(() => {});
                 }
-              }, 1000);
+              }, 1500);
             });
           }
           setCallState('active');
@@ -195,13 +233,19 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
           const st = pc.iceConnectionState;
           if (st === 'connected' || st === 'completed') {
             setCallState('active');
+            reconnectAttemptsRef.current = 0;
           } else if (st === 'failed' || st === 'disconnected') {
-            setErrorMsg('Connection interrupted. Check your internet connection.');
+            // Try to reconnect — ICE can recover automatically
+            if (reconnectAttemptsRef.current < 3) {
+              reconnectAttemptsRef.current++;
+              // ICE will try to re-gather automatically; just show a subtle status
+            } else {
+              setErrorMsg('Connection interrupted. Check your internet connection.');
+            }
           }
         };
 
         // Gather & persist local ICE candidates to Supabase call_sessions
-        // Batch candidates to avoid excessive DB writes — flush every 500ms
         pc.onicecandidate = async (event) => {
           if (!event.candidate) return;
           localCandidatesRef.current.push(event.candidate.toJSON());
@@ -210,14 +254,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
             clearTimeout(candidateFlushTimerRef.current);
           }
           candidateFlushTimerRef.current = setTimeout(async () => {
-            const field = mode === 'caller' ? 'caller_candidates' : 'callee_candidates';
-            await supabase
-              .from('call_sessions')
-              .update({
-                [field]: localCandidatesRef.current,
-                updated_at: new Date().toISOString(),
-              } as any)
-              .eq('id', session.id);
+            await flushLocalCandidates();
           }, 500);
         };
 
@@ -226,21 +263,43 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
           const offer = await pc.createOffer({ offerToReceiveAudio: true });
           await pc.setLocalDescription(offer);
 
-          await supabase.from('call_sessions').upsert({
-            id: session.id,
-            service_request_id: session.service_request_id,
-            caller_id: session.caller_id,
-            caller_name: session.caller_name,
-            caller_role: session.caller_role,
-            caller_phone: session.caller_phone || null,
-            callee_id: session.callee_id,
-            callee_name: session.callee_name,
-            callee_phone: session.callee_phone || null,
-            status: 'ringing',
-            offer_sdp: offer,
-            caller_candidates: localCandidatesRef.current,
-            updated_at: new Date().toISOString(),
-          } as any);
+          // INSERT only if the call doesn't exist yet — do NOT upsert with status: 'ringing'
+          // This prevents overwriting an active call that the callee has already answered.
+          const { data: existingRow } = await supabase
+            .from('call_sessions')
+            .select('id')
+            .eq('id', session.id)
+            .single();
+
+          if (existingRow) {
+            // Call already exists — just update the offer SDP, don't reset status
+            await supabase
+              .from('call_sessions')
+              .update({
+                offer_sdp: offer,
+                caller_candidates: localCandidatesRef.current,
+                updated_at: new Date().toISOString(),
+              } as any)
+              .eq('id', session.id);
+          } else {
+            // New call — insert with status 'ringing'
+            await supabase.from('call_sessions').insert({
+              id: session.id,
+              service_request_id: session.service_request_id,
+              caller_id: session.caller_id,
+              caller_name: session.caller_name,
+              caller_role: session.caller_role,
+              caller_phone: session.caller_phone || null,
+              callee_id: session.callee_id,
+              callee_name: session.callee_name,
+              callee_phone: session.callee_phone || null,
+              status: 'ringing',
+              offer_sdp: offer,
+              caller_candidates: localCandidatesRef.current,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            } as any);
+          }
 
           // Notify technician in-app immediately
           await supabase.from('notifications').insert({
@@ -291,16 +350,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
 
         // Periodic candidate flush to ensure all candidates are persisted
         candidateFlushInterval = setInterval(async () => {
-          if (localCandidatesRef.current.length > 0) {
-            const field = mode === 'caller' ? 'caller_candidates' : 'callee_candidates';
-            await supabase
-              .from('call_sessions')
-              .update({
-                [field]: localCandidatesRef.current,
-                updated_at: new Date().toISOString(),
-              } as any)
-              .eq('id', session.id);
-          }
+          await flushLocalCandidates();
         }, 1000);
       } catch (err: any) {
         if (!active) return;
@@ -313,7 +363,9 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
 
     const syncFromSessionRow = async (updated: CallSessionRecord) => {
       if (!updated) return;
-      if (updated.status === 'ended' || updated.status === 'declined') {
+      sessionStatusRef.current = updated.status;
+
+      if (updated.status === 'ended' || updated.status === 'declined' || updated.status === 'missed') {
         endedRef.current = true;
         setCallState('ended');
         cleanupMedia();
@@ -345,14 +397,33 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
           await syncFromSessionRow(payload.new as CallSessionRecord);
         }
       )
+      // Also listen for INSERT/DELETE to detect call creation/cleanup
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'call_sessions', filter: `id=eq.${session.id}` },
+        () => {
+          endedRef.current = true;
+          setCallState('ended');
+          cleanupMedia();
+          setTimeout(() => onClose(), 500);
+        }
+      )
       .subscribe();
 
-    // 2-second polling fallback for mobile & laptop network reliability
+    // 1.5-second polling fallback for mobile & laptop network reliability
     const pollSignaling = setInterval(async () => {
       if (endedRef.current) return;
       const { data } = await supabase.from('call_sessions').select('*').eq('id', session.id).single();
-      if (data) await syncFromSessionRow(data as CallSessionRecord);
-    }, 2000);
+      if (data) {
+        await syncFromSessionRow(data as CallSessionRecord);
+      } else {
+        // Call session was deleted — end the call
+        endedRef.current = true;
+        setCallState('ended');
+        cleanupMedia();
+        setTimeout(() => onClose(), 500);
+      }
+    }, 1500);
 
     return () => {
       active = false;
@@ -362,7 +433,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
       supabase.removeChannel(channel);
       cleanupMedia();
     };
-  }, [applyRemoteCandidates, cleanupMedia, flushPendingCandidates, mode, onClose, session]);
+  }, [applyRemoteCandidates, cleanupMedia, flushPendingCandidates, flushLocalCandidates, mode, onClose, session]);
 
   const toggleMute = () => {
     const next = !muted;
@@ -373,9 +444,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
   };
 
   const formatDuration = (sec: number) => {
-    const m = Math.floor(sec / 60)
-      .toString()
-      .padStart(2, '0');
+    const m = Math.floor(sec / 60).toString().padStart(2, '0');
     const s = (sec % 60).toString().padStart(2, '0');
     return `${m}:${s}`;
   };
@@ -385,7 +454,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
       role="dialog"
       aria-modal="true"
       aria-label={`Live Online Voice Call with ${peerName}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
     >
       <div className="w-full max-w-md rounded-3xl bg-gradient-to-b from-[#141e11] via-[#1f2d18] to-[#2b3b22] text-white border border-white/15 shadow-2xl overflow-hidden">
         <div className="p-7 text-center">
@@ -397,6 +466,8 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
           <div className="mx-auto w-20 h-20 rounded-full bg-[#3d4b2e] border-2 border-[#c8e2a8]/60 flex items-center justify-center mb-4 shadow-lg">
             {callState === 'ringing' || callState === 'initializing' || callState === 'connecting' ? (
               <Phone className="w-9 h-9 text-[#c8e2a8] animate-pulse" />
+            ) : callState === 'active' ? (
+              <Wifi className="w-9 h-9 text-emerald-300" />
             ) : (
               <Volume2 className="w-9 h-9 text-emerald-300" />
             )}
@@ -440,8 +511,24 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
             </button>
           )}
 
-          {/* Remote audio element — positioned off-screen but visible to browser so audio plays reliably */}
-          <audio ref={remoteAudioRef} autoPlay playsInline style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: -9999 }} />
+          {/* Remote audio element — in the DOM but visually hidden with CSS.
+              IMPORTANT: Do NOT use left:-9999 — browsers may not play audio for elements
+              positioned outside the viewport. Use opacity:0 and pointer-events:none instead. */}
+          <audio
+            ref={remoteAudioRef}
+            autoPlay
+            playsInline
+            style={{
+              position: 'absolute',
+              width: 1,
+              height: 1,
+              opacity: 0,
+              pointerEvents: 'none',
+              border: 0,
+              padding: 0,
+              margin: 0,
+            }}
+          />
 
           {mode === 'caller' && calleePhone && callState === 'ringing' && (
             <div className="mt-4">

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kilowatx-v2';
+const CACHE_NAME = 'kilowatx-v3';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
@@ -9,6 +9,10 @@ const STATIC_ASSETS = [
 // Supabase config — used for background polling of ringing calls
 const SUPABASE_URL = 'https://azyycklgfzmyxpztqugw.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF6eXlja2xnZnpteXhwenRxdWd3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MjEzNjksImV4cCI6MjExMTA5NzM2OX0.qOU8TC_fkOvWmM4m2Vnk30kHFQDUkvF8rzNsaLCQ6SI';
+
+let authToken = null;
+let alertedCallIds = new Set();
+let pollingActive = false;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -55,6 +59,7 @@ self.addEventListener('notificationclick', (event) => {
 
 self.addEventListener('message', (event) => {
   if (!event.data) return;
+
   if (event.data.type === 'KWX_NOTIFY') {
     event.waitUntil(self.registration.showNotification(event.data.title || 'KilowattX', {
       body: event.data.body || '',
@@ -64,6 +69,7 @@ self.addEventListener('message', (event) => {
       requireInteraction: true,
     }));
   }
+
   if (event.data.type === 'KWX_WELCOME_PUSH') {
     event.waitUntil(self.registration.showNotification('KilowattX', {
       body: 'Notifications enabled — you will receive updates on service requests, quotations & job progress.',
@@ -71,38 +77,45 @@ self.addEventListener('message', (event) => {
       badge: '/icons/icon-72x72.svg',
     }));
   }
-});
 
-/* ===================== BACKGROUND CALL POLLING =====================
-   When the app is closed or in the background, the service worker
-   periodically polls the Supabase REST API for ringing call sessions
-   and shows an OS notification. This is what makes calls ring outside
-   the app — even when no React page is open.
-   ======================================================================= */
-
-let pollingInterval = null;
-let alertedCallIds = new Set();
-
-self.addEventListener('message', (event) => {
-  if (!event.data || typeof event.data !== 'object') return;
-
-  // Start background polling when the app registers
+  // Start background call polling
   if (event.data.type === 'KWX_START_POLLING') {
     startCallPolling();
   }
+
+  // Receive auth token from the page
+  if (event.data.type === 'KWX_AUTH_TOKEN') {
+    authToken = event.data.token;
+  }
+
+  // Request auth token from the page
+  if (event.data.type === 'KWX_GET_AUTH') {
+    requestAuthFromClients();
+  }
 });
+
+/* ===================== BACKGROUND CALL POLLING =====================
+   Uses setTimeout chaining (not setInterval) because browsers
+   aggressively throttle setInterval in service workers.
+   setTimeout chaining gives more reliable wake-ups.
+   ======================================================================= */
 
 async function fetchRingingCalls() {
   try {
+    const headers = {
+      'Content-Type': 'application/json',
+      Prefer: 'representation',
+    };
+    if (authToken) {
+      headers['apikey'] = SUPABASE_ANON_KEY;
+      headers['Authorization'] = `Bearer ${authToken}`;
+    } else {
+      headers['apikey'] = SUPABASE_ANON_KEY;
+      headers['Authorization'] = `Bearer ${SUPABASE_ANON_KEY}`;
+    }
+
     const url = `${SUPABASE_URL}/rest/v1/call_sessions?select=*&status=eq.ringing&order=created_at,desc&limit=5`;
-    const res = await fetch(url, {
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-        Prefer: 'representation',
-      },
-    });
+    const res = await fetch(url, { headers });
     if (!res.ok) return [];
     return await res.json();
   } catch {
@@ -110,11 +123,8 @@ async function fetchRingingCalls() {
   }
 }
 
-async function getAuthUser() {
+async function requestAuthFromClients() {
   try {
-    // Read auth token from localStorage — this won't work in SW directly,
-    // but we can ask the page to send it via postMessage.
-    // We'll rely on callee_id matching via the polling fallback.
     const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of clients) {
       client.postMessage({ type: 'KWX_GET_AUTH' });
@@ -122,15 +132,24 @@ async function getAuthUser() {
   } catch {
     // ignore
   }
-  return null;
 }
 
 async function startCallPolling() {
-  if (pollingInterval) return;
+  if (pollingActive) return;
+  pollingActive = true;
+
+  // Request auth token from the page on startup
+  requestAuthFromClients();
 
   const poll = async () => {
+    if (!pollingActive) return;
+
     const calls = await fetchRingingCalls();
-    if (!calls || calls.length === 0) return;
+    if (!calls || calls.length === 0) {
+      // No ringing calls — schedule next poll with setTimeout (more reliable than setInterval)
+      setTimeout(poll, 3000);
+      return;
+    }
 
     for (const call of calls) {
       if (alertedCallIds.has(call.id)) continue;
@@ -161,16 +180,17 @@ async function startCallPolling() {
       }
     }
 
-    // Clean up alerted IDs that are no longer ringing (call ended)
-    const { data: activeCalls } = await fetchRingingCalls();
+    // Clean up alerted IDs that are no longer ringing (call ended/declined)
+    const activeCalls = await fetchRingingCalls();
     const activeIds = new Set(activeCalls.map((c) => c.id));
     for (const id of alertedCallIds) {
       if (!activeIds.has(id)) alertedCallIds.delete(id);
     }
+
+    setTimeout(poll, 3000);
   };
 
   poll();
-  pollingInterval = setInterval(poll, 4000);
 }
 
 /* Service worker fetch caching */

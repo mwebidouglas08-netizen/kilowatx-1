@@ -102,9 +102,12 @@ export function GlobalCallAndPushListener() {
   const [answeredCall, setAnsweredCall] = useState<CallSessionRecord | null>(null);
   const [notifPerm, setNotifPerm] = useState<string>('default');
   const [bgPolling, setBgPolling] = useState(false);
-  const alertedCallIdsRef = useRef<Set<string>>(new Set());
+  // Only track OS notification alerts — NOT in-app UI alerts.
+  // The in-app call UI must ALWAYS show for ringing calls, even if the OS notification was already shown.
+  const osAlertedCallIdsRef = useRef<Set<string>>(new Set());
   const alertedNotifIdsRef = useRef<Set<string>>(new Set());
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -124,7 +127,6 @@ export function GlobalCallAndPushListener() {
           'kwx-push-ready',
           '/care/technician/dashboard'
         );
-        // Start background polling after permission is granted
         startBackgroundPolling();
       }
     } catch {
@@ -132,7 +134,26 @@ export function GlobalCallAndPushListener() {
     }
   };
 
-  // Start background polling for ringing calls even when React re-renders
+  // Show the in-app call UI — ALWAYS, regardless of OS notification state
+  const showIncomingCall = useCallback((call: CallSessionRecord) => {
+    setIncomingCall(call);
+  }, []);
+
+  // Show OS notification — only once per call
+  const notifyOSCall = useCallback((call: CallSessionRecord) => {
+    if (osAlertedCallIdsRef.current.has(call.id)) return;
+    osAlertedCallIdsRef.current.add(call.id);
+    const isTech = call.callee_id !== call.caller_id;
+    showOSNotification(
+      `Incoming KilowattX Call: ${call.caller_name}`,
+      'Tap to open KilowattX and answer the live online voice call now.',
+      `kwx-call-${call.id}`,
+      isTech ? '/care/technician/dashboard' : '/care'
+    );
+    broadcastToClients('KWX_INCOMING_CALL', { call });
+  }, []);
+
+  // Start background polling for ringing calls
   const startBackgroundPolling = useCallback(async () => {
     if (pollRef.current) return;
 
@@ -146,34 +167,17 @@ export function GlobalCallAndPushListener() {
     const doPoll = async () => {
       if (!userId && !techId && !userName) return;
       const call = await pollRingingCalls(userId, techId, userName);
-      if (call && !alertedCallIdsRef.current.has(call.id)) {
-        alertedCallIdsRef.current.add(call.id);
-        triggerCallAlert(call);
+      if (call) {
+        // ALWAYS show in-app UI for ringing calls
+        showIncomingCall(call);
+        // Show OS notification only once
+        notifyOSCall(call);
       }
     };
 
     doPoll();
-    pollRef.current = setInterval(doPoll, 4000);
-  }, []);
-
-  const triggerCallAlert = useCallback(
-    (call: CallSessionRecord) => {
-      setIncomingCall(call);
-      if (!alertedCallIdsRef.current.has(call.id)) {
-        alertedCallIdsRef.current.add(call.id);
-        const isTech = call.callee_id !== call.caller_id;
-        showOSNotification(
-          `Incoming KilowattX Call: ${call.caller_name}`,
-          'Tap to open KilowattX and answer the live online voice call now.',
-          `kwx-call-${call.id}`,
-          isTech ? '/care/technician/dashboard' : '/care'
-        );
-        // Also broadcast to all open tabs so they can show the call UI
-        broadcastToClients('KWX_INCOMING_CALL', { call });
-      }
-    },
-    []
-  );
+    pollRef.current = setInterval(doPoll, 3000);
+  }, [showIncomingCall, notifyOSCall]);
 
   useEffect(() => {
     let active = true;
@@ -200,15 +204,16 @@ export function GlobalCallAndPushListener() {
         startBackgroundPolling();
       }
 
-      const checkRingingCalls = async () => {
+      // Initial check for any ringing calls
+      const initialCheck = async () => {
         if (!active) return;
         const call = await pollRingingCalls(userId, techId, userName);
         if (call) {
-          triggerCallAlert(call);
+          showIncomingCall(call);
+          notifyOSCall(call);
         }
       };
-
-      checkRingingCalls();
+      initialCheck();
 
       const channel = supabase
         .channel('global-call-and-push')
@@ -219,9 +224,19 @@ export function GlobalCallAndPushListener() {
             const call = payload.new as CallSessionRecord;
             if (!call) return;
             if (matchesCurrentUser(call) && call.status === 'ringing') {
-              triggerCallAlert(call);
-            } else if (call.status === 'ended' || call.status === 'declined' || call.status === 'active') {
+              // ALWAYS show in-app UI + OS notification
+              showIncomingCall(call);
+              notifyOSCall(call);
+            } else if (call.status === 'active') {
+              // Callee answered — clear incoming banner, show answered modal
+              if (incomingCall?.id === call.id) {
+                setIncomingCall(null);
+                setAnsweredCall(call);
+              }
+            } else if (call.status === 'ended' || call.status === 'declined' || call.status === 'missed') {
+              // Call ended — clean up
               setIncomingCall((prev) => (prev?.id === call.id ? null : prev));
+              setAnsweredCall((prev) => (prev?.id === call.id ? null : prev));
             }
           }
         )
@@ -259,7 +274,7 @@ export function GlobalCallAndPushListener() {
       active = false;
       cleanup?.();
     };
-  }, [triggerCallAlert, startBackgroundPolling]);
+  }, [showIncomingCall, notifyOSCall, startBackgroundPolling]);
 
   // Clean up background polling on unmount
   useEffect(() => {
@@ -267,6 +282,10 @@ export function GlobalCallAndPushListener() {
       if (pollRef.current) {
         clearInterval(pollRef.current);
         pollRef.current = null;
+      }
+      if (pollTimeoutRef.current) {
+        clearTimeout(pollTimeoutRef.current);
+        pollTimeoutRef.current = null;
       }
     };
   }, []);
@@ -313,16 +332,23 @@ export function GlobalCallAndPushListener() {
 
       if (data.type === 'KWX_INCOMING_CALL') {
         const call = data.data?.call as CallSessionRecord | undefined;
-        if (call && !alertedCallIdsRef.current.has(call.id)) {
-          alertedCallIdsRef.current.add(call.id);
-          setIncomingCall(call);
+        if (call) {
+          // ALWAYS show in-app UI — do NOT check osAlertedCallIdsRef here
+          showIncomingCall(call);
+          notifyOSCall(call);
         }
       }
 
       if (data.type === 'KWX_CALL_UPDATE' && data.data) {
         const call = data.data as CallSessionRecord;
-        if (call.status === 'ended' || call.status === 'declined' || call.status === 'active') {
+        if (call.status === 'ended' || call.status === 'declined' || call.status === 'missed') {
           setIncomingCall((prev) => (prev?.id === call.id ? null : prev));
+          setAnsweredCall((prev) => (prev?.id === call.id ? null : prev));
+        } else if (call.status === 'active') {
+          if (incomingCall?.id === call.id) {
+            setIncomingCall(null);
+            setAnsweredCall(call);
+          }
         }
       }
     };
@@ -331,7 +357,7 @@ export function GlobalCallAndPushListener() {
     return () => {
       navigator.serviceWorker.removeEventListener('message', handleSWMessage);
     };
-  }, []);
+  }, [incomingCall, showIncomingCall, notifyOSCall]);
 
   return (
     <>
@@ -419,11 +445,9 @@ export function GlobalCallAndPushListener() {
                 </button>
               </div>
 
-              {/* Optional: Native dialer fallback */}
               <button
                 type="button"
                 onClick={() => {
-                  // Close the modal and let native dialer take over if phone number is available
                   setIncomingCall(null);
                 }}
                 className="text-white/40 text-xs font-medium hover:text-white/70 transition-colors flex items-center gap-1.5"
