@@ -64,12 +64,27 @@ async function broadcastToClients(type: string, data: Record<string, unknown>) {
   }
 }
 
-// Poll Supabase REST API from the background context
+// Read current user identifiers — re-read on every call to avoid stale captures
+async function getCurrentUserIdentifiers(): Promise<{ userId: string; userName: string; techId: string }> {
+  const userId = '';
+  const userName = '';
+  const techId = careStore.getCurrentTechnicianId() || '';
+  try {
+    const { data } = await supabase.auth.getUser();
+    const authUserId = data?.user?.id || '';
+    const authUserName = (data?.user?.user_metadata?.name as string) || '';
+    return { userId: authUserId, userName: authUserName, techId };
+  } catch {
+    return { userId, userName, techId };
+  }
+}
+
+// Poll Supabase REST API for ringing calls
 async function pollRingingCalls(userId: string, techId: string, userName: string): Promise<CallSessionRecord | null> {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://azyycklgfzmyxpztqugw.supabase.co';
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-    const url = `${supabaseUrl}/rest/v1/call_sessions?select=*&status=eq.ringing&order=created_at,desc&limit=5`;
+    const url = `${supabaseUrl}/rest/v1/call_sessions?select=*&status=eq.ringing&order=created_at,desc&limit=10`;
     const res = await fetch(url, {
       headers: {
         apikey: supabaseKey,
@@ -97,17 +112,27 @@ async function pollRingingCalls(userId: string, techId: string, userName: string
   }
 }
 
+// Match a call to the current user — re-reads identifiers each time
+async function matchesCurrentUser(call: CallSessionRecord): Promise<boolean> {
+  const { userId, userName, techId } = await getCurrentUserIdentifiers();
+  if (techId && call.callee_id === techId) return true;
+  if (userId && call.callee_id === userId) return true;
+  if (userName && call.callee_name && call.callee_name.trim().toLowerCase() === userName.trim().toLowerCase()) {
+    return true;
+  }
+  return false;
+}
+
 export function GlobalCallAndPushListener() {
   const [incomingCall, setIncomingCall] = useState<CallSessionRecord | null>(null);
   const [answeredCall, setAnsweredCall] = useState<CallSessionRecord | null>(null);
   const [notifPerm, setNotifPerm] = useState<string>('default');
   const [bgPolling, setBgPolling] = useState(false);
   // Only track OS notification alerts — NOT in-app UI alerts.
-  // The in-app call UI must ALWAYS show for ringing calls, even if the OS notification was already shown.
+  // The in-app call UI must ALWAYS show for ringing calls.
   const osAlertedCallIdsRef = useRef<Set<string>>(new Set());
   const alertedNotifIdsRef = useRef<Set<string>>(new Set());
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const pollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -153,24 +178,18 @@ export function GlobalCallAndPushListener() {
     broadcastToClients('KWX_INCOMING_CALL', { call });
   }, []);
 
-  // Start background polling for ringing calls
+  // Start background polling — re-reads user identifiers on every cycle
   const startBackgroundPolling = useCallback(async () => {
     if (pollRef.current) return;
-
-    const { data: authData } = await supabase.auth.getUser();
-    const userId = authData?.user?.id || '';
-    const userName = (authData?.user?.user_metadata?.name as string) || '';
-    const techId = careStore.getCurrentTechnicianId() || '';
 
     setBgPolling(true);
 
     const doPoll = async () => {
+      const { userId, userName, techId } = await getCurrentUserIdentifiers();
       if (!userId && !techId && !userName) return;
       const call = await pollRingingCalls(userId, techId, userName);
       if (call) {
-        // ALWAYS show in-app UI for ringing calls
         showIncomingCall(call);
-        // Show OS notification only once
         notifyOSCall(call);
       }
     };
@@ -181,32 +200,17 @@ export function GlobalCallAndPushListener() {
 
   useEffect(() => {
     let active = true;
-    let userId = '';
-    let userName = '';
-    const techId = careStore.getCurrentTechnicianId() || '';
 
     const init = async () => {
-      const { data } = await supabase.auth.getUser();
-      userId = data?.user?.id || '';
-      userName = (data?.user?.user_metadata?.name as string) || '';
-
-      const matchesCurrentUser = (call: CallSessionRecord) => {
-        if (techId && call.callee_id === techId) return true;
-        if (userId && call.callee_id === userId) return true;
-        if (userName && call.callee_name && call.callee_name.trim().toLowerCase() === userName.trim().toLowerCase()) {
-          return true;
-        }
-        return false;
-      };
-
       // If notifications are already granted, start background polling immediately
       if (Notification.permission === 'granted') {
         startBackgroundPolling();
       }
 
-      // Initial check for any ringing calls
+      // Initial check for any ringing calls — re-reads identifiers
       const initialCheck = async () => {
         if (!active) return;
+        const { userId, userName, techId } = await getCurrentUserIdentifiers();
         const call = await pollRingingCalls(userId, techId, userName);
         if (call) {
           showIncomingCall(call);
@@ -220,21 +224,19 @@ export function GlobalCallAndPushListener() {
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'call_sessions' },
-          (payload) => {
+          async (payload) => {
             const call = payload.new as CallSessionRecord;
             if (!call) return;
-            if (matchesCurrentUser(call) && call.status === 'ringing') {
-              // ALWAYS show in-app UI + OS notification
+            // Re-read identifiers on every realtime event — don't use stale captures
+            if (await matchesCurrentUser(call) && call.status === 'ringing') {
               showIncomingCall(call);
               notifyOSCall(call);
             } else if (call.status === 'active') {
-              // Callee answered — clear incoming banner, show answered modal
               if (incomingCall?.id === call.id) {
                 setIncomingCall(null);
                 setAnsweredCall(call);
               }
             } else if (call.status === 'ended' || call.status === 'declined' || call.status === 'missed') {
-              // Call ended — clean up
               setIncomingCall((prev) => (prev?.id === call.id ? null : prev));
               setAnsweredCall((prev) => (prev?.id === call.id ? null : prev));
             }
@@ -243,9 +245,10 @@ export function GlobalCallAndPushListener() {
         .on(
           'postgres_changes',
           { event: 'INSERT', schema: 'public', table: 'notifications' },
-          (payload) => {
+          async (payload) => {
             const n = payload.new as any;
             if (!n || alertedNotifIdsRef.current.has(n.id)) return;
+            const { userId, techId } = await getCurrentUserIdentifiers();
             const isMine = (userId && n.user_id === userId) || (techId && n.user_id === techId);
             if (isMine) {
               alertedNotifIdsRef.current.add(n.id);
@@ -274,7 +277,7 @@ export function GlobalCallAndPushListener() {
       active = false;
       cleanup?.();
     };
-  }, [showIncomingCall, notifyOSCall, startBackgroundPolling]);
+  }, [showIncomingCall, notifyOSCall, startBackgroundPolling, incomingCall]);
 
   // Clean up background polling on unmount
   useEffect(() => {
@@ -282,10 +285,6 @@ export function GlobalCallAndPushListener() {
       if (pollRef.current) {
         clearInterval(pollRef.current);
         pollRef.current = null;
-      }
-      if (pollTimeoutRef.current) {
-        clearTimeout(pollTimeoutRef.current);
-        pollTimeoutRef.current = null;
       }
     };
   }, []);
@@ -333,7 +332,6 @@ export function GlobalCallAndPushListener() {
       if (data.type === 'KWX_INCOMING_CALL') {
         const call = data.data?.call as CallSessionRecord | undefined;
         if (call) {
-          // ALWAYS show in-app UI — do NOT check osAlertedCallIdsRef here
           showIncomingCall(call);
           notifyOSCall(call);
         }
@@ -351,6 +349,12 @@ export function GlobalCallAndPushListener() {
           }
         }
       }
+
+      // SW requests user identifiers — send current tech ID from localStorage
+      if (data.type === 'KWX_GET_IDENTIFIERS') {
+        const techId = careStore.getCurrentTechnicianId() || '';
+        event.source?.postMessage({ type: 'KWX_IDENTIFIERS', techId });
+      }
     };
 
     navigator.serviceWorker.addEventListener('message', handleSWMessage);
@@ -358,6 +362,28 @@ export function GlobalCallAndPushListener() {
       navigator.serviceWorker.removeEventListener('message', handleSWMessage);
     };
   }, [incomingCall, showIncomingCall, notifyOSCall]);
+
+  // Also send identifiers to SW on mount and periodically
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+    const sendIdentifiersToSW = async () => {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg?.active) {
+          const techId = careStore.getCurrentTechnicianId() || '';
+          reg.active.postMessage({ type: 'KWX_IDENTIFIERS', techId });
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    sendIdentifiersToSW();
+    const interval = setInterval(sendIdentifiersToSW, 5000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <>
@@ -385,11 +411,9 @@ export function GlobalCallAndPushListener() {
           className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
         >
           <div className="relative w-full max-w-md rounded-3xl overflow-hidden bg-gradient-to-b from-[#1a2a15] to-[#0d160b] shadow-2xl border border-emerald-500/20 animate-fade-in">
-            {/* Animated header bar */}
             <div className="h-1.5 bg-gradient-to-r from-emerald-400 via-emerald-500 to-emerald-400 animate-pulse" />
 
             <div className="p-8 flex flex-col items-center">
-              {/* Pulsing caller avatar */}
               <div className="relative mb-6">
                 <div className="absolute inset-0 rounded-full bg-emerald-500/30 animate-ping" />
                 <div className="relative w-28 h-28 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center shadow-lg">
@@ -407,9 +431,7 @@ export function GlobalCallAndPushListener() {
                 </p>
               </div>
 
-              {/* Action buttons */}
               <div className="flex items-center justify-center gap-8 mb-8">
-                {/* Decline */}
                 <button
                   type="button"
                   onClick={async () => {
@@ -428,7 +450,6 @@ export function GlobalCallAndPushListener() {
                   <span className="text-white/70 text-xs font-medium">Decline</span>
                 </button>
 
-                {/* Answer */}
                 <button
                   type="button"
                   onClick={() => {
