@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kilowatx-v3';
+const CACHE_NAME = 'kilowatx-v4';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
@@ -11,6 +11,7 @@ const SUPABASE_URL = 'https://azyycklgfzmyxpztqugw.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF6eXlja2xnZnpteXhwenRxdWd3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MjEzNjksImV4cCI6MjExMTA5NzM2OX0.qOU8TC_fkOvWmM4m2Vnk30kHFQDUkvF8rzNsaLCQ6SI';
 
 let authToken = null;
+let techId = null;
 let alertedCallIds = new Set();
 let pollingActive = false;
 
@@ -88,16 +89,22 @@ self.addEventListener('message', (event) => {
     authToken = event.data.token;
   }
 
-  // Request auth token from the page
-  if (event.data.type === 'KWX_GET_AUTH') {
-    requestAuthFromClients();
+  // Receive technician ID from the page
+  if (event.data.type === 'KWX_IDENTIFIERS') {
+    if (event.data.techId) {
+      techId = event.data.techId;
+    }
+  }
+
+  // Request identifiers from the page
+  if (event.data.type === 'KWX_GET_IDENTIFIERS') {
+    requestIdentifiersFromClients();
   }
 });
 
 /* ===================== BACKGROUND CALL POLLING =====================
    Uses setTimeout chaining (not setInterval) because browsers
    aggressively throttle setInterval in service workers.
-   setTimeout chaining gives more reliable wake-ups.
    ======================================================================= */
 
 async function fetchRingingCalls() {
@@ -114,7 +121,7 @@ async function fetchRingingCalls() {
       headers['Authorization'] = `Bearer ${SUPABASE_ANON_KEY}`;
     }
 
-    const url = `${SUPABASE_URL}/rest/v1/call_sessions?select=*&status=eq.ringing&order=created_at,desc&limit=5`;
+    const url = `${SUPABASE_URL}/rest/v1/call_sessions?select=*&status=eq.ringing&order=created_at,desc&limit=10`;
     const res = await fetch(url, { headers });
     if (!res.ok) return [];
     return await res.json();
@@ -123,11 +130,11 @@ async function fetchRingingCalls() {
   }
 }
 
-async function requestAuthFromClients() {
+async function requestIdentifiersFromClients() {
   try {
     const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of clients) {
-      client.postMessage({ type: 'KWX_GET_AUTH' });
+      client.postMessage({ type: 'KWX_GET_IDENTIFIERS' });
     }
   } catch {
     // ignore
@@ -138,49 +145,56 @@ async function startCallPolling() {
   if (pollingActive) return;
   pollingActive = true;
 
-  // Request auth token from the page on startup
-  requestAuthFromClients();
+  // Request identifiers from the page on startup
+  requestIdentifiersFromClients();
 
   const poll = async () => {
     if (!pollingActive) return;
 
+    // Re-request identifiers periodically in case they changed
+    if (Math.random() < 0.3) {
+      requestIdentifiersFromClients();
+    }
+
     const calls = await fetchRingingCalls();
     if (!calls || calls.length === 0) {
-      // No ringing calls — schedule next poll with setTimeout (more reliable than setInterval)
       setTimeout(poll, 3000);
       return;
     }
 
     for (const call of calls) {
-      if (alertedCallIds.has(call.id)) continue;
-      alertedCallIds.add(call.id);
+      // Match by techId (from localStorage) — this is the technician application ID
+      if (techId && call.callee_id === techId) {
+        if (alertedCallIds.has(call.id)) continue;
+        alertedCallIds.add(call.id);
 
-      const tag = `kwx-call-${call.id}`;
-      const title = `Incoming KilowattX Call: ${call.caller_name || 'Unknown'}`;
-      const body = 'Tap to open KilowattX and answer the live online voice call now.';
+        const tag = `kwx-call-${call.id}`;
+        const title = `Incoming KilowattX Call: ${call.caller_name || 'Unknown'}`;
+        const body = 'Tap to open KilowattX and answer the live online voice call now.';
 
-      try {
-        await self.registration.showNotification(title, {
-          body,
-          icon: '/icons/icon-192x192.svg',
-          badge: '/icons/icon-192x192.svg',
-          tag,
-          requireInteraction: true,
-          vibrate: [200, 100, 200, 100, 200, 100, 200],
-          data: { url: '/care/technician/dashboard' },
-        });
+        try {
+          await self.registration.showNotification(title, {
+            body,
+            icon: '/icons/icon-192x192.svg',
+            badge: '/icons/icon-192x192.svg',
+            tag,
+            requireInteraction: true,
+            vibrate: [200, 100, 200, 100, 200, 100, 200],
+            data: { url: '/care/technician/dashboard' },
+          });
 
-        // Broadcast to all open pages so they show the in-app call UI too
-        const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-        for (const client of clients) {
-          client.postMessage({ type: 'KWX_INCOMING_CALL', data: { call } });
+          // Broadcast to all open pages so they show the in-app call UI too
+          const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+          for (const client of clients) {
+            client.postMessage({ type: 'KWX_INCOMING_CALL', data: { call } });
+          }
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
       }
     }
 
-    // Clean up alerted IDs that are no longer ringing (call ended/declined)
+    // Clean up alerted IDs that are no longer ringing
     const activeCalls = await fetchRingingCalls();
     const activeIds = new Set(activeCalls.map((c) => c.id));
     for (const id of alertedCallIds) {
