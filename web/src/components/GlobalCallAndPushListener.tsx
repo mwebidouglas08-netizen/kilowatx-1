@@ -1,12 +1,17 @@
 'use client';
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Phone, PhoneOff, BellRing, PhoneCall } from 'lucide-react';
+import { Phone, PhoneOff, BellRing, PhoneCall, Loader2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { careStore } from '@/lib/careStore';
 import { LiveVoiceCallModal, type CallSessionRecord } from '@/components/LiveVoiceCallModal';
 
-async function showOSNotification(title: string, body: string, tag: string, url = '/care/technician/dashboard') {
+async function showOSNotification(
+  title: string,
+  body: string,
+  tag: string,
+  url = '/care/technician/dashboard'
+) {
   if (typeof window === 'undefined' || !('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
 
@@ -20,9 +25,9 @@ async function showOSNotification(title: string, body: string, tag: string, url 
           badge: '/icons/icon-192x192.svg',
           tag,
           requireInteraction: true,
-          vibrate: [200, 100, 200, 100, 200],
+          vibrate: [200, 100, 200, 100, 200, 100, 200],
           data: { url },
-        } as NotificationOptions);
+        } as any);
         return;
       }
     }
@@ -31,13 +36,64 @@ async function showOSNotification(title: string, body: string, tag: string, url 
       icon: '/icons/icon-192x192.svg',
       tag,
       requireInteraction: true,
-    });
+      vibrate: [200, 100, 200, 100, 200],
+    } as any);
     n.onclick = () => {
       window.focus();
       window.location.href = url;
     };
   } catch {
-    // ignore OS notification error
+    // ignore
+  }
+}
+
+// Broadcast a message to all open tabs/clients via the service worker
+async function broadcastToClients(type: string, data: Record<string, unknown>) {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const controller = (navigator as any).serviceWorker?.controller;
+    if (controller) {
+      controller.postMessage({ type, data });
+    }
+    if (reg?.active) {
+      reg.active.postMessage({ type, data });
+    }
+  } catch {
+    // ignore
+  }
+}
+
+// Poll Supabase REST API from the background context
+async function pollRingingCalls(userId: string, techId: string, userName: string): Promise<CallSessionRecord | null> {
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://azyycklgfzmyxpztqugw.supabase.co';
+    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+    const url = `${supabaseUrl}/rest/v1/call_sessions?select=*&status=eq.ringing&order=created_at,desc&limit=5`;
+    const res = await fetch(url, {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'representation',
+      },
+    });
+    if (!res.ok) return null;
+    const calls = (await res.json()) as CallSessionRecord[];
+    if (!calls || calls.length === 0) return null;
+
+    for (const call of calls) {
+      if (
+        (techId && call.callee_id === techId) ||
+        (userId && call.callee_id === userId) ||
+        (userName && call.callee_name && call.callee_name.trim().toLowerCase() === userName.trim().toLowerCase())
+      ) {
+        return call;
+      }
+    }
+    return null;
+  } catch {
+    return null;
   }
 }
 
@@ -45,8 +101,10 @@ export function GlobalCallAndPushListener() {
   const [incomingCall, setIncomingCall] = useState<CallSessionRecord | null>(null);
   const [answeredCall, setAnsweredCall] = useState<CallSessionRecord | null>(null);
   const [notifPerm, setNotifPerm] = useState<string>('default');
+  const [bgPolling, setBgPolling] = useState(false);
   const alertedCallIdsRef = useRef<Set<string>>(new Set());
   const alertedNotifIdsRef = useRef<Set<string>>(new Set());
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -66,24 +124,56 @@ export function GlobalCallAndPushListener() {
           'kwx-push-ready',
           '/care/technician/dashboard'
         );
+        // Start background polling after permission is granted
+        startBackgroundPolling();
       }
     } catch {
       // ignore
     }
   };
 
-  const triggerCallAlert = useCallback((call: CallSessionRecord) => {
-    setIncomingCall(call);
-    if (!alertedCallIdsRef.current.has(call.id)) {
-      alertedCallIdsRef.current.add(call.id);
-      showOSNotification(
-        `Incoming KilowattX Call: ${call.caller_name}`,
-        'Tap to open KilowattX and answer the live online voice call now.',
-        `kwx-call-${call.id}`,
-        '/care/technician/dashboard'
-      );
-    }
+  // Start background polling for ringing calls even when React re-renders
+  const startBackgroundPolling = useCallback(async () => {
+    if (pollRef.current) return;
+
+    const { data: authData } = await supabase.auth.getUser();
+    const userId = authData?.user?.id || '';
+    const userName = (authData?.user?.user_metadata?.name as string) || '';
+    const techId = careStore.getCurrentTechnicianId() || '';
+
+    setBgPolling(true);
+
+    const doPoll = async () => {
+      if (!userId && !techId && !userName) return;
+      const call = await pollRingingCalls(userId, techId, userName);
+      if (call && !alertedCallIdsRef.current.has(call.id)) {
+        alertedCallIdsRef.current.add(call.id);
+        triggerCallAlert(call);
+      }
+    };
+
+    doPoll();
+    pollRef.current = setInterval(doPoll, 4000);
   }, []);
+
+  const triggerCallAlert = useCallback(
+    (call: CallSessionRecord) => {
+      setIncomingCall(call);
+      if (!alertedCallIdsRef.current.has(call.id)) {
+        alertedCallIdsRef.current.add(call.id);
+        const isTech = call.callee_id !== call.caller_id;
+        showOSNotification(
+          `Incoming KilowattX Call: ${call.caller_name}`,
+          'Tap to open KilowattX and answer the live online voice call now.',
+          `kwx-call-${call.id}`,
+          isTech ? '/care/technician/dashboard' : '/care'
+        );
+        // Also broadcast to all open tabs so they can show the call UI
+        broadcastToClients('KWX_INCOMING_CALL', { call });
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     let active = true;
@@ -105,53 +195,57 @@ export function GlobalCallAndPushListener() {
         return false;
       };
 
+      // If notifications are already granted, start background polling immediately
+      if (Notification.permission === 'granted') {
+        startBackgroundPolling();
+      }
+
       const checkRingingCalls = async () => {
         if (!active) return;
-        const { data: calls } = await supabase
-          .from('call_sessions')
-          .select('*')
-          .eq('status', 'ringing')
-          .order('created_at', { ascending: false })
-          .limit(5);
-        if (!calls || !active) return;
-        const match = (calls as CallSessionRecord[]).find(matchesCurrentUser);
-        if (match) {
-          triggerCallAlert(match);
+        const call = await pollRingingCalls(userId, techId, userName);
+        if (call) {
+          triggerCallAlert(call);
         }
       };
 
+      checkRingingCalls();
+
       const channel = supabase
         .channel('global-call-and-push')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'call_sessions' }, (payload) => {
-          const call = payload.new as CallSessionRecord;
-          if (!call) return;
-          if (matchesCurrentUser(call) && call.status === 'ringing') {
-            triggerCallAlert(call);
-          } else if (call.status === 'ended' || call.status === 'declined' || call.status === 'active') {
-            setIncomingCall((prev) => (prev?.id === call.id ? null : prev));
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'call_sessions' },
+          (payload) => {
+            const call = payload.new as CallSessionRecord;
+            if (!call) return;
+            if (matchesCurrentUser(call) && call.status === 'ringing') {
+              triggerCallAlert(call);
+            } else if (call.status === 'ended' || call.status === 'declined' || call.status === 'active') {
+              setIncomingCall((prev) => (prev?.id === call.id ? null : prev));
+            }
           }
-        })
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, (payload) => {
-          const n = payload.new as any;
-          if (!n || alertedNotifIdsRef.current.has(n.id)) return;
-          const isMine = (userId && n.user_id === userId) || (techId && n.user_id === techId);
-          if (isMine) {
-            alertedNotifIdsRef.current.add(n.id);
-            showOSNotification(
-              n.title || 'KilowattX Update',
-              n.message || 'You have a new real-time notification.',
-              `kwx-notif-${n.id}`,
-              techId && n.user_id === techId ? '/care/technician/dashboard' : '/care'
-            );
+        )
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'notifications' },
+          (payload) => {
+            const n = payload.new as any;
+            if (!n || alertedNotifIdsRef.current.has(n.id)) return;
+            const isMine = (userId && n.user_id === userId) || (techId && n.user_id === techId);
+            if (isMine) {
+              alertedNotifIdsRef.current.add(n.id);
+              showOSNotification(
+                n.title || 'KilowattX Update',
+                n.message || 'You have a new real-time notification.',
+                `kwx-notif-${n.id}`,
+                techId && n.user_id === techId ? '/care/technician/dashboard' : '/care'
+              );
+            }
           }
-        })
+        )
         .subscribe();
 
-      checkRingingCalls();
-      const poll = setInterval(checkRingingCalls, 3000);
-
       return () => {
-        clearInterval(poll);
         supabase.removeChannel(channel);
       };
     };
@@ -165,7 +259,17 @@ export function GlobalCallAndPushListener() {
       active = false;
       cleanup?.();
     };
-  }, [triggerCallAlert]);
+  }, [triggerCallAlert, startBackgroundPolling]);
+
+  // Clean up background polling on unmount
+  useEffect(() => {
+    return () => {
+      if (pollRef.current) {
+        clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+    };
+  }, []);
 
   // Audible ringtone anywhere in the app
   useEffect(() => {
@@ -199,74 +303,135 @@ export function GlobalCallAndPushListener() {
     };
   }, [incomingCall, answeredCall]);
 
+  // Handle messages from the service worker
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+    const handleSWMessage = (event: MessageEvent) => {
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+
+      if (data.type === 'KWX_INCOMING_CALL') {
+        const call = data.data?.call as CallSessionRecord | undefined;
+        if (call && !alertedCallIdsRef.current.has(call.id)) {
+          alertedCallIdsRef.current.add(call.id);
+          setIncomingCall(call);
+        }
+      }
+
+      if (data.type === 'KWX_CALL_UPDATE' && data.data) {
+        const call = data.data as CallSessionRecord;
+        if (call.status === 'ended' || call.status === 'declined' || call.status === 'active') {
+          setIncomingCall((prev) => (prev?.id === call.id ? null : prev));
+        }
+      }
+    };
+
+    navigator.serviceWorker.addEventListener('message', handleSWMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', handleSWMessage);
+    };
+  }, []);
+
   return (
     <>
-      {/* Subtle floating button to enable OS background call & push alerts if not yet granted */}
-      {notifPerm === 'default' && (
-        <button
-          type="button"
-          onClick={requestPushPermission}
-          className="fixed bottom-24 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#1d2817] hover:bg-[#2b3b22] text-white text-xs font-bold shadow-lg border border-white/15 transition-all"
-          title="Enable real-time background call & push notifications"
-        >
-          <BellRing className="w-4 h-4 text-[#c8e2a8]" />
-          Enable Background Alerts
-        </button>
+      {/* Floating button to enable OS background call & push alerts */}
+      {notifPerm !== 'granted' && (
+        <div className="fixed bottom-24 right-5 z-40">
+          {!bgPolling && (
+            <button
+              type="button"
+              onClick={requestPushPermission}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#1d2817] hover:bg-[#2b3b22] text-white text-xs font-bold shadow-lg border border-white/15 transition-all animate-pulse"
+              title="Enable real-time background call & push notifications"
+            >
+              <BellRing className="w-4 h-4 text-[#c8e2a8]" />
+              Enable Background Calls
+            </button>
+          )}
+        </div>
       )}
 
-      {/* Global Incoming Call Banner (works on ANY page, even outside Technician Dashboard) */}
+      {/* Beautiful Full-Screen Incoming Call UI */}
       {incomingCall && !answeredCall && (
         <div
           role="alert"
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-[70] w-[92vw] max-w-lg rounded-2xl bg-emerald-600 text-white shadow-2xl border border-emerald-400/50 p-4 flex flex-wrap items-center justify-between gap-3"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
         >
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center animate-bounce">
-              <Phone className="w-5 h-5" />
+          <div className="relative w-full max-w-md rounded-3xl overflow-hidden bg-gradient-to-b from-[#1a2a15] to-[#0d160b] shadow-2xl border border-emerald-500/20 animate-fade-in">
+            {/* Animated header bar */}
+            <div className="h-1.5 bg-gradient-to-r from-emerald-400 via-emerald-500 to-emerald-400 animate-pulse" />
+
+            <div className="p-8 flex flex-col items-center">
+              {/* Pulsing caller avatar */}
+              <div className="relative mb-6">
+                <div className="absolute inset-0 rounded-full bg-emerald-500/30 animate-ping" />
+                <div className="relative w-28 h-28 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center shadow-lg">
+                  <Phone className="w-10 h-10 text-white" />
+                </div>
+              </div>
+
+              <div className="text-center mb-8">
+                <p className="text-white/60 text-xs font-semibold uppercase tracking-widest mb-1">
+                  Incoming Call
+                </p>
+                <h3 className="text-white text-2xl font-bold mb-1">{incomingCall.caller_name}</h3>
+                <p className="text-emerald-300/80 text-sm">
+                  KilowattX Live Online Voice Call
+                </p>
+              </div>
+
+              {/* Action buttons */}
+              <div className="flex items-center justify-center gap-8 mb-8">
+                {/* Decline */}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await supabase
+                      .from('call_sessions')
+                      .update({ status: 'declined', ended_at: new Date().toISOString() } as any)
+                      .eq('id', incomingCall.id);
+                    setIncomingCall(null);
+                  }}
+                  className="group flex flex-col items-center gap-2"
+                  aria-label="Decline call"
+                >
+                  <div className="w-16 h-16 rounded-full bg-red-500 hover:bg-red-600 flex items-center justify-center shadow-lg transition-all group-hover:scale-105">
+                    <PhoneOff className="w-7 h-7 text-white" />
+                  </div>
+                  <span className="text-white/70 text-xs font-medium">Decline</span>
+                </button>
+
+                {/* Answer */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAnsweredCall(incomingCall);
+                    setIncomingCall(null);
+                  }}
+                  className="group flex flex-col items-center gap-2"
+                  aria-label="Answer call"
+                >
+                  <div className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg transition-all group-hover:scale-105 animate-pulse">
+                    <Phone className="w-8 h-8 text-white" />
+                  </div>
+                  <span className="text-emerald-300 text-xs font-bold">Answer</span>
+                </button>
+              </div>
+
+              {/* Optional: Native dialer fallback */}
+              <button
+                type="button"
+                onClick={() => {
+                  // Close the modal and let native dialer take over if phone number is available
+                  setIncomingCall(null);
+                }}
+                className="text-white/40 text-xs font-medium hover:text-white/70 transition-colors flex items-center gap-1.5"
+              >
+                <PhoneCall className="w-3.5 h-3.5" />
+                Voice call via browser (WebRTC)
+              </button>
             </div>
-            <div>
-              <div className="font-bold text-sm">Incoming Call: {incomingCall.caller_name}</div>
-              <div className="text-xs text-white/85">KilowattX Live Online Voice Call</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setAnsweredCall(incomingCall);
-                setIncomingCall(null);
-              }}
-              className="px-4 py-2 rounded-xl bg-white text-emerald-700 font-bold text-xs shadow hover:bg-emerald-50"
-            >
-              Answer
-            </button>
-            <a
-              href="tel:+254"
-              onClick={(e) => {
-                // Prevent navigation but attempt to trigger native dialer
-                e.preventDefault();
-                window.location.href = 'tel:+254';
-              }}
-              className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs inline-flex items-center gap-1 border border-emerald-300"
-              title="Ring your device's native dialer"
-            >
-              <PhoneCall className="w-3.5 h-3.5" />
-              Ring Device
-            </a>
-            <button
-              type="button"
-              onClick={async () => {
-                await supabase
-                  .from('call_sessions')
-                  .update({ status: 'declined', ended_at: new Date().toISOString() } as any)
-                  .eq('id', incomingCall.id);
-                setIncomingCall(null);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs inline-flex items-center gap-1"
-            >
-              <PhoneOff className="w-3.5 h-3.5" />
-              Decline
-            </button>
           </div>
         </div>
       )}

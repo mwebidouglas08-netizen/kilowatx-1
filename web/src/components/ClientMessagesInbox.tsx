@@ -230,8 +230,10 @@ export function ClientMessagesInbox() {
       caller_id: userId || selectedBooking.customer_id,
       caller_name: selectedBooking.customer_name || 'KilowattX Client',
       caller_role: 'client',
+      caller_phone: selectedBooking.customer_phone || '',
       callee_id: selectedBooking.technician_id,
       callee_name: selectedBooking.technician_name || 'Assigned Technician',
+      callee_phone: selectedBooking.technician_phone || '',
       status: 'ringing',
     });
   };

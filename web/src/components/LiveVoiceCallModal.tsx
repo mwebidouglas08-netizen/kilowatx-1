@@ -12,6 +12,8 @@ export interface CallSessionRecord {
   caller_role: 'client' | 'technician';
   callee_id: string;
   callee_name: string;
+  callee_phone?: string;
+  caller_phone?: string;
   status: 'ringing' | 'active' | 'ended' | 'declined' | 'missed';
   offer_sdp?: RTCSessionDescriptionInit | null;
   answer_sdp?: RTCSessionDescriptionInit | null;
@@ -230,8 +232,10 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
             caller_id: session.caller_id,
             caller_name: session.caller_name,
             caller_role: session.caller_role,
+            caller_phone: session.caller_phone || null,
             callee_id: session.callee_id,
             callee_name: session.callee_name,
+            callee_phone: session.callee_phone || null,
             status: 'ringing',
             offer_sdp: offer,
             caller_candidates: localCandidatesRef.current,

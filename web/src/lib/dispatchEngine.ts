@@ -323,6 +323,18 @@ export async function acceptBookingAtomic(
   if (error) return { ok: false, error: error.message };
   if (data && data.ok === false) return { ok: false, error: data.error || 'Already claimed' };
 
+  // Persist technician email & phone to the service request for message delivery
+  if (typeof window !== 'undefined') {
+    const techEmail = booking.technician_email || (technician as any).email;
+    const techPhone = technician.phone || booking.technician_phone || '';
+    const patch: Record<string, any> = { updated_at: new Date().toISOString() };
+    if (techEmail) patch.technician_email = techEmail;
+    if (techPhone) patch.technician_phone = techPhone;
+    if (Object.keys(patch).length > 1) {
+      await supabase.from('service_requests').update(patch).eq('id', booking.id);
+    }
+  }
+
   // Dual-path email: Edge Function primary, Node.js SMTP fallback for guaranteed delivery
   const acceptEmailPayload = {
     eventType: 'booking_accepted',
