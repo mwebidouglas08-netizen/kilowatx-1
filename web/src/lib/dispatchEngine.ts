@@ -319,23 +319,63 @@ export async function acceptBookingAtomic(
   if (error) return { ok: false, error: error.message };
   if (data && data.ok === false) return { ok: false, error: data.error || 'Already claimed' };
 
-  await supabase.functions
-    .invoke('send-booking-lifecycle-email', {
-      body: {
-        eventType: 'booking_accepted',
-        bookingId: booking.id,
-        issueType: booking.service_type,
-        technicianId: technician.id,
-        technicianName: technician.name,
-        technicianPhone: technician.phone || '',
-        customerId: booking.customer_id,
-        customerName: booking.customer_name,
-        customerEmail: booking.customer_email,
-        newStatus: 'accepted',
-        appUrl: typeof window !== 'undefined' ? window.location.origin : 'https://kilowatx-1-nine.vercel.app',
-      },
-    })
-    .catch(() => {});
+  // Dual-path email: Edge Function primary, Node.js SMTP fallback for guaranteed delivery
+  const acceptEmailPayload = {
+    eventType: 'booking_accepted',
+    bookingId: booking.id,
+    issueType: booking.service_type,
+    technicianId: technician.id,
+    technicianName: technician.name,
+    technicianPhone: technician.phone || '',
+    customerId: booking.customer_id,
+    customerName: booking.customer_name,
+    customerEmail: booking.customer_email,
+    newStatus: 'accepted',
+    appUrl: typeof window !== 'undefined' ? window.location.origin : 'https://kilowatx-1-nine.vercel.app',
+  };
+
+  let emailDelivered = false;
+  try {
+    const { data: fnData, error: fnErr } = await supabase.functions.invoke('send-booking-lifecycle-email', {
+      body: acceptEmailPayload,
+    });
+    emailDelivered = Boolean(fnData?.clientEmailSent);
+    if (!emailDelivered && fnErr) {
+      // Edge failed, fall through to Node.js fallback
+    }
+  } catch {
+    // Edge failed, fall through to Node.js fallback
+  }
+
+  if (!emailDelivered && typeof window !== 'undefined') {
+    try {
+      const res = await fetch('/api/booking-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(acceptEmailPayload),
+      });
+      if (res.ok) {
+        const nodeData = await res.json();
+        if (nodeData?.clientEmailSent) emailDelivered = true;
+      }
+    } catch {
+      // keep going
+    }
+  }
+
+  // In-app notification for the client
+  await supabase
+    .from('notifications')
+    .insert({
+      id: `notif_${Date.now()}_accept`,
+      user_id: booking.customer_id,
+      title: `Booking Accepted by ${technician.name}`,
+      message: `Your ${booking.service_type} request has been accepted. ${technician.name} will be heading to your location soon.`,
+      type: 'success',
+      read: false,
+      created_at: new Date().toISOString(),
+    } as any)
+    .then(() => {});
 
   return { ok: true };
 }
@@ -492,4 +532,171 @@ export async function sendBookingMessage(params: {
     .then(() => {});
 
   return msg;
+}
+
+/* ===================== LIVE TECHNICIAN LOCATION TRACKING ===================== */
+
+export interface TechLocationRecord {
+  id: string;
+  service_request_id: string;
+  technician_id: string;
+  technician_name: string;
+  latitude: number;
+  longitude: number;
+  location_label: string;
+  eta_minutes: number;
+  updated_at: string;
+}
+
+export async function updateTechnicianLocation(params: {
+  serviceRequestId: string;
+  technicianId: string;
+  technicianName: string;
+  latitude: number;
+  longitude: number;
+  locationLabel: string;
+  etaMinutes: number;
+}): Promise<void> {
+  const record: TechLocationRecord = {
+    id: `loc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    service_request_id: params.serviceRequestId,
+    technician_id: params.technicianId,
+    technician_name: params.technicianName,
+    latitude: params.latitude,
+    longitude: params.longitude,
+    location_label: params.locationLabel,
+    eta_minutes: params.etaMinutes,
+    updated_at: new Date().toISOString(),
+  };
+
+  const { error } = await supabase.from('technician_live_locations').insert(record as any);
+  if (error) {
+    // Fallback: upsert into service_requests if the live_locations table doesn't exist yet
+    await supabase
+      .from('service_requests')
+      .update({
+        tech_current_lat: params.latitude,
+        tech_current_lng: params.longitude,
+        tech_location_label: params.locationLabel,
+        updated_at: new Date().toISOString(),
+      } as any)
+      .eq('id', params.serviceRequestId)
+      .then(() => {});
+  }
+}
+
+export async function notifyClientTechEnRoute(booking: BookingRecord, technicianName: string): Promise<void> {
+  const now = new Date().toISOString();
+  // In-app notification
+  await supabase
+    .from('notifications')
+    .insert({
+      id: `notif_${Date.now()}_enroute`,
+      user_id: booking.customer_id,
+      title: `${technicianName} is now en route!`,
+      message: `Your technician has started traveling to your location. Track their live position in the app now.`,
+      type: 'info',
+      read: false,
+      created_at: now,
+    } as any)
+    .then(() => {});
+
+  // Email notification with live tracking link
+  const emailPayload = {
+    eventType: 'technician_en_route',
+    bookingId: booking.id,
+    issueType: booking.service_type,
+    technicianName,
+    customerName: booking.customer_name,
+    customerEmail: booking.customer_email,
+    appUrl: typeof window !== 'undefined' ? window.location.origin : 'https://kilowattx-1-nine.vercel.app',
+  };
+
+  let emailSent = false;
+  try {
+    const { data: fnData } = await supabase.functions.invoke('send-booking-lifecycle-email', { body: emailPayload });
+    emailSent = Boolean(fnData?.clientEmailSent);
+  } catch {
+    // fall through
+  }
+
+  if (!emailSent && typeof window !== 'undefined') {
+    try {
+      const res = await fetch('/api/booking-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(emailPayload),
+      });
+      if (res.ok) {
+        const nodeData = await res.json();
+        if (nodeData?.clientEmailSent) emailSent = true;
+      }
+    } catch {
+      // keep going
+    }
+  }
+}
+
+/* ===================== ADMIN BROADCAST ===================== */
+
+export async function broadcastToAllUsers(message: string, subject?: string): Promise<{
+  total: number;
+  emailsSent: number;
+  notificationsCreated: number;
+  errors: string[];
+}> {
+  const { data: users } = await supabase.from('user_accounts').select('id, name, email');
+  const userList = (users || []) as any[];
+
+  let emailsSent = 0;
+  let notificationsCreated = 0;
+  const errors: string[] = [];
+
+  for (const user of userList) {
+    // Create in-app notification
+    try {
+      const { error: notifErr } = await supabase.from('notifications').insert({
+        id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        user_id: user.id,
+        title: subject || 'Announcement from KilowattX',
+        message: message.slice(0, 500),
+        type: 'info',
+        read: false,
+        created_at: new Date().toISOString(),
+      } as any);
+      if (!notifErr) notificationsCreated++;
+    } catch {
+      errors.push(`Notification failed for ${user.email}`);
+    }
+
+    // Send email via Node.js SMTP fallback route
+    if (user.email && user.email !== 'placeholder.local') {
+      try {
+        const res = await fetch('/api/booking-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            eventType: 'admin_broadcast',
+            toEmail: user.email,
+            customerName: user.name || user.email.split('@')[0],
+            message,
+            subject: subject || 'Announcement from KilowattX',
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.clientEmailSent) emailsSent++;
+        }
+      } catch {
+        errors.push(`Email failed for ${user.email}`);
+      }
+    }
+  }
+
+  return {
+    total: userList.length,
+    emailsSent,
+    notificationsCreated,
+    errors,
+  };
 }

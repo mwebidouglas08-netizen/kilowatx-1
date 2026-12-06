@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { isAuthenticated, logout } from '@/lib/adminAuth';
 import { careStore, useRealtimeApplications, useRealtimeRequests, useRealtimeTechnicians, type TechnicianApplication, type Technician, type ServiceRequest } from '@/lib/careStore';
+import { broadcastToAllUsers } from '@/lib/dispatchEngine';
 import { solarCompanyStore, useSolarCompanies } from '@/lib/solarCompanyStore';
 import { householdStore } from '@/lib/householdStore';
 import { supabase } from '@/lib/supabase';
@@ -167,43 +168,32 @@ export default function AdminDashboard() {
   const handleBroadcast = async () => {
     if (!broadcastMsg.trim()) { setToast({ isVisible: true, message: 'Broadcast message cannot be empty', type: 'error' }); return; }
     setBroadcastLoading(true);
-    let sent = 0; let failed = 0;
-    const allEntries = [
-      ...technicians.map((t: any) => ({ id: t.id, email: t.email, name: t.name })),
-      ...pendingApps.map((a: any) => ({ id: a.id, email: a.email, name: a.name })),
-    ];
-    const uniqMap = new Map<string, { id: string; email: string; name: string }>();
-    for (const e of allEntries) { if (!uniqMap.has(e.email)) uniqMap.set(e.email, e); }
-    const uniq = Array.from(uniqMap.values()).slice(0, 30);
-    if (uniq.length === 0) { setToast({ isVisible: true, message: 'No recipients — no technicians or pending applicants to notify.', type: 'info' }); setBroadcastLoading(false); return; }
-    for (const u of uniq) {
-      try {
-        const res = await fetch(`${API_BASE}/api/v1/care/email/notify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to_email: u.email, name: u.name, type: 'admin_contact', subject: 'Announcement from KilowattX', message: broadcastMsg }) });
-        const j = await res.json().catch(() => ({}));
-        if (j.email_sent) sent++; else failed++;
-      } catch { failed++; }
-    }
-    // Also create in-app notifications for broadcast
-    for (const u of uniq) {
-      try {
-        await supabase.from('notifications').insert({
-          id: `notif_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,
-          user_id: u.id,
-          title: 'Announcement from KilowattX',
-          message: broadcastMsg.slice(0, 500),
-          type: 'info',
-          read: false,
-          created_at: new Date().toISOString(),
-        });
-      } catch {}
-    }
     try {
+      // Send to ALL registered users via Supabase user_accounts
+      const result = await broadcastToAllUsers(
+        broadcastMsg,
+        'Announcement from KilowattX'
+      );
+      // Trigger OS push notifications for all users
       if (typeof window !== 'undefined' && Notification.permission === 'granted') {
-        const reg = await navigator.serviceWorker.ready;
-        reg.active?.postMessage({ type: 'KWX_NOTIFY', title: 'Announcement from KilowattX', body: broadcastMsg.slice(0, 100) });
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          reg.active?.postMessage({ type: 'KWX_NOTIFY', title: 'Announcement from KilowattX', body: broadcastMsg.slice(0, 100) });
+        } catch {}
       }
-    } catch {}
-    setToast({ isVisible: true, message: failed ? `Broadcast: ${sent} sent, ${failed} failed (check SMTP on Render)` : `Broadcast sent to ${sent} recipients`, type: failed ? 'info' : 'success' }); setBroadcastMsg(''); setBroadcastLoading(false);
+      const errorMsg = result.errors.length > 0
+        ? ` (${result.errors.length} delivery errors)`
+        : '';
+      setToast({
+        isVisible: true,
+        message: `Broadcast delivered: ${result.emailsSent} emails sent, ${result.notificationsCreated} app notifications created to ${result.total} users${errorMsg}`,
+        type: result.emailsSent > 0 ? 'success' : 'info'
+      });
+    } catch (e: any) {
+      setToast({ isVisible: true, message: `Broadcast failed: ${e?.message || 'Unknown error'}`, type: 'error' });
+    }
+    setBroadcastMsg('');
+    setBroadcastLoading(false);
   };
 
   const handleSavePlatformFee = () => {

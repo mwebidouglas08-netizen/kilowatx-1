@@ -40,6 +40,55 @@ export async function POST(req: Request) {
     let clientEmailWithReceiptSent = false;
     let technicianEmailSent = false;
 
+    // Admin broadcast to a single user
+    if (p.eventType === 'admin_broadcast') {
+      if (p.toEmail && p.toEmail !== 'placeholder.local') {
+        await transporter.sendMail({
+          from: `"KilowattX" <${smtpUser}>`,
+          to: p.toEmail,
+          subject: p.subject || 'Announcement from KilowattX',
+          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #dce4d3;border-radius:14px;overflow:hidden;">
+            <div style="background:linear-gradient(135deg,#141e11,#3d4b2e);color:#fff;padding:24px 28px;">
+              <div style="font-size:11px;letter-spacing:2px;color:#d8c17a;text-transform:uppercase;">KilowattX Broadcast</div>
+              <h2 style="margin:6px 0 0;font-family:Georgia,serif;">${p.subject || 'Announcement from KilowattX'}</h2>
+            </div>
+            <div style="padding:24px 28px;font-size:14px;line-height:1.6;color:#24301d;">
+              <p>Dear ${p.customerName || p.toEmail},</p>
+              <p>${p.message}</p>
+              <p style="margin-top:20px;">— The KilowattX Team</p>
+            </div>
+          </div>`,
+        });
+        clientEmailWithReceiptSent = true;
+      }
+      return NextResponse.json({ ok: true, clientEmailWithReceiptSent, technicianEmailSent });
+    }
+
+    // Technician en route notification to client
+    if (p.eventType === 'technician_en_route') {
+      if (p.customerEmail) {
+        await transporter.sendMail({
+          from: `"KilowattX Solar Care" <${smtpUser}>`,
+          to: p.customerEmail,
+          subject: `${p.technicianName} is en route to your location — Live Tracking Active`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #dce4d3;border-radius:14px;overflow:hidden;">
+            <div style="background:linear-gradient(135deg,#141e11,#3d4b2e);color:#fff;padding:24px 28px;">
+              <div style="font-size:11px;letter-spacing:2px;color:#d8c17a;text-transform:uppercase;">Live Technician Tracking</div>
+              <h2 style="margin:6px 0 0;font-family:Georgia,serif;">Your Technician Is On The Way</h2>
+            </div>
+            <div style="padding:24px 28px;font-size:14px;line-height:1.6;color:#24301d;">
+              <p>Dear <strong>${p.customerName}</strong>,</p>
+              <p><strong>${p.technicianName}</strong> has started traveling to your location for your <strong>${p.issueType}</strong> request.</p>
+              <p>You can now follow their live position in the app and trace them as they approach your site.</p>
+              <p style="margin-top:20px;"><a href="${p.appUrl}/care" style="background:#3d4b2e;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700;">Track Live Location Now</a></p>
+            </div>
+          </div>`,
+        });
+        clientEmailWithReceiptSent = true;
+      }
+      return NextResponse.json({ ok: true, clientEmailWithReceiptSent, technicianEmailSent });
+    }
+
     if (p.customerEmail) {
       const receiptHtml = buildReceiptHtml(p, receiptNo, issuedAt);
       await transporter.sendMail({

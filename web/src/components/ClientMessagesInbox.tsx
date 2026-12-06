@@ -19,6 +19,7 @@ import {
   type BookingMessage,
 } from '@/lib/dispatchEngine';
 import { LiveVoiceCallModal, type CallSessionRecord } from '@/components/LiveVoiceCallModal';
+import { LiveTechnicianMap } from '@/components/LiveTechnicianMap';
 
 export function ClientMessagesInbox() {
   const [userEmail, setUserEmail] = useState<string>('');
@@ -383,6 +384,19 @@ export function ClientMessagesInbox() {
                   Send
                 </button>
               </form>
+
+              {/* Live Technician Map when technician is en route */}
+              {(selectedBooking.dispatch_status === 'en_route' || selectedBooking.dispatch_status === 'accepted') && (
+                <div className="p-3.5 border-t border-gray-100 bg-gray-50">
+                  <LiveTechnicianMap
+                    serviceRequestId={selectedBooking.id}
+                    clientLat={selectedBooking.customer_lat ?? -1.2921}
+                    clientLng={selectedBooking.customer_lng ?? 36.8219}
+                    clientLabel={selectedBooking.location}
+                    technicianName={selectedBooking.technician_name || 'Technician'}
+                  />
+                </div>
+              )}
             </>
           ) : (
             <div className="flex-1 flex items-center justify-center text-xs text-gray-400 p-6">

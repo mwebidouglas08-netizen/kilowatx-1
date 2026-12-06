@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Phone, PhoneOff, BellRing } from 'lucide-react';
+import { Phone, PhoneOff, BellRing, PhoneCall } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { careStore } from '@/lib/careStore';
 import { LiveVoiceCallModal, type CallSessionRecord } from '@/components/LiveVoiceCallModal';
@@ -20,6 +20,7 @@ async function showOSNotification(title: string, body: string, tag: string, url 
           badge: '/icons/icon-192x192.svg',
           tag,
           requireInteraction: true,
+          vibrate: [200, 100, 200, 100, 200],
           data: { url },
         } as NotificationOptions);
         return;
@@ -29,6 +30,7 @@ async function showOSNotification(title: string, body: string, tag: string, url 
       body,
       icon: '/icons/icon-192x192.svg',
       tag,
+      requireInteraction: true,
     });
     n.onclick = () => {
       window.focus();
@@ -238,6 +240,19 @@ export function GlobalCallAndPushListener() {
             >
               Answer
             </button>
+            <a
+              href="tel:+254"
+              onClick={(e) => {
+                // Prevent navigation but attempt to trigger native dialer
+                e.preventDefault();
+                window.location.href = 'tel:+254';
+              }}
+              className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs inline-flex items-center gap-1 border border-emerald-300"
+              title="Ring your device's native dialer"
+            >
+              <PhoneCall className="w-3.5 h-3.5" />
+              Ring Device
+            </a>
             <button
               type="button"
               onClick={async () => {

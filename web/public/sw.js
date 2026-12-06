@@ -32,7 +32,8 @@ self.addEventListener('push', (event) => {
     icon: data.icon || '/icons/icon-192x192.svg',
     badge: '/icons/icon-72x72.svg',
     data: { url: data.url || '/' },
-    vibrate: [100, 50, 100],
+    vibrate: [200, 100, 200, 100, 200],
+    requireInteraction: true,
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
@@ -55,7 +56,8 @@ self.addEventListener('message', (event) => {
       body: event.data.body || '',
       icon: '/icons/icon-192x192.svg',
       badge: '/icons/icon-72x72.svg',
-      vibrate: [100, 50, 100],
+      vibrate: [200, 100, 200, 100, 200],
+      requireInteraction: true,
     }));
   }
   if (event.data.type === 'KWX_WELCOME_PUSH') {
