@@ -553,6 +553,7 @@ export function GISPairingPanel() {
                 clientLng={activeBooking.customer_lng ?? userCoords.lng}
                 clientLabel={activeBooking.location}
                 technicianName={activeBooking.technician_name || 'Technician'}
+                technicianId={activeBooking.technician_id}
               />
             </div>
           )}

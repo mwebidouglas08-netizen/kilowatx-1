@@ -25,6 +25,8 @@ import {
   LayoutGrid,
   HelpCircle,
   Mail,
+  Inbox,
+  MessageSquare,
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAccount, useDisconnect, useConnect } from 'wagmi';
@@ -34,6 +36,7 @@ const CORE_LINKS = [
   { href: '/dashboard', label: 'Dashboard', desc: 'Live meter usage & savings', icon: Home },
   { href: '/solar', label: 'Solar Hub', desc: 'Browse clean solar systems', icon: Sun },
   { href: '/care/enhanced', label: 'KilowattX Care', desc: 'Verified solar technicians', icon: Wrench },
+  { href: '/inbox', label: 'Inbox', desc: 'Technician messages & live calls', icon: Inbox },
   { href: '/meter', label: 'My Meter', desc: 'Smart metering & audit trail', icon: BarChart3 },
 ];
 

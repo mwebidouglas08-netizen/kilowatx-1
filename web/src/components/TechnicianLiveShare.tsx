@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Navigation, MapPin, Loader2, Radio, StopCircle } from 'lucide-react';
+import { Navigation, MapPin, Loader2, Radio, StopCircle, ShieldCheck } from 'lucide-react';
 import { updateTechnicianLocation, notifyClientTechEnRoute } from '@/lib/dispatchEngine';
 import type { BookingRecord } from '@/lib/dispatchEngine';
 
@@ -15,9 +15,15 @@ interface TechnicianLiveShareProps {
 export function TechnicianLiveShare({ booking, technicianName, technicianPhone }: TechnicianLiveShareProps) {
   const [sharing, setSharing] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [autoStarted, setAutoStarted] = useState(false);
   const [lastCoord, setLastCoord] = useState<{ lat: number; lng: number; label: string } | null>(null);
+  const [status, setStatus] = useState<string>('idle');
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const geoWatchRef = useRef<number | null>(null);
+  const notifiedRef = useRef<Set<string>>(new Set());
+
+  // Auto-start: when booking is accepted or en_route, begin location tracking automatically
+  const shouldAutoStart = booking.dispatch_status === 'accepted' || booking.dispatch_status === 'en_route';
 
   const stopSharing = useCallback(async () => {
     setSharing(false);
@@ -47,171 +53,138 @@ export function TechnicianLiveShare({ booking, technicianName, technicianPhone }
     return `GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
   };
 
-  const startSharing = useCallback(async () => {
-    if (!navigator.geolocation) {
-      // No GPS — use IP-based fallback
-      setSharing(true);
-      try {
-        const res = await fetch('https://ipapi.co/json/');
-        if (res.ok) {
-          const d = await res.json();
-          const lat = Number(d.latitude.toFixed(4));
-          const lng = Number(d.longitude.toFixed(4));
-          const label = [d.city, d.region, d.country_name].filter(Boolean).join(', ') || 'On the way';
-          await updateTechnicianLocation({
-            serviceRequestId: booking.id,
-            technicianId: booking.technician_id || 'tech_active',
-            technicianName,
-            latitude: lat,
-            longitude: lng,
-            locationLabel: label,
-            etaMinutes: booking.eta_minutes || 0,
-          });
-          setLastCoord({ lat, lng, label });
-          // Notify client that technician started en route
-          await notifyClientTechEnRoute(booking, technicianName);
-          // Poll every 15 seconds with IP fallback (less precise but works without GPS)
-          pollRef.current = setInterval(async () => {
-            try {
-              const r2 = await fetch('https://ipapi.co/json/');
-              if (r2.ok) {
-                const d2 = await r2.json();
-                await updateTechnicianLocation({
-                  serviceRequestId: booking.id,
-                  technicianId: booking.technician_id || 'tech_active',
-                  technicianName,
-                  latitude: Number(d2.latitude.toFixed(4)),
-                  longitude: Number(d2.longitude.toFixed(4)),
-                  locationLabel: [d2.city, d2.region].filter(Boolean).join(', ') || 'On the way',
-                  etaMinutes: booking.eta_minutes || 0,
-                });
-              }
-            } catch {
-              // ignore
-            }
-          }, 15000);
+  // IP-based geolocation fallback — works without GPS permission
+  const getIpLocation = async (): Promise<{ lat: number; lng: number; label: string } | null> => {
+    try {
+      const res = await fetch('https://ipapi.co/json/');
+      if (res.ok) {
+        const d = await res.json();
+        if (d.latitude && d.longitude) {
+          return {
+            lat: Number(d.latitude.toFixed(4)),
+            lng: Number(d.longitude.toFixed(4)),
+            label: [d.city, d.region, d.country_name].filter(Boolean).join(', ') || 'On the way',
+          };
         }
-      } catch {
-        setSharing(false);
       }
-      return;
+    } catch {
+      // ignore
     }
+    return null;
+  };
 
+  const sendLocation = useCallback(
+    async (lat: number, lng: number, label: string, etaMinutes: number) => {
+      await updateTechnicianLocation({
+        serviceRequestId: booking.id,
+        technicianId: booking.technician_id || 'tech_active',
+        technicianName,
+        latitude: lat,
+        longitude: lng,
+        locationLabel: label,
+        etaMinutes,
+      });
+      setLastCoord({ lat, lng, label });
+    },
+    [booking.id, booking.technician_id, technicianName]
+  );
+
+  const notifyClient = useCallback(
+    async (techName: string) => {
+      if (notifiedRef.current.has(booking.id)) return;
+      notifiedRef.current.add(booking.id);
+      await notifyClientTechEnRoute(booking, techName);
+    },
+    [booking, technicianName]
+  );
+
+  const startSharing = useCallback(async () => {
+    if (sharing) return;
     setSharing(true);
     setLocating(true);
+    setStatus('requesting GPS...');
 
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(4));
-        const lng = Number(pos.coords.longitude.toFixed(4));
-        const label = await reverseGeocode(lat, lng);
-        await updateTechnicianLocation({
-          serviceRequestId: booking.id,
-          technicianId: booking.technician_id || 'tech_active',
-          technicianName,
-          latitude: lat,
-          longitude: lng,
-          locationLabel: label,
-          etaMinutes: booking.eta_minutes || 0,
-        });
-        setLastCoord({ lat, lng, label });
-        setLocating(false);
-        // Notify client that technician started en route
-        await notifyClientTechEnRoute(booking, technicianName);
+    // First, try to get GPS position immediately
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(4));
+          const lng = Number(pos.coords.longitude.toFixed(4));
+          const label = await reverseGeocode(lat, lng);
+          await sendLocation(lat, lng, label, booking.eta_minutes || 0);
+          setLocating(false);
+          setStatus('GPS tracking active');
+          await notifyClient(technicianName);
 
-        // Start continuous tracking via watchPosition
-        geoWatchRef.current = navigator.geolocation.watchPosition(
-          async (position) => {
-            const lat2 = Number(position.coords.latitude.toFixed(4));
-            const lng2 = Number(position.coords.longitude.toFixed(4));
-            const label2 = await reverseGeocode(lat2, lng2);
-            await updateTechnicianLocation({
-              serviceRequestId: booking.id,
-              technicianId: booking.technician_id || 'tech_active',
-              technicianName,
-              latitude: lat2,
-              longitude: lng2,
-              locationLabel: label2,
-              etaMinutes: Math.max(0, (booking.eta_minutes || 15) - 1),
-            });
-            setLastCoord({ lat: lat2, lng: lng2, label: label2 });
-          },
-          () => {
-            // Watch error — fallback to IP polling
-            if (!pollRef.current) {
-              pollRef.current = setInterval(async () => {
-                try {
-                  const r = await fetch('https://ipapi.co/json/');
-                  if (r.ok) {
-                    const d = await r.json();
-                    await updateTechnicianLocation({
-                      serviceRequestId: booking.id,
-                      technicianId: booking.technician_id || 'tech_active',
-                      technicianName,
-                      latitude: Number(d.latitude.toFixed(4)),
-                      longitude: Number(d.longitude.toFixed(4)),
-                      locationLabel: [d.city, d.region].filter(Boolean).join(', ') || 'On the way',
-                      etaMinutes: booking.eta_minutes || 0,
-                    });
-                  }
-                } catch {
-                  // ignore
-                }
-              }, 15000);
-            }
-          },
-          { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
-        );
-      },
-      async () => {
-        // Geolocation denied — fallback to IP
-        setLocating(false);
-        try {
-          const res = await fetch('https://ipapi.co/json/');
-          if (res.ok) {
-            const d = await res.json();
-            const lat = Number(d.latitude.toFixed(4));
-            const lng = Number(d.longitude.toFixed(4));
-            const label = [d.city, d.region, d.country_name].filter(Boolean).join(', ') || 'On the way';
-            await updateTechnicianLocation({
-              serviceRequestId: booking.id,
-              technicianId: booking.technician_id || 'tech_active',
-              technicianName,
-              latitude: lat,
-              longitude: lng,
-              locationLabel: label,
-              etaMinutes: booking.eta_minutes || 0,
-            });
-            setLastCoord({ lat, lng, label });
-            await notifyClientTechEnRoute(booking, technicianName);
-            pollRef.current = setInterval(async () => {
-              try {
-                const r2 = await fetch('https/ipapi.co/json/'.replace('https/', 'https://'));
-                if (r2.ok) {
-                  const d2 = await r2.json();
-                  await updateTechnicianLocation({
-                    serviceRequestId: booking.id,
-                    technicianId: booking.technician_id || 'tech_active',
-                    technicianName,
-                    latitude: Number(d2.latitude.toFixed(4)),
-                    longitude: Number(d2.longitude.toFixed(4)),
-                    locationLabel: [d2.city, d2.region].filter(Boolean).join(', ') || 'On the way',
-                    etaMinutes: booking.eta_minutes || 0,
-                  });
-                }
-              } catch {
-                // ignore
+          // Start continuous GPS tracking
+          geoWatchRef.current = navigator.geolocation.watchPosition(
+            async (position) => {
+              const lat2 = Number(position.coords.latitude.toFixed(4));
+              const lng2 = Number(position.coords.longitude.toFixed(4));
+              const label2 = await reverseGeocode(lat2, lng2);
+              await sendLocation(lat2, lng2, label2, Math.max(0, (booking.eta_minutes || 15) - 1));
+            },
+            () => {
+              // GPS watch failed — fall back to IP polling
+              if (!pollRef.current) {
+                startIpPolling();
               }
-            }, 15000);
+            },
+            { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+          );
+        },
+        async () => {
+          // GPS denied — use IP-based fallback
+          setLocating(false);
+          setStatus('Using network location...');
+          const ipLoc = await getIpLocation();
+          if (ipLoc) {
+            await sendLocation(ipLoc.lat, ipLoc.lng, ipLoc.label, booking.eta_minutes || 0);
+            await notifyClient(technicianName);
+            startIpPolling();
+          } else {
+            setSharing(false);
+            setStatus('Unable to determine location');
           }
-        } catch {
-          setSharing(false);
-        }
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
-    );
-  }, [booking, technicianName]);
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 5000 }
+      );
+    } else {
+      // No geolocation API — use IP fallback
+      setLocating(false);
+      setStatus('Using network location...');
+      const ipLoc = await getIpLocation();
+      if (ipLoc) {
+        await sendLocation(ipLoc.lat, ipLoc.lng, ipLoc.label, booking.eta_minutes || 0);
+        await notifyClient(technicianName);
+        startIpPolling();
+      } else {
+        setSharing(false);
+        setStatus('Unable to determine location');
+      }
+    }
+  }, [sharing, booking.id, booking.eta_minutes, sendLocation, notifyClient, technicianName]);
 
+  const startIpPolling = useCallback(async () => {
+    if (pollRef.current) return;
+    setStatus('Network location updating...');
+    pollRef.current = setInterval(async () => {
+      const ipLoc = await getIpLocation();
+      if (ipLoc) {
+        await sendLocation(ipLoc.lat, ipLoc.lng, ipLoc.label, booking.eta_minutes || 0);
+      }
+    }, 10000);
+  }, [booking.eta_minutes, sendLocation]);
+
+  // Auto-start when booking is accepted or en_route
+  useEffect(() => {
+    if (shouldAutoStart && !sharing && !autoStarted) {
+      setAutoStarted(true);
+      startSharing();
+    }
+  }, [shouldAutoStart, sharing, autoStarted, startSharing]);
+
+  // Clean up on unmount
   useEffect(() => {
     return () => {
       stopSharing();
@@ -227,15 +200,24 @@ export function TechnicianLiveShare({ booking, technicianName, technicianPhone }
           <Navigation className="w-4 h-4 text-[#6b8253]" />
         )}
         <span className="font-bold text-sm text-gray-800">
-          {sharing ? 'Live Location Sharing Active' : 'Share Live Location'}
+          {sharing ? 'Live Location Sharing Active' : 'Live Location Sharing'}
         </span>
       </div>
 
       <p className="text-xs text-gray-600 mb-3 leading-relaxed">
         {sharing
-          ? `Your live GPS position is being broadcast to the client's map. The client will receive an email and app notification with your live tracking.`
-          : `Start sharing your live GPS position so the client can follow and trace you as you travel to their location. The client will receive an email and app notification when you start.`}
+          ? `Your live GPS position is being automatically broadcast to the client's map. The client can follow and trace your real-time location. ${status ? `Status: ${status}` : ''}`
+          : shouldAutoStart
+          ? 'Location sharing will start automatically as you travel to the client. The client will receive an email and app notification with your live tracking.'
+          : 'Location sharing will begin automatically once you accept this booking and mark yourself en route. The client will receive an email and app notification with your live tracking.'}
       </p>
+
+      {sharing && status && (
+        <div className="mb-3 flex items-center gap-1.5 text-xs text-emerald-700 bg-white rounded-xl px-3 py-2 border border-emerald-200">
+          <ShieldCheck className="w-3.5 h-3.5" />
+          {status}
+        </div>
+      )}
 
       {lastCoord && (
         <div className="mb-3 flex items-center gap-1.5 text-xs text-emerald-700 bg-white rounded-xl px-3 py-2 border border-emerald-200">
@@ -244,7 +226,7 @@ export function TechnicianLiveShare({ booking, technicianName, technicianPhone }
         </div>
       )}
 
-      {!sharing ? (
+      {!sharing && (
         <button
           type="button"
           onClick={startSharing}
@@ -253,7 +235,9 @@ export function TechnicianLiveShare({ booking, technicianName, technicianPhone }
         >
           {locating ? <><Loader2 className="w-4 h-4 animate-spin" /> Locating...</> : <><Navigation className="w-4 h-4" /> Start Live Location Sharing</>}
         </button>
-      ) : (
+      )}
+
+      {sharing && (
         <button
           type="button"
           onClick={stopSharing}

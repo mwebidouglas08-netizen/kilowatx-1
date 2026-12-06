@@ -345,6 +345,36 @@ export default function TechnicianDispatchCenter({
         </div>
       )}
 
+      {/* Auto-start live location sharing for all accepted/en_route bookings */}
+      {bookings.filter((b) => b.dispatch_status === 'accepted' || b.dispatch_status === 'en_route').length > 0 && (
+        <div className="px-5 sm:px-6 pt-4">
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 mb-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Navigation className="w-4 h-4 text-emerald-600 animate-pulse" />
+              <span className="font-bold text-sm text-gray-800">Auto Live Location Sharing</span>
+              <span className="text-[10px] font-semibold text-emerald-600 bg-white px-2 py-0.5 rounded-full">
+                Auto-started
+              </span>
+            </div>
+            <p className="text-xs text-gray-600 mb-3 leading-relaxed">
+              Your GPS position is being automatically shared with clients for active bookings. No need to start manually — the client can track you in real time as soon as you accept and go en route.
+            </p>
+            <div className="space-y-3">
+              {bookings
+                .filter((b) => b.dispatch_status === 'accepted' || b.dispatch_status === 'en_route')
+                .map((b) => (
+                  <TechnicianLiveShare
+                    key={b.id}
+                    booking={b}
+                    technicianName={technicianName}
+                    technicianPhone={technicianPhone}
+                  />
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Bookings List */}
         <div className="lg:col-span-2 space-y-3">
@@ -579,14 +609,9 @@ export default function TechnicianDispatchCenter({
           </form>
         </div>
 
-        {/* Live Location Sharing + Live Map for accepted/en_route bookings */}
+        {/* Live Map for accepted/en_route bookings */}
         {selectedBooking && (
           <div className="space-y-3 mt-3">
-            <TechnicianLiveShare
-              booking={selectedBooking}
-              technicianName={technicianName}
-              technicianPhone={technicianPhone}
-            />
             {(selectedBooking.dispatch_status === 'accepted' || selectedBooking.dispatch_status === 'en_route') && (
               <LiveTechnicianMap
                 serviceRequestId={selectedBooking.id}
@@ -594,6 +619,7 @@ export default function TechnicianDispatchCenter({
                 clientLng={selectedBooking.customer_lng ?? 36.8219}
                 clientLabel={selectedBooking.location}
                 technicianName={technicianName}
+                technicianId={selectedBooking.technician_id || technicianId}
               />
             )}
           </div>
