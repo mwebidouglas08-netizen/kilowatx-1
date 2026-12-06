@@ -16,6 +16,7 @@ import {
   Loader2,
   RefreshCw,
   ShieldCheck,
+  User,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import {
@@ -42,6 +43,16 @@ const AVAILABILITY_OPTIONS: { value: AvailabilityStatus; label: string; dot: str
   { value: 'temporarily_unavailable', label: 'Temporarily Unavailable', dot: 'bg-orange-500' },
   { value: 'offline', label: 'Offline', dot: 'bg-gray-400' },
 ];
+
+function formatMessageTime(dateStr: string): string {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const isToday = date.toDateString() === now.toDateString();
+  if (isToday) {
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  return `${date.getDate()}/${date.getMonth() + 1} ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+}
 
 export default function TechnicianDispatchCenter({
   technicianId,
@@ -153,7 +164,12 @@ export default function TechnicianDispatchCenter({
         },
         (payload) => {
           const msg = payload.new as BookingMessage;
-          setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === msg.id)) return prev;
+            const updated = [...prev, msg];
+            updated.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+            return updated;
+          });
           if (msg.sender_role === 'client' && !msg.read) {
             supabase.from('booking_messages').update({ read: true } as any).eq('id', msg.id).then(() => {});
           }
@@ -265,6 +281,8 @@ export default function TechnicianDispatchCenter({
         senderName: technicianName,
         senderRole: 'technician',
         recipientId: selectedBooking.customer_id,
+        recipientEmail: selectedBooking.customer_email,
+        recipientName: selectedBooking.customer_name,
         content: replyText,
       });
       setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
@@ -475,15 +493,22 @@ export default function TechnicianDispatchCenter({
         {/* Live Client Chat Drawer */}
         <div className="rounded-2xl border border-gray-200 bg-white flex flex-col h-[420px]">
           <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 rounded-t-2xl">
-            <div className="font-bold text-sm text-gray-900 flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-[#6b8253]" />
-              {selectedBooking ? `Chat with ${selectedBooking.customer_name}` : 'Client Messages'}
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-[#eef3e8] text-[#3d4b2e] flex items-center justify-center font-bold text-xs">
+                {selectedBooking ? (selectedBooking.customer_name || 'C')[0] : 'C'}
+              </div>
+              <div>
+                <div className="font-bold text-sm text-gray-900 flex items-center gap-1.5">
+                  <MessageSquare className="w-3.5 h-3.5 text-[#6b8253]" />
+                  {selectedBooking ? `Chat with ${selectedBooking.customer_name}` : 'Client Messages'}
+                </div>
+                <p className="text-[11px] text-gray-500">
+                  {selectedBooking
+                    ? `Booking #${selectedBooking.id.slice(-6)} · Live Sync`
+                    : 'Select "Chat" on any booking to message the client.'}
+                </p>
+              </div>
             </div>
-            <p className="text-[11px] text-gray-500">
-              {selectedBooking
-                ? `Booking #${selectedBooking.id.slice(-6)} · Live Sync`
-                : 'Select "Chat" on any booking to message the client.'}
-            </p>
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
@@ -496,28 +521,38 @@ export default function TechnicianDispatchCenter({
                 No messages yet. Say hello or confirm your arrival time!
               </p>
             ) : (
-              messages.map((m) => {
+              messages.map((m, idx) => {
                 const isTech = m.sender_role === 'technician';
+                const prevMsg = idx > 0 ? messages[idx - 1] : null;
+                const showTime =
+                  !prevMsg ||
+                  new Date(m.created_at).getTime() - new Date(prevMsg.created_at).getTime() > 5 * 60 * 1000;
                 return (
-                  <div key={m.id} className={`flex ${isTech ? 'justify-end' : 'justify-start'}`}>
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-xs ${
-                        isTech
-                          ? 'bg-[#3d4b2e] text-white rounded-br-sm'
-                          : 'bg-gray-100 text-gray-800 rounded-bl-sm'
-                      }`}
-                    >
-                      <div className="font-semibold text-[10px] opacity-75 mb-0.5">
-                        {m.sender_name} · {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  <React.Fragment key={m.id}>
+                    {showTime && (
+                      <div className="text-center my-2">
+                        <span className="text-[10px] text-gray-400 bg-gray-200/60 px-3 py-0.5 rounded-full">
+                          {formatMessageTime(m.created_at)}
+                        </span>
                       </div>
-                      <div>{m.content}</div>
-                      {isTech && (
-                        <div className="mt-1 text-right text-[10px] font-semibold opacity-80">
-                          {m.read ? '✓✓ Read' : '✓ Delivered'}
-                        </div>
-                      )}
+                    )}
+                    <div className={`flex ${isTech ? 'justify-end' : 'justify-start'}`}>
+                      <div
+                        className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs ${
+                          isTech
+                            ? 'bg-[#3d4b2e] text-white rounded-br-sm'
+                            : 'bg-gray-100 text-gray-800 rounded-bl-sm'
+                        }`}
+                      >
+                        <div className="leading-relaxed whitespace-pre-wrap">{m.content}</div>
+                        {isTech && (
+                          <div className="mt-1 text-right text-[10px] font-semibold opacity-80">
+                            {m.read ? '✓✓ Read' : '✓ Delivered'}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </React.Fragment>
                 );
               })
             )}

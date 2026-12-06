@@ -89,6 +89,32 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, clientEmailWithReceiptSent, technicianEmailSent });
     }
 
+    // Booking message delivery to recipient email
+    if (p.eventType === 'booking_message') {
+      if (p.toEmail && p.toEmail !== 'placeholder.local') {
+        await transporter.sendMail({
+          from: `"KilowattX" <${smtpUser}>`,
+          to: p.toEmail,
+          subject: `New message from ${p.senderName}`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #dce4d3;border-radius:14px;overflow:hidden;">
+            <div style="background:linear-gradient(135deg,#141e11,#3d4b2e);color:#fff;padding:24px 28px;">
+              <div style="font-size:11px;letter-spacing:2px;color:#d8c17a;text-transform:uppercase;">KilowattX Message</div>
+              <h2 style="margin:6px 0 0;font-family:Georgia,serif;">New message from ${p.senderName}</h2>
+            </div>
+            <div style="padding:24px 28px;font-size:14px;line-height:1.6;color:#24301d;">
+              <p>Dear ${p.customerName || p.toEmail},</p>
+              <div style="background:#f8faf5;border-left:4px solid #6b8253;padding:16px;border-radius:8px;margin:16px 0;">
+                <p style="margin:0;">${p.message}</p>
+              </div>
+              <p style="margin-top:20px;"><a href="${p.appUrl || 'https://kilowattx-1-nine.vercel.app'}/care" style="background:#3d4b2e;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700;">Open KilowattX to reply</a></p>
+            </div>
+          </div>`,
+        });
+        clientEmailWithReceiptSent = true;
+      }
+      return NextResponse.json({ ok: true, clientEmailWithReceiptSent, technicianEmailSent });
+    }
+
     if (p.customerEmail) {
       const receiptHtml = buildReceiptHtml(p, receiptNo, issuedAt);
       await transporter.sendMail({

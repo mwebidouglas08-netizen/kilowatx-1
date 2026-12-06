@@ -56,12 +56,14 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
+  // Use a visible-but-tiny audio element so mobile browsers reliably play remote audio
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
   const appliedCandidatesRef = useRef<Set<string>>(new Set());
   const localCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
   const remoteDescSetRef = useRef<boolean>(false);
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
   const endedRef = useRef<boolean>(false);
+  const candidateFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const peerName = mode === 'caller' ? session.callee_name : session.caller_name;
 
@@ -105,6 +107,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
   const applyRemoteCandidates = useCallback(async (candidates: RTCIceCandidateInit[] | undefined) => {
     if (!candidates || !Array.isArray(candidates) || !pcRef.current) return;
     for (const cand of candidates) {
+      if (!cand || !cand.candidate) continue;
       const key = `${cand.candidate}|${cand.sdpMid}|${cand.sdpMLineIndex}`;
       if (appliedCandidatesRef.current.has(key)) continue;
       appliedCandidatesRef.current.add(key);
@@ -134,6 +137,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
 
   useEffect(() => {
     let active = true;
+    let candidateFlushInterval: ReturnType<typeof setInterval> | null = null;
 
     const startWebRTC = async () => {
       try {
@@ -168,8 +172,17 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
             remoteAudioRef.current.srcObject = remoteStream;
             remoteAudioRef.current.muted = false;
             remoteAudioRef.current.volume = 1.0;
-            remoteAudioRef.current.play().catch(() => {
+            // Try to play, with fallback for autoplay restrictions
+            remoteAudioRef.current.play().then(() => {
+              setAudioBlocked(false);
+            }).catch(() => {
               setAudioBlocked(true);
+              // Auto-retry after a short delay (user may have interacted by now)
+              setTimeout(() => {
+                if (remoteAudioRef.current) {
+                  remoteAudioRef.current.play().then(() => setAudioBlocked(false)).catch(() => {});
+                }
+              }, 1000);
             });
           }
           setCallState('active');
@@ -186,17 +199,24 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
         };
 
         // Gather & persist local ICE candidates to Supabase call_sessions
+        // Batch candidates to avoid excessive DB writes — flush every 500ms
         pc.onicecandidate = async (event) => {
           if (!event.candidate) return;
           localCandidatesRef.current.push(event.candidate.toJSON());
-          const field = mode === 'caller' ? 'caller_candidates' : 'callee_candidates';
-          await supabase
-            .from('call_sessions')
-            .update({
-              [field]: localCandidatesRef.current,
-              updated_at: new Date().toISOString(),
-            } as any)
-            .eq('id', session.id);
+          // Debounced DB update
+          if (candidateFlushTimerRef.current) {
+            clearTimeout(candidateFlushTimerRef.current);
+          }
+          candidateFlushTimerRef.current = setTimeout(async () => {
+            const field = mode === 'caller' ? 'caller_candidates' : 'callee_candidates';
+            await supabase
+              .from('call_sessions')
+              .update({
+                [field]: localCandidatesRef.current,
+                updated_at: new Date().toISOString(),
+              } as any)
+              .eq('id', session.id);
+          }, 500);
         };
 
         if (mode === 'caller') {
@@ -264,6 +284,20 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
             } as any)
             .eq('id', session.id);
         }
+
+        // Periodic candidate flush to ensure all candidates are persisted
+        candidateFlushInterval = setInterval(async () => {
+          if (localCandidatesRef.current.length > 0) {
+            const field = mode === 'caller' ? 'caller_candidates' : 'callee_candidates';
+            await supabase
+              .from('call_sessions')
+              .update({
+                [field]: localCandidatesRef.current,
+                updated_at: new Date().toISOString(),
+              } as any)
+              .eq('id', session.id);
+          }
+        }, 1000);
       } catch (err: any) {
         if (!active) return;
         setCallState('error');
@@ -318,6 +352,8 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
 
     return () => {
       active = false;
+      if (candidateFlushTimerRef.current) clearTimeout(candidateFlushTimerRef.current);
+      if (candidateFlushInterval) clearInterval(candidateFlushInterval);
       clearInterval(pollSignaling);
       supabase.removeChannel(channel);
       cleanupMedia();
@@ -365,7 +401,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
           <h3 className="text-2xl font-bold tracking-tight">{peerName}</h3>
           <p className="text-sm text-white/75 mt-1">
             {callState === 'initializing' && 'Requesting microphone access...'}
-            {callState === 'ringing' && 'Ringing technician in-app...'}
+            {callState === 'ringing' && 'Ringing — waiting for answer...'}
             {callState === 'connecting' && 'Connecting live peer-to-peer audio...'}
             {callState === 'active' && `Connected · ${formatDuration(elapsedSec)}`}
             {callState === 'ended' && 'Call ended'}
@@ -400,8 +436,8 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
             </button>
           )}
 
-          {/* Remote audio element (sr-only instead of display:none so mobile browsers never mute audio) */}
-          <audio ref={remoteAudioRef} autoPlay playsInline className="sr-only" />
+          {/* Remote audio element — positioned off-screen but visible to browser so audio plays reliably */}
+          <audio ref={remoteAudioRef} autoPlay playsInline style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: -9999 }} />
 
           {mode === 'caller' && calleePhone && callState === 'ringing' && (
             <div className="mt-4">

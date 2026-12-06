@@ -283,6 +283,8 @@ export function GISPairingPanel() {
         senderName: activeBooking.customer_name,
         senderRole: 'client',
         recipientId: activeBooking.technician_id,
+        recipientEmail: bookedTech?.email,
+        recipientName: activeBooking.technician_name,
         content: chatInput,
       });
       setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
@@ -314,10 +316,32 @@ export function GISPairingPanel() {
     URL.revokeObjectURL(url);
   };
 
-  const handleStartOnlineCall = () => {
+  const handleStartOnlineCall = async () => {
     if (!activeBooking || !activeBooking.technician_id) return;
+    // Use deterministic call session ID based on booking ID to prevent collision
+    const callId = `call_${activeBooking.id}`;
+
+    // Check if a call session already exists and is active/ringing
+    const { data: existing } = await supabase
+      .from('call_sessions')
+      .select('id, status')
+      .eq('id', callId)
+      .single();
+
+    if (existing && (existing.status === 'ringing' || existing.status === 'active')) {
+      setStatusMessage('A call is already in progress with this technician. Opening the existing call...');
+      // The GlobalCallAndPushListener will pick up the existing ringing call
+      return;
+    }
+
+    // Clean up any previous ended call sessions for this booking
+    await supabase
+      .from('call_sessions')
+      .delete()
+      .eq('id', callId);
+
     setActiveCall({
-      id: `call_${Date.now()}`,
+      id: callId,
       service_request_id: activeBooking.id,
       caller_id: activeBooking.customer_id,
       caller_name: activeBooking.customer_name,
