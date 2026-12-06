@@ -10,6 +10,8 @@ interface TechLocation {
   location_label: string;
   eta_minutes: number;
   updated_at: string;
+  accuracy?: number;
+  source?: string;
 }
 
 interface LiveTechnicianMapProps {
@@ -58,6 +60,8 @@ export function LiveTechnicianMap({
           location_label: d.location_label || 'On the way',
           eta_minutes: Number(d.eta_minutes || 0),
           updated_at: d.updated_at,
+          accuracy: d.accuracy ? Number(d.accuracy) : undefined,
+          source: d.source || 'gps',
         };
         setTechLoc(loc);
         return loc;
@@ -157,6 +161,8 @@ export function LiveTechnicianMap({
             location_label: newLoc.location_label || 'On the way',
             eta_minutes: Number(newLoc.eta_minutes || 0),
             updated_at: newLoc.updated_at,
+            accuracy: newLoc.accuracy ? Number(newLoc.accuracy) : undefined,
+            source: newLoc.source || 'gps',
           });
           setError('');
           setShowRetry(false);
@@ -357,11 +363,25 @@ export function LiveTechnicianMap({
               <strong>ETA:</strong> ~{techLoc.eta_minutes || '—'} min
             </span>
           </div>
-          <div className="col-span-2 flex items-center gap-1.5 text-[11px] text-gray-400">
-            <Navigation className="w-3 h-3" />
-            Last update: {new Date(techLoc.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-            <span className="mx-1">·</span>
-            Follow the dashed green route to trace your technician in real time.
+          <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+            <span className="flex items-center gap-1.5">
+              <Navigation className="w-3 h-3 text-gray-400" />
+              Last update: {new Date(techLoc.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+            {techLoc.accuracy !== undefined && (
+              <span className={`flex items-center gap-1 ${
+                techLoc.accuracy <= 50
+                  ? 'text-emerald-600'
+                  : techLoc.accuracy <= 200
+                  ? 'text-amber-600'
+                  : 'text-red-500'
+              }`}>
+                <Signal className="w-3 h-3" />
+                Accuracy: ±{techLoc.accuracy.toFixed(0)}m
+                <span className="text-gray-400 font-normal">({techLoc.source || 'gps'})</span>
+              </span>
+            )}
+            <span className="text-gray-400">· Follow the dashed green route to trace your technician</span>
           </div>
         </div>
       )}

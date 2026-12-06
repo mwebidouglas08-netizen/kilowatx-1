@@ -583,6 +583,8 @@ export interface TechLocationRecord {
   longitude: number;
   location_label: string;
   eta_minutes: number;
+  accuracy?: number;
+  source?: string;
   updated_at: string;
 }
 
@@ -594,6 +596,8 @@ export async function updateTechnicianLocation(params: {
   longitude: number;
   locationLabel: string;
   etaMinutes: number;
+  accuracy?: number;
+  source?: string;
 }): Promise<void> {
   const record: TechLocationRecord = {
     id: `loc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -604,6 +608,8 @@ export async function updateTechnicianLocation(params: {
     longitude: params.longitude,
     location_label: params.locationLabel,
     eta_minutes: params.etaMinutes,
+    accuracy: params.accuracy,
+    source: params.source || 'gps',
     updated_at: new Date().toISOString(),
   };
 
