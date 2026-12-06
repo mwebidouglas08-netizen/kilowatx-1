@@ -18,6 +18,7 @@ interface LiveTechnicianMapProps {
   clientLng: number;
   clientLabel: string;
   technicianName: string;
+  technicianId?: string;
 }
 
 export function LiveTechnicianMap({
@@ -26,6 +27,7 @@ export function LiveTechnicianMap({
   clientLng,
   clientLabel,
   technicianName,
+  technicianId,
 }: LiveTechnicianMapProps) {
   const [techLoc, setTechLoc] = useState<TechLocation | null>(null);
   const [loading, setLoading] = useState(true);
@@ -50,20 +52,15 @@ export function LiveTechnicianMap({
 
       if (!error && data && data.length > 0) {
         const d = data[0];
-        setTechLoc({
-          latitude: Number(d.latitude),
-          longitude: Number(d.longitude),
-          location_label: d.location_label || 'On the way',
-          eta_minutes: Number(d.eta_minutes || 0),
-          updated_at: d.updated_at,
-        });
-        return {
+        const loc: TechLocation = {
           latitude: Number(d.latitude),
           longitude: Number(d.longitude),
           location_label: d.location_label || 'On the way',
           eta_minutes: Number(d.eta_minutes || 0),
           updated_at: d.updated_at,
         };
+        setTechLoc(loc);
+        return loc;
       }
     } catch {
       // table might not exist yet — fall through
@@ -92,8 +89,34 @@ export function LiveTechnicianMap({
       // ignore
     }
 
+    // Fallback: fetch technician's profile location from technicians table
+    if (technicianId) {
+      try {
+        const { data: tech } = await supabase
+          .from('technicians')
+          .select('latitude, longitude, address, city')
+          .eq('id', technicianId)
+          .single();
+
+        if (tech && tech.latitude && tech.longitude) {
+          const label = [tech.city, tech.address].filter(Boolean).join(', ') || 'Technician location';
+          const loc: TechLocation = {
+            latitude: Number(tech.latitude),
+            longitude: Number(tech.longitude),
+            location_label: label,
+            eta_minutes: 0,
+            updated_at: new Date().toISOString(),
+          };
+          setTechLoc(loc);
+          return loc;
+        }
+      } catch {
+        // ignore
+      }
+    }
+
     return null;
-  }, [serviceRequestId]);
+  }, [serviceRequestId, technicianId]);
 
   useEffect(() => {
     let active = true;

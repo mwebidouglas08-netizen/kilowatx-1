@@ -470,6 +470,7 @@ export function ClientMessagesInbox() {
                     clientLng={selectedBooking.customer_lng ?? 36.8219}
                     clientLabel={selectedBooking.location}
                     technicianName={selectedBooking.technician_name || 'Technician'}
+                    technicianId={selectedBooking.technician_id}
                   />
                 </div>
               )}
