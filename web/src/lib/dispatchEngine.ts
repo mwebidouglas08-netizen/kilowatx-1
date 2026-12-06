@@ -56,6 +56,8 @@ export interface BookingRecord {
   dispatch_status: DispatchStatus;
   technician_id?: string;
   technician_name?: string;
+  technician_email?: string;
+  technician_phone?: string;
   offered_technician_ids?: string[];
   rejected_technician_ids?: string[];
   created_at: string;
@@ -236,6 +238,8 @@ export async function dispatchBooking(params: {
     dispatch_status: 'offered',
     technician_id: params.technician.id,
     technician_name: params.technician.name,
+    technician_email: params.technician.email,
+    technician_phone: params.technician.phone,
     offered_technician_ids: [params.technician.id],
     rejected_technician_ids: [],
     created_at: now,
@@ -498,8 +502,10 @@ export async function sendBookingMessage(params: {
   serviceRequestId: string;
   senderId: string;
   senderName: string;
-  senderRole: 'client' | 'technician';
+  senderRole: 'client' | 'technician' | 'admin';
   recipientId: string;
+  recipientEmail?: string;
+  recipientName?: string;
   content: string;
 }): Promise<BookingMessage> {
   const msg: BookingMessage = {
@@ -507,7 +513,7 @@ export async function sendBookingMessage(params: {
     service_request_id: params.serviceRequestId,
     sender_id: params.senderId,
     sender_name: params.senderName,
-    sender_role: params.senderRole,
+    sender_role: params.senderRole === 'admin' ? 'technician' : params.senderRole,
     recipient_id: params.recipientId,
     content: params.content.trim(),
     read: false,
@@ -530,6 +536,26 @@ export async function sendBookingMessage(params: {
       created_at: new Date().toISOString(),
     } as any)
     .then(() => {});
+
+  // Send email to recipient via Node.js SMTP fallback
+  if (params.recipientEmail && params.recipientEmail !== 'placeholder.local') {
+    try {
+      await fetch('/api/booking-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventType: 'booking_message',
+          toEmail: params.recipientEmail,
+          customerName: params.recipientName || params.recipientEmail.split('@')[0],
+          senderName: params.senderName,
+          message: params.content.trim(),
+          serviceRequestId: params.serviceRequestId,
+        }),
+      });
+    } catch {
+      // email delivery is non-blocking
+    }
+  }
 
   return msg;
 }

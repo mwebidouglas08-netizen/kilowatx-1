@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Clock,
   UserCheck,
+  MapPin,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import {
@@ -20,6 +21,16 @@ import {
 } from '@/lib/dispatchEngine';
 import { LiveVoiceCallModal, type CallSessionRecord } from '@/components/LiveVoiceCallModal';
 import { LiveTechnicianMap } from '@/components/LiveTechnicianMap';
+
+function formatMessageTime(dateStr: string): string {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const isToday = date.toDateString() === now.toDateString();
+  if (isToday) {
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  return `${date.getDate()}/${date.getMonth() + 1} ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+}
 
 export function ClientMessagesInbox() {
   const [userEmail, setUserEmail] = useState<string>('');
@@ -131,7 +142,13 @@ export function ClientMessagesInbox() {
         },
         (payload) => {
           const msg = payload.new as BookingMessage;
-          setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+          // Insert and keep messages sorted by created_at
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === msg.id)) return prev;
+            const updated = [...prev, msg];
+            updated.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+            return updated;
+          });
           if (msg.sender_role === 'technician' && !msg.read) {
             supabase.from('booking_messages').update({ read: true } as any).eq('id', msg.id).then(() => {});
           }
@@ -172,19 +189,43 @@ export function ClientMessagesInbox() {
         senderName: selectedBooking.customer_name || 'KilowattX Client',
         senderRole: 'client',
         recipientId: selectedBooking.technician_id,
+        recipientEmail: selectedBooking.technician_email,
+        recipientName: selectedBooking.technician_name,
         content: replyText,
       });
-      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === msg.id)) return prev;
+        const updated = [...prev, msg];
+        updated.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+        return updated;
+      });
       setReplyText('');
     } finally {
       setSending(false);
     }
   };
 
-  const handleCallTech = () => {
+  const handleCallTech = async () => {
     if (!selectedBooking || !selectedBooking.technician_id) return;
+    const callId = `call_${selectedBooking.id}`;
+
+    const { data: existing } = await supabase
+      .from('call_sessions')
+      .select('id, status')
+      .eq('id', callId)
+      .single();
+
+    if (existing && (existing.status === 'ringing' || existing.status === 'active')) {
+      return;
+    }
+
+    await supabase
+      .from('call_sessions')
+      .delete()
+      .eq('id', callId);
+
     setActiveCall({
-      id: `call_${Date.now()}`,
+      id: callId,
       service_request_id: selectedBooking.id,
       caller_id: userId || selectedBooking.customer_id,
       caller_name: selectedBooking.customer_name || 'KilowattX Client',
@@ -193,6 +234,13 @@ export function ClientMessagesInbox() {
       callee_name: selectedBooking.technician_name || 'Assigned Technician',
       status: 'ringing',
     });
+  };
+
+  // Get last message for each booking for the conversation list
+  const getLastMessage = (booking: BookingRecord): BookingMessage | null => {
+    const bookingMsgs = messages.filter((m) => m.service_request_id === booking.id);
+    if (bookingMsgs.length === 0) return null;
+    return bookingMsgs[bookingMsgs.length - 1];
   };
 
   return (
@@ -249,9 +297,9 @@ export function ClientMessagesInbox() {
       </div>
 
       {/* Body */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 min-h-[380px]">
-        {/* Left: Conversation Threads */}
-        <div className="border-b lg:border-b-0 lg:border-r border-gray-100 p-4 space-y-2 max-h-[420px] overflow-y-auto bg-gray-50/50">
+      <div className="grid grid-cols-1 lg:grid-cols-3 min-h-[480px]">
+        {/* Left: Conversation List */}
+        <div className="border-b lg:border-b-0 lg:border-r border-gray-100 p-2 space-y-1 max-h-[480px] overflow-y-auto bg-gray-50/50">
           {loading ? (
             <div className="py-12 flex items-center justify-center gap-2 text-xs text-gray-500">
               <Loader2 className="w-4 h-4 animate-spin text-[#6b8253]" />
@@ -264,12 +312,13 @@ export function ClientMessagesInbox() {
           ) : (
             bookings.map((b) => {
               const active = selectedBooking?.id === b.id;
+              const lastMsg = getLastMessage(b);
               return (
                 <button
                   key={b.id}
                   type="button"
                   onClick={() => setSelectedBooking(b)}
-                  className={`w-full text-left p-3.5 rounded-2xl border transition-all ${
+                  className={`w-full text-left p-3 rounded-2xl border transition-all ${
                     active
                       ? 'bg-white border-[#6b8253] shadow-sm ring-1 ring-[#6b8253]/20'
                       : 'bg-white/70 border-gray-200 hover:bg-white'
@@ -284,27 +333,34 @@ export function ClientMessagesInbox() {
                     </span>
                   </div>
                   <p className="text-xs text-[#6b8253] font-medium mt-0.5 truncate">{b.service_type}</p>
-                  <div className="flex items-center justify-between text-[11px] text-gray-400 mt-1.5">
-                    <span className="truncate">{b.location}</span>
-                    <span className="inline-flex items-center gap-1 shrink-0">
-                      <Clock className="w-3 h-3" />
-                      {new Date(b.created_at).toLocaleDateString()}
-                    </span>
-                  </div>
+                  {lastMsg ? (
+                    <div className="flex items-center justify-between text-[11px] text-gray-400 mt-1.5">
+                      <span className="truncate flex-1">{lastMsg.content}</span>
+                      <span className="shrink-0 ml-2">{formatMessageTime(lastMsg.created_at)}</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between text-[11px] text-gray-400 mt-1.5">
+                      <span className="truncate">{b.location}</span>
+                      <span className="shrink-0 ml-2 inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {new Date(b.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                  )}
                 </button>
               );
             })
           )}
         </div>
 
-        {/* Right: Active Conversation Thread */}
-        <div className="lg:col-span-2 flex flex-col h-[420px]">
+        {/* Right: Active Conversation */}
+        <div className="lg:col-span-2 flex flex-col h-[480px]">
           {selectedBooking ? (
             <>
               <div className="px-5 py-3.5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 bg-white">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-full bg-[#eef3e8] text-[#3d4b2e] flex items-center justify-center">
-                    <UserCheck className="w-4 h-4" />
+                  <div className="w-10 h-10 rounded-full bg-[#eef3e8] text-[#3d4b2e] flex items-center justify-center font-bold text-sm">
+                    {(selectedBooking.technician_name || 'T')[0]}
                   </div>
                   <div>
                     <div className="font-bold text-sm text-gray-900">
@@ -320,47 +376,65 @@ export function ClientMessagesInbox() {
                   </div>
                 </div>
 
-                {selectedBooking.technician_id && (
-                  <button
-                    type="button"
-                    onClick={handleCallTech}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all"
-                  >
-                    <Phone className="w-3.5 h-3.5" />
-                    Call Online
-                  </button>
-                )}
+                <div className="flex items-center gap-2">
+                  {(selectedBooking.dispatch_status === 'en_route' || selectedBooking.dispatch_status === 'accepted') && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
+                      <MapPin className="w-3 h-3" />
+                      Live Tracking
+                    </span>
+                  )}
+                  {selectedBooking.technician_id && (
+                    <button
+                      type="button"
+                      onClick={handleCallTech}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      Call Online
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-[#fafcf8]">
+              <div className="flex-1 overflow-y-auto p-5 space-y-2 bg-[#fafcf8]">
                 {messages.length === 0 ? (
                   <div className="py-12 text-center text-xs text-gray-400">
                     <MessageSquare className="w-6 h-6 mx-auto mb-2 opacity-40" />
                     No messages in this conversation yet. Send a message below — your technician will see it immediately on their dashboard and can reply live.
                   </div>
                 ) : (
-                  messages.map((m) => {
+                  messages.map((m, idx) => {
                     const isClient = m.sender_role === 'client';
+                    const prevMsg = idx > 0 ? messages[idx - 1] : null;
+                    const showTime =
+                      !prevMsg ||
+                      new Date(m.created_at).getTime() - new Date(prevMsg.created_at).getTime() > 5 * 60 * 1000;
                     return (
-                      <div key={m.id} className={`flex ${isClient ? 'justify-end' : 'justify-start'}`}>
-                        <div
-                          className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-xs shadow-sm ${
-                            isClient
-                              ? 'bg-[#3d4b2e] text-white rounded-br-sm'
-                              : 'bg-white border border-gray-200 text-gray-800 rounded-bl-sm'
-                          }`}
-                        >
-                          <div className="font-semibold text-[10px] opacity-75 mb-0.5">
-                            {m.sender_name} · {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      <React.Fragment key={m.id}>
+                        {showTime && (
+                          <div className="text-center my-2">
+                            <span className="text-[10px] text-gray-400 bg-gray-200/60 px-3 py-0.5 rounded-full">
+                              {formatMessageTime(m.created_at)}
+                            </span>
                           </div>
-                          <div className="leading-relaxed">{m.content}</div>
-                          {isClient && (
-                            <div className="mt-1 text-right text-[10px] font-semibold opacity-80">
-                              {m.read ? '✓✓ Read' : '✓ Delivered'}
-                            </div>
-                          )}
+                        )}
+                        <div className={`flex ${isClient ? 'justify-end' : 'justify-start'}`}>
+                          <div
+                            className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-xs shadow-sm ${
+                              isClient
+                                ? 'bg-[#3d4b2e] text-white rounded-br-sm'
+                                : 'bg-white border border-gray-200 text-gray-800 rounded-bl-sm'
+                            }`}
+                          >
+                            <div className="leading-relaxed whitespace-pre-wrap">{m.content}</div>
+                            {isClient && (
+                              <div className="mt-1 text-right text-[10px] font-semibold opacity-80">
+                                {m.read ? '✓✓ Read' : '✓ Delivered'}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      </React.Fragment>
                     );
                   })
                 )}
@@ -387,7 +461,7 @@ export function ClientMessagesInbox() {
 
               {/* Live Technician Map when technician is en route */}
               {(selectedBooking.dispatch_status === 'en_route' || selectedBooking.dispatch_status === 'accepted') && (
-                <div className="p-3.5 border-t border-gray-100 bg-gray-50">
+                <div className="p-3.5 border-t border-gray-100 bg-gray-50 max-h-[300px] overflow-y-auto">
                   <LiveTechnicianMap
                     serviceRequestId={selectedBooking.id}
                     clientLat={selectedBooking.customer_lat ?? -1.2921}
@@ -410,6 +484,7 @@ export function ClientMessagesInbox() {
         <LiveVoiceCallModal
           mode="caller"
           session={activeCall}
+          calleePhone={selectedBooking?.technician_phone}
           onClose={() => setActiveCall(null)}
         />
       )}
