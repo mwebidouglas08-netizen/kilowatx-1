@@ -346,8 +346,10 @@ export function GISPairingPanel() {
       caller_id: activeBooking.customer_id,
       caller_name: activeBooking.customer_name,
       caller_role: 'client',
+      caller_phone: activeBooking.customer_phone || '',
       callee_id: activeBooking.technician_id,
       callee_name: activeBooking.technician_name || bookedTech?.name || 'Assigned Technician',
+      callee_phone: activeBooking.technician_phone || bookedTech?.phone || '',
       status: 'ringing',
     });
   };
