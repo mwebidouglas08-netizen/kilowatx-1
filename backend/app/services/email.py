@@ -63,7 +63,7 @@ class EmailService:
             "api_key": os.getenv("RESEND_API_KEY", "").strip(),
             "from_email": from_email,
             "from_name": os.getenv("EMAIL_FROM_NAME", "KilowattX").strip(),
-            "frontend_url": os.getenv("FRONTEND_URL", "https://kilowattx-user-frontend-rouge.vercel.app"),
+            "frontend_url": os.getenv("FRONTEND_URL", "https://kilowatx-1-nine.vercel.app"),
         }
 
     def _send_via_smtp(self, to_email: str, subject: str, html_body: str) -> bool:
@@ -309,29 +309,112 @@ class EmailService:
 
     def send_household_welcome(self, to_email: str, name: str) -> bool:
         cfg = self._get_resend_config()
-        url = cfg["frontend_url"]
-        html = self._wrap_email(
-            heading=f"Welcome, {name}!",
-            gradient_start="#2563eb",
-            gradient_end="#0ea5e9",
-            subtitle="Your Personal Home",
-            greeting=f"Hi {name},",
-            body="<p>Your household account is live. Track energy, bills &amp; carbon from your personal dashboard.</p>",
-            card="""
-                <p style="color:#0f172a;font-weight:bold;margin:0">What you can do now</p>
-                <ul style="color:#475569;margin:8px 0 0;padding-left:18px">
-                    <li>Live usage &amp; meter balance</li>
-                    <li>Bill history &amp; spending trends</li>
-                    <li>Carbon savings &amp; appliance breakdown</li>
-                    <li>Request technician, buy tokens, get help</li>
-                </ul>
-            """,
-            extra="<p style='color:#475569;line-height:1.6'>You will receive email updates on low balance, job updates &amp; carbon milestones automatically.</p>",
-            cta_label="Open My Home",
-            cta_url=f"{url}/dashboard",
-            cta_color="#2563eb",
-        )
-        return self._send_email(to_email, "Welcome to KilowattX — Your Personal Home is Ready!", html)
+        url = cfg["frontend_url"].rstrip("/")
+        safe_name = (name or "there").strip()
+        html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welcome to KilowattX</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6f1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1b1b1b;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f6f1;padding:32px 14px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e5e9df;box-shadow:0 8px 28px rgba(27,27,27,0.06);">
+          <!-- Hero Header -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#3d4b2e 0%,#6b8253 100%);padding:40px 32px;text-align:center;">
+              <div style="display:inline-block;background-color:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);padding:7px 16px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#ffffff;margin-bottom:14px;">
+                &#10003; Email Verified &middot; Account Active
+              </div>
+              <h1 style="margin:0;font-size:30px;line-height:1.2;font-weight:800;color:#ffffff;letter-spacing:-0.3px;">
+                Welcome to KilowattX, {safe_name}!
+              </h1>
+              <p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:rgba(255,255,255,0.92);">
+                Powering sustainable futures through clean, verifiable energy.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Main Body -->
+          <tr>
+            <td style="padding:36px 32px;">
+              <p style="margin:0 0 16px;font-size:16px;line-height:1.65;color:#1b1b1b;font-weight:600;">
+                Hi {safe_name},
+              </p>
+              <p style="margin:0 0 24px;font-size:15px;line-height:1.75;color:#404040;">
+                Your email is verified and your <strong>KilowattX</strong> account is officially live! You now have full access to your personal clean-energy dashboard, verified solar technicians with escrow protection, live smart-meter tracking, and carbon credit rewards.
+              </p>
+
+              <!-- Primary CTA -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:24px 0 30px;">
+                <tr>
+                  <td align="center">
+                    <a href="{url}/dashboard"
+                       style="display:inline-block;background-color:#6b8253;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:16px 38px;border-radius:999px;box-shadow:0 6px 18px rgba(107,130,83,0.32);">
+                      Open My KilowattX Dashboard &rarr;
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Interactive Quick-Start Cards -->
+              <p style="margin:0 0 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#6b8253;">
+                Quick-Start Actions
+              </p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:0 10px;">
+                <tr>
+                  <td style="background-color:#f8faf5;border:1px solid #e6ebe0;border-radius:14px;padding:16px 18px;">
+                    <a href="{url}/care/enhanced" style="text-decoration:none;color:#1b1b1b;display:block;">
+                      <strong style="font-size:15px;color:#3d4b2e;">&#128295; Find a Verified Solar Technician &rarr;</strong>
+                      <p style="margin:4px 0 0;font-size:13px;line-height:1.55;color:#525252;">Book GIS-matched, KYC-verified fundis with escrow-protected payments.</p>
+                    </a>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="background-color:#f8faf5;border:1px solid #e6ebe0;border-radius:14px;padding:16px 18px;">
+                    <a href="{url}/bulkbuy" style="text-decoration:none;color:#1b1b1b;display:block;">
+                      <strong style="font-size:15px;color:#3d4b2e;">&#128230; Join Community Bulk Buying &rarr;</strong>
+                      <p style="margin:4px 0 0;font-size:13px;line-height:1.55;color:#525252;">Pool demand with other households for wholesale solar panels, batteries &amp; inverters.</p>
+                    </a>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="background-color:#f8faf5;border:1px solid #e6ebe0;border-radius:14px;padding:16px 18px;">
+                    <a href="{url}/carbon" style="text-decoration:none;color:#1b1b1b;display:block;">
+                      <strong style="font-size:15px;color:#3d4b2e;">&#127807; Track Your Carbon Vault &rarr;</strong>
+                      <p style="margin:4px 0 0;font-size:13px;line-height:1.55;color:#525252;">Turn your clean energy generation into verifiable carbon credits and savings.</p>
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:24px 0 0;font-size:13px;line-height:1.65;color:#525252;">
+                Need help getting started? Reply to this email or reach our Nairobi support team anytime at <a href="mailto:info@kilowattx.com" style="color:#6b8253;font-weight:600;text-decoration:none;">info@kilowattx.com</a>.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#151515;padding:26px 32px;text-align:center;">
+              <p style="margin:0 0 6px;font-size:14px;font-weight:700;color:#ffffff;">
+                &#9889; KilowattX &middot; Nairobi, Kenya
+              </p>
+              <p style="margin:0;font-size:12px;color:#9ca3af;">
+                Decentralizing clean energy access across Africa &mdash; &copy; 2026 KilowattX.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
+        return self._send_email(to_email, f"Welcome to KilowattX, {safe_name}! Your Account is Ready", html)
 
     def send_household_update(self, to_email: str, name: str) -> bool:
         cfg = self._get_resend_config()

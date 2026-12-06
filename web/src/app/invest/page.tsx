@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import { InvestorListBanner } from '@/components/InvestorListBanner';
 import { TrendingUp, Mail, Phone, MapPin, ArrowRight, CheckCircle2, Users, Zap, Leaf, Building2, Globe, Shield, Sun, XCircle } from 'lucide-react';
 
 const TIERS = [
@@ -78,6 +79,9 @@ export default function InvestPage() {
           ))}
         </div>
       </section>
+
+      {/* InvestorList Featured Directory */}
+      <InvestorListBanner variant="dark" />
 
       {/* Tiers */}
       <section id="tiers" className="bg-white py-16 sm:py-20">
