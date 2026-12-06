@@ -27,6 +27,8 @@ import {
   type BookingRecord,
   type BookingMessage,
 } from '@/lib/dispatchEngine';
+import { TechnicianLiveShare } from '@/components/TechnicianLiveShare';
+import { LiveTechnicianMap } from '@/components/LiveTechnicianMap';
 
 interface Props {
   technicianId?: string;
@@ -541,6 +543,26 @@ export default function TechnicianDispatchCenter({
             </button>
           </form>
         </div>
+
+        {/* Live Location Sharing + Live Map for accepted/en_route bookings */}
+        {selectedBooking && (
+          <div className="space-y-3 mt-3">
+            <TechnicianLiveShare
+              booking={selectedBooking}
+              technicianName={technicianName}
+              technicianPhone={technicianPhone}
+            />
+            {(selectedBooking.dispatch_status === 'accepted' || selectedBooking.dispatch_status === 'en_route') && (
+              <LiveTechnicianMap
+                serviceRequestId={selectedBooking.id}
+                clientLat={selectedBooking.customer_lat ?? -1.2921}
+                clientLng={selectedBooking.customer_lng ?? 36.8219}
+                clientLabel={selectedBooking.location}
+                technicianName={technicianName}
+              />
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

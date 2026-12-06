@@ -31,6 +31,7 @@ import {
   type DispatchStatus,
 } from '@/lib/dispatchEngine';
 import { LiveVoiceCallModal, type CallSessionRecord } from '@/components/LiveVoiceCallModal';
+import { LiveTechnicianMap } from '@/components/LiveTechnicianMap';
 
 const KENYA_HUBS = [
   { label: 'Nairobi CBD', lat: -1.2921, lng: 36.8219 },
@@ -516,6 +517,19 @@ export function GISPairingPanel() {
               })}
             </div>
           </div>
+
+          {/* Live Technician Map — shown when technician is en route or accepted */}
+          {(activeBooking.dispatch_status === 'en_route' || activeBooking.dispatch_status === 'accepted') && (
+            <div className="mb-6">
+              <LiveTechnicianMap
+                serviceRequestId={activeBooking.id}
+                clientLat={activeBooking.customer_lat ?? userCoords.lat}
+                clientLng={activeBooking.customer_lng ?? userCoords.lng}
+                clientLabel={activeBooking.location}
+                technicianName={activeBooking.technician_name || 'Technician'}
+              />
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Booked Technician Full Details */}
