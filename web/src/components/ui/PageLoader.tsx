@@ -1,216 +1,300 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
-import { ArrowRight, Sparkles, Zap } from 'lucide-react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { ShieldCheck, Radio, Zap, Globe, ArrowRight, Sparkles } from 'lucide-react';
 
-const SPLASH_SEEN_KEY = 'kilowattx_splash_seen';
-
-/* Verified HD Pexels golden-hour solar farm photo */
-const SPLASH_BG_IMAGE =
-  'https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=1920&dpr=1';
-
-const STATUS_STEPS = [
-  'Initializing Clean Energy Grid...',
-  'Connecting Verified Solar Network...',
-  'Syncing Smart Metering & Carbon Vault...',
-  'Ready to Power Your Future',
+const BOOT_MODULES = [
+  { id: 'gis', label: 'GIS Solar Network', status: 'Online', threshold: 20, icon: Globe },
+  { id: 'dispatch', label: 'Technician Dispatch', status: 'Synced', threshold: 48, icon: Zap },
+  { id: 'comms', label: 'Encrypted Voice & Chat', status: 'Ready', threshold: 74, icon: Radio },
+  { id: 'grid', label: 'Clean Energy Grid', status: 'Verified', threshold: 94, icon: ShieldCheck },
 ];
 
 export function PageLoader() {
   const pathname = usePathname();
-  const [showSplash, setShowSplash] = useState(false);
-  const [fadingOut, setFadingOut] = useState(false);
+  const searchParams = useSearchParams();
+
+  // Initial cinematic startup screen
+  const [showSplash, setShowSplash] = useState(true);
+  const [exiting, setExiting] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [routeLoading, setRouteLoading] = useState(false);
-  const [pointer, setPointer] = useState({ x: 50, y: 45 });
-  const isFirstRender = useRef(true);
+  const [flarePos, setFlarePos] = useState({ x: 50, y: 40 });
+  const [pulseCount, setPulseCount] = useState(0);
+
+  // Route transition progress bar
+  const [navLoading, setNavLoading] = useState(false);
+  const [navProgress, setNavProgress] = useState(0);
+  const firstRenderRef = useRef(true);
+
+  const dismissSplash = useCallback(() => {
+    if (exiting) return;
+    setExiting(true);
+    setTimeout(() => {
+      setShowSplash(false);
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('kwx_splash_seen', '1');
+      }
+    }, 550);
+  }, [exiting]);
 
   // First-visit cinematic startup screen (once per browser session)
   useEffect(() => {
-    try {
-      const seen = sessionStorage.getItem(SPLASH_SEEN_KEY);
-      if (seen) return;
-      sessionStorage.setItem(SPLASH_SEEN_KEY, '1');
-    } catch {
+    if (typeof window !== 'undefined' && sessionStorage.getItem('kwx_splash_seen') === '1') {
+      setShowSplash(false);
       return;
     }
 
-    setShowSplash(true);
     let current = 0;
-    const interval = setInterval(() => {
-      current = Math.min(100, current + 3);
-      setProgress(current);
+    const timer = setInterval(() => {
+      current += Math.random() * 11 + 6;
       if (current >= 100) {
-        clearInterval(interval);
+        current = 100;
+        setProgress(100);
+        clearInterval(timer);
         setTimeout(() => {
-          setFadingOut(true);
-          setTimeout(() => setShowSplash(false), 500);
-        }, 300);
+          dismissSplash();
+        }, 900);
+      } else {
+        setProgress(Math.round(current));
       }
-    }, 50);
+    }, 110);
 
-    return () => clearInterval(interval);
-  }, []);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === 'Escape') {
+        dismissSplash();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
 
-  // Sleek route transition animation on subsequent page navigations
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [dismissSplash]);
+
+  // Route transition bar on navigation
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
       return;
     }
-    setRouteLoading(true);
-    const timer = setTimeout(() => setRouteLoading(false), 480);
-    return () => clearTimeout(timer);
-  }, [pathname]);
+    setNavLoading(true);
+    setNavProgress(35);
+    const t1 = setTimeout(() => setNavProgress(78), 140);
+    const t2 = setTimeout(() => setNavProgress(100), 360);
+    const t3 = setTimeout(() => {
+      setNavLoading(false);
+      setNavProgress(0);
+    }, 560);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+    };
+  }, [pathname, searchParams]);
 
-  const dismissSplash = () => {
-    setFadingOut(true);
-    setTimeout(() => setShowSplash(false), 350);
+  const handlePointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setFlarePos({ x, y });
   };
-
-  const stepIndex = Math.min(
-    STATUS_STEPS.length - 1,
-    Math.floor((progress / 100) * STATUS_STEPS.length)
-  );
 
   return (
     <>
-      {/* Sleek Route Transition Bar + Floating Pill */}
-      {routeLoading && !showSplash && (
+      {/* Sleek Route Transition Bar & Floating Pill */}
+      {navLoading && (
         <>
-          <div
-            role="progressbar"
-            aria-label="Loading page"
-            className="fixed top-0 left-0 right-0 z-[120] h-[3px] bg-black/10 overflow-hidden pointer-events-none"
-          >
-            <div className="h-full w-full bg-gradient-to-r from-olive via-solar-flare-start to-olive-soft animate-pulse shadow-[0_0_12px_rgba(255,200,55,0.75)]" />
+          <div className="fixed top-0 left-0 right-0 z-[9998] h-[3px] bg-transparent pointer-events-none">
+            <div
+              className="h-full bg-gradient-to-r from-[#6b8253] via-[#c8e2a8] to-[#d8c17a] shadow-[0_0_12px_rgba(200,226,168,0.85)] transition-all duration-300 ease-out"
+              style={{ width: `${navProgress}%` }}
+            />
           </div>
-          <div
-            aria-hidden="true"
-            className="fixed bottom-5 right-5 z-[120] inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#141e11]/90 backdrop-blur-md border border-white/15 text-white text-xs font-semibold shadow-xl pointer-events-none"
-          >
-            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-solar-flare-start/20 text-solar-flare-start animate-spin">
-              <Zap className="h-2.5 w-2.5" />
-            </span>
-            <span>Loading...</span>
+          <div className="fixed bottom-5 right-5 z-[9998] flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#141e11]/90 backdrop-blur-md border border-[#c8e2a8]/30 text-white text-xs font-semibold shadow-xl pointer-events-none">
+            <span className="w-2 h-2 rounded-full bg-[#c8e2a8] animate-ping" />
+            Loading...
           </div>
         </>
       )}
 
-      {/* Cinematic HD Photo Interactive App Startup Screen */}
+      {/* Cinematic Official KilowattX Initialization Screen */}
       {showSplash && (
         <div
-          role="status"
-          aria-live="polite"
-          aria-label="Launching KilowattX"
-          onPointerMove={(e) => {
-            const x = (e.clientX / window.innerWidth) * 100;
-            const y = (e.clientY / window.innerHeight) * 100;
-            setPointer({ x, y });
-          }}
-          className={`fixed inset-0 z-[150] flex items-center justify-center overflow-hidden bg-[#0e160c] text-white transition-opacity duration-500 ${
-            fadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          onMouseMove={handlePointerMove}
+          onClick={() => setPulseCount((c) => c + 1)}
+          className={`fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-[#0c140a] text-white select-none transition-all duration-500 ${
+            exiting ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
           }`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="KilowattX Platform Initialization"
         >
-          {/* Real HD Solar Farm Background Photo with Subtle Ken Burns Zoom */}
-          <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
-            <img
-              src={SPLASH_BG_IMAGE}
-              alt=""
-              className="w-full h-full object-cover scale-105 transition-transform duration-[4000ms] ease-out"
-              style={{ transform: `scale(${1.04 + progress * 0.0008})` }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#0b1209]/80 via-[#121d0f]/75 to-[#0b1209]/90 backdrop-blur-[2px]" />
-          </div>
-
-          {/* Interactive Cursor-Tracking Solar Flare */}
+          {/* Full-bleed HD Solar Farm Backdrop with slow Ken Burns zoom */}
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
+            className="absolute inset-0 bg-cover bg-center scale-105 animate-[kwxKenBurns_18s_ease-in-out_infinite_alternate]"
             style={{
-              background: `radial-gradient(640px circle at ${pointer.x}% ${pointer.y}%, rgba(255, 200, 55, 0.2), rgba(107, 130, 83, 0.14) 38%, transparent 72%)`,
+              backgroundImage:
+                "url('https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=1920')",
             }}
           />
 
-          {/* Glassmorphic Centerpiece Card */}
-          <div className="relative z-10 w-full max-w-md mx-4 px-7 py-9 sm:px-9 sm:py-11 rounded-3xl bg-[#10190e]/70 backdrop-blur-xl border border-white/15 shadow-2xl shadow-black/60 text-center flex flex-col items-center">
-            {/* Dual Orbital Rings + Bespoke KilowattX Emblem */}
-            <div className="relative w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center mb-6">
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 rounded-full border-2 border-dashed border-solar-flare-start/50 animate-spin"
-                style={{ animationDuration: '12s' }}
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-2.5 rounded-full border border-olive-soft/40 animate-ping"
-                style={{ animationDuration: '2.4s' }}
-              />
-              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-[26px] shadow-2xl shadow-black/70 ring-1 ring-white/25 overflow-hidden bg-[#141e11]">
-                <img
-                  src="/icons/icon-192x192.svg"
-                  alt="KilowattX App Icon"
-                  className="w-full h-full object-cover"
-                />
+          {/* Deep Cinematic Emerald-Obsidian Vignette */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0b1309]/85 via-[#141e11]/75 to-[#090f07]/95" />
+
+          {/* Subtle Precision Tech Grid Overlay */}
+          <div
+            className="absolute inset-0 opacity-[0.09] pointer-events-none"
+            style={{
+              backgroundImage:
+                'linear-gradient(to right, rgba(200,226,168,0.4) 1px, transparent 1px), linear-gradient(to bottom, rgba(200,226,168,0.4) 1px, transparent 1px)',
+              backgroundSize: '48px 48px',
+            }}
+          />
+
+          {/* Interactive Cursor-Tracking Solar Flare */}
+          <div
+            className="absolute inset-0 pointer-events-none transition-all duration-200 ease-out"
+            style={{
+              background: `radial-gradient(520px circle at ${flarePos.x}% ${flarePos.y}%, rgba(216,193,122,0.22), rgba(107,130,83,0.10) 38%, transparent 70%)`,
+            }}
+          />
+
+          {/* Central Glassmorphic Official Initialization Card */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative z-10 w-[92vw] max-w-xl rounded-[32px] border border-white/15 bg-[#121c0f]/75 backdrop-blur-2xl shadow-[0_30px_90px_rgba(0,0,0,0.65)] p-7 sm:p-10 text-center"
+          >
+            {/* Top Official Crest Badge */}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-[#d8c17a]/35 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-[#e7d497] mb-6">
+              <Sparkles className="w-3.5 h-3.5 text-[#d8c17a]" />
+              Official Clean Energy Grid · Africa
+            </div>
+
+            {/* Triple Precision Orbital Emblem */}
+            <div className="relative mx-auto w-28 h-28 flex items-center justify-center mb-6">
+              <div className="absolute inset-0 rounded-full border border-[#c8e2a8]/25 animate-[spin_14s_linear_infinite]" />
+              <div className="absolute inset-2 rounded-full border border-dashed border-[#d8c17a]/45 animate-[spin_10s_linear_infinite_reverse]" />
+              <div className="absolute inset-4 rounded-full bg-gradient-to-br from-[#2b3b22] via-[#1d2817] to-[#11190d] border border-[#c8e2a8]/40 shadow-[0_0_32px_rgba(162,181,145,0.35)] flex items-center justify-center">
+                <svg
+                  viewBox="0 0 64 64"
+                  className="w-11 h-11 drop-shadow-[0_0_12px_rgba(216,193,122,0.75)]"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="kwxGoldBolt" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#f5e6b3" />
+                      <stop offset="55%" stopColor="#d8c17a" />
+                      <stop offset="100%" stopColor="#9ec07c" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    fill="url(#kwxGoldBolt)"
+                    d="M36 6L14 35h15l-5 23 26-31H34l2-21z"
+                  />
+                </svg>
               </div>
             </div>
 
-            {/* Eyebrow Badge */}
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-[1.3px] text-olive-soft mb-3.5">
-              <Sparkles className="h-3 w-3 text-solar-flare-start" aria-hidden="true" />
-              <span>Clean Energy Network</span>
-            </div>
-
-            {/* Brand Title */}
-            <h1 className="font-heading font-bold text-4xl sm:text-5xl tracking-tight text-white">
-              Kilowatt<span className="text-solar-flare-start">X</span>
+            {/* Official Brand Wordmark */}
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+              Kilowatt<span className="text-[#d8c17a]">X</span>
             </h1>
-            <p className="mt-2 text-sm sm:text-base italic font-light text-white/80">
-              Powering sustainable futures through clean energy.
+            <p className="text-xs sm:text-sm text-[#c8d7bc] mt-1.5 tracking-wide">
+              Decentralizing Clean Solar Access, Smart GIS Care &amp; Energy Trade
             </p>
 
-            {/* Animated Energy Waveform Bars */}
-            <div aria-hidden="true" className="mt-5 flex items-end justify-center gap-1.5 h-5">
-              {[40, 85, 60, 100, 70, 90, 50].map((h, i) => (
-                <span
-                  key={i}
-                  className="w-1 rounded-full bg-gradient-to-t from-olive to-solar-flare-start animate-pulse"
-                  style={{
-                    height: `${h}%`,
-                    animationDelay: `${i * 110}ms`,
-                    animationDuration: '1.1s',
-                  }}
-                />
-              ))}
+            {/* Interactive Live Telemetry Boot Checklist */}
+            <div className="mt-6 grid grid-cols-2 gap-2.5 text-left">
+              {BOOT_MODULES.map((mod) => {
+                const ready = progress >= mod.threshold;
+                const Icon = mod.icon;
+                return (
+                  <div
+                    key={mod.id}
+                    className={`rounded-2xl px-3.5 py-2.5 border transition-all duration-300 flex items-center justify-between gap-2 ${
+                      ready
+                        ? 'bg-[#21301b]/85 border-[#9ec07c]/40 text-white'
+                        : 'bg-white/5 border-white/10 text-white/45'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Icon
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          ready ? 'text-[#c8e2a8]' : 'text-white/35'
+                        }`}
+                      />
+                      <span className="text-[11px] font-semibold truncate">{mod.label}</span>
+                    </div>
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                        ready ? 'text-[#d8c17a]' : 'text-white/30'
+                      }`}
+                    >
+                      {ready ? mod.status : '...'}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Cinematic Progress Bar */}
-            <div className="w-full mt-6">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-white/75 mb-2">
-                <span>{STATUS_STEPS[stepIndex]}</span>
-                <span className="tabular-nums font-bold text-solar-flare-start">{progress}%</span>
+            {/* Live Waveform + Golden-Olive Progress Bar */}
+            <div className="mt-6">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-[#c8d7bc] mb-2">
+                <span className="flex items-center gap-2">
+                  <span className="inline-flex items-end gap-[2px] h-3">
+                    {[1, 2, 3, 4, 5].map((bar) => (
+                      <span
+                        key={bar}
+                        className="w-[2.5px] rounded-full bg-[#c8e2a8] animate-pulse"
+                        style={{
+                          height: `${40 + ((bar * 23 + pulseCount * 17) % 60)}%`,
+                          animationDelay: `${bar * 120}ms`,
+                        }}
+                      />
+                    ))}
+                  </span>
+                  {progress < 100 ? 'Initializing Solar Telemetry...' : 'All Systems Operational'}
+                </span>
+                <span className="font-mono text-[#e7d497] font-bold">{progress}%</span>
               </div>
-              <div className="relative h-2 w-full rounded-full bg-white/15 overflow-hidden">
+
+              <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden p-[1px]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-olive via-solar-flare-start to-[#FFE066] transition-all duration-100 ease-out shadow-[0_0_12px_rgba(255,200,55,0.75)]"
+                  className="h-full rounded-full bg-gradient-to-r from-[#6b8253] via-[#a2b591] to-[#d8c17a] shadow-[0_0_16px_rgba(216,193,122,0.75)] transition-all duration-150 ease-out"
                   style={{ width: `${progress}%` }}
                 />
               </div>
             </div>
 
-            {/* Interactive Enter Button */}
-            <button
-              type="button"
-              onClick={dismissSplash}
-              className="mt-7 inline-flex items-center gap-2 px-7 py-3 rounded-full bg-white/15 hover:bg-solar-flare-start hover:text-[#141e11] border border-white/25 text-xs sm:text-sm font-bold text-white transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-solar-flare-start"
-            >
-              <span>Enter KilowattX</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            {/* Interactive Enter Action */}
+            <div className="mt-6 flex items-center justify-center">
+              <button
+                type="button"
+                onClick={dismissSplash}
+                className="group inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-[#6b8253] to-[#4f643a] hover:from-[#7c9661] hover:to-[#5f7747] text-white text-xs sm:text-sm font-bold tracking-wide shadow-[0_8px_24px_rgba(107,130,83,0.45)] border border-[#c8e2a8]/30 transition-all"
+              >
+                Enter KilowattX Platform
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+              </button>
+            </div>
           </div>
+
+          <style jsx global>{`
+            @keyframes kwxKenBurns {
+              0% {
+                transform: scale(1.03) translate3d(0, 0, 0);
+              }
+              100% {
+                transform: scale(1.14) translate3d(-1.5%, -1%, 0);
+              }
+            }
+          `}</style>
         </div>
       )}
     </>
   );
 }
+
+export default PageLoader;

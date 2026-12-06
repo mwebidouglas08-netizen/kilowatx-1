@@ -23,19 +23,29 @@ export interface CallSessionRecord {
 interface LiveVoiceCallModalProps {
   mode: 'caller' | 'callee';
   session: CallSessionRecord;
+  calleePhone?: string;
   onClose: () => void;
 }
 
 const RTC_CONFIG: RTCConfiguration = {
+  iceCandidatePoolSize: 10,
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun2.l.google.com:19302' },
     { urls: 'stun:stun.cloudflare.com:3478' },
+    {
+      urls: [
+        'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:443',
+        'turn:openrelay.metered.ca:443?transport=tcp',
+      ],
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
   ],
 };
 
-export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModalProps) {
+export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: LiveVoiceCallModalProps) {
   const [callState, setCallState] = useState<'initializing' | 'ringing' | 'connecting' | 'active' | 'ended' | 'error'>(
     'initializing'
   );
@@ -131,7 +141,14 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
           throw new Error('Your browser does not support live microphone calling. Please use Chrome, Safari, or Edge over HTTPS.');
         }
 
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+          video: false,
+        });
         if (!active) {
           stream.getTracks().forEach((t) => t.stop());
           return;
@@ -383,8 +400,20 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
             </button>
           )}
 
-          {/* Hidden remote audio element for live peer voice playback */}
-          <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" />
+          {/* Remote audio element (sr-only instead of display:none so mobile browsers never mute audio) */}
+          <audio ref={remoteAudioRef} autoPlay playsInline className="sr-only" />
+
+          {mode === 'caller' && calleePhone && callState === 'ringing' && (
+            <div className="mt-4">
+              <a
+                href={`tel:${calleePhone}`}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-[#c8e2a8] transition-all"
+              >
+                <Phone className="w-3.5 h-3.5" />
+                Ring Phone Directly ({calleePhone})
+              </a>
+            </div>
+          )}
 
           <div className="mt-8 flex items-center justify-center gap-4">
             <button

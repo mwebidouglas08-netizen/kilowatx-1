@@ -27,7 +27,6 @@ import {
   type BookingRecord,
   type BookingMessage,
 } from '@/lib/dispatchEngine';
-import { LiveVoiceCallModal, type CallSessionRecord } from '@/components/LiveVoiceCallModal';
 
 interface Props {
   technicianId?: string;
@@ -54,13 +53,11 @@ export default function TechnicianDispatchCenter({
   const [busyBookingId, setBusyBookingId] = useState<string | null>(null);
   const [banner, setBanner] = useState<string>('');
 
-  // Messaging & Live Online Calling state
+  // Messaging state
   const [selectedBooking, setSelectedBooking] = useState<BookingRecord | null>(null);
   const [messages, setMessages] = useState<BookingMessage[]>([]);
   const [replyText, setReplyText] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
-  const [incomingCall, setIncomingCall] = useState<CallSessionRecord | null>(null);
-  const [answeredCall, setAnsweredCall] = useState<CallSessionRecord | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const loadBookings = useCallback(async () => {
@@ -106,56 +103,14 @@ export default function TechnicianDispatchCenter({
         });
     }
 
-    const matchesThisTechnician = (call: CallSessionRecord) => {
-      if (!technicianId && !technicianName) return true;
-      if (technicianId && call.callee_id === technicianId) return true;
-      if (
-        technicianName &&
-        call.callee_name &&
-        call.callee_name.trim().toLowerCase() === technicianName.trim().toLowerCase()
-      ) {
-        return true;
-      }
-      return false;
-    };
-
-    const fetchRingingCall = async () => {
-      const { data } = await supabase
-        .from('call_sessions')
-        .select('*')
-        .eq('status', 'ringing')
-        .order('created_at', { ascending: false })
-        .limit(5);
-      if (data && data.length > 0) {
-        const match = (data as CallSessionRecord[]).find(matchesThisTechnician);
-        if (match) {
-          setIncomingCall(match);
-        }
-      }
-    };
-
     const channel = supabase
       .channel('tech-dispatch-inbox')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'service_requests' }, () => {
         loadBookings();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_sessions' }, (payload) => {
-        const call = payload.new as CallSessionRecord;
-        if (!call) return;
-        if (matchesThisTechnician(call) && call.status === 'ringing') {
-          setIncomingCall(call);
-        } else if (call.status === 'ended' || call.status === 'declined' || call.status === 'active') {
-          setIncomingCall((prev) => (prev?.id === call.id ? null : prev));
-        }
-      })
       .subscribe();
 
-    // Immediate check + 3-second polling fallback for mobile & laptop reliability
-    fetchRingingCall();
-    const pollTimer = setInterval(fetchRingingCall, 3000);
-
     return () => {
-      clearInterval(pollTimer);
       supabase.removeChannel(channel);
     };
   }, [loadBookings, technicianId, technicianName]);
@@ -225,38 +180,6 @@ export default function TechnicianDispatchCenter({
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
-
-  // Audible Web Audio ringtone when an incoming call is ringing
-  useEffect(() => {
-    if (!incomingCall || answeredCall) return;
-    let ctx: AudioContext | null = null;
-    const playBeep = () => {
-      try {
-        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!ctx) ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.15);
-        gain.gain.setValueAtTime(0.15, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.45);
-      } catch {
-        // autoplay may require prior user gesture
-      }
-    };
-    playBeep();
-    const timer = setInterval(playBeep, 2000);
-    return () => {
-      clearInterval(timer);
-      ctx?.close().catch(() => {});
-    };
-  }, [incomingCall, answeredCall]);
 
   const handleAvailabilityChange = async (next: AvailabilityStatus) => {
     setAvailability(next);
@@ -394,45 +317,6 @@ export default function TechnicianDispatchCenter({
           </button>
         </div>
       </div>
-
-      {incomingCall && !answeredCall && (
-        <div className="px-6 py-4 bg-emerald-600 text-white flex flex-wrap items-center justify-between gap-3 animate-pulse">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-              <Phone className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="font-bold text-sm">Incoming Online Voice Call from {incomingCall.caller_name}</div>
-              <div className="text-xs text-white/85">Live encrypted in-app voice call · Click Answer to talk now</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setAnsweredCall(incomingCall);
-                setIncomingCall(null);
-              }}
-              className="px-4 py-2 rounded-xl bg-white text-emerald-700 font-bold text-xs shadow-sm hover:bg-emerald-50"
-            >
-              Answer Call
-            </button>
-            <button
-              type="button"
-              onClick={async () => {
-                await supabase
-                  .from('call_sessions')
-                  .update({ status: 'declined', ended_at: new Date().toISOString() } as any)
-                  .eq('id', incomingCall.id);
-                setIncomingCall(null);
-              }}
-              className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs"
-            >
-              Decline
-            </button>
-          </div>
-        </div>
-      )}
 
       {banner && (
         <div className="px-6 py-3 bg-[#f3f6ef] border-b border-[#d5e0ca] text-xs font-semibold text-[#2b3b22] flex items-center gap-2">
@@ -658,14 +542,6 @@ export default function TechnicianDispatchCenter({
           </form>
         </div>
       </div>
-
-      {answeredCall && (
-        <LiveVoiceCallModal
-          mode="callee"
-          session={answeredCall}
-          onClose={() => setAnsweredCall(null)}
-        />
-      )}
     </section>
   );
 }
