@@ -487,7 +487,6 @@ export function ClientMessagesInbox() {
         <LiveVoiceCallModal
           mode="caller"
           session={activeCall}
-          calleePhone={selectedBooking?.technician_phone}
           onClose={() => setActiveCall(null)}
         />
       )}

@@ -760,7 +760,6 @@ export function GISPairingPanel() {
         <LiveVoiceCallModal
           mode="caller"
           session={activeCall}
-          calleePhone={bookedTech?.phone}
           onClose={() => setActiveCall(null)}
         />
       )}

@@ -66,8 +66,6 @@ async function broadcastToClients(type: string, data: Record<string, unknown>) {
 
 // Read current user identifiers — re-read on every call to avoid stale captures
 async function getCurrentUserIdentifiers(): Promise<{ userId: string; userName: string; techId: string }> {
-  const userId = '';
-  const userName = '';
   const techId = careStore.getCurrentTechnicianId() || '';
   try {
     const { data } = await supabase.auth.getUser();
@@ -75,7 +73,7 @@ async function getCurrentUserIdentifiers(): Promise<{ userId: string; userName: 
     const authUserName = (data?.user?.user_metadata?.name as string) || '';
     return { userId: authUserId, userName: authUserName, techId };
   } catch {
-    return { userId, userName, techId };
+    return { userId: '', userName: '', techId };
   }
 }
 
@@ -123,16 +121,53 @@ async function matchesCurrentUser(call: CallSessionRecord): Promise<boolean> {
   return false;
 }
 
+// Store a Web Push subscription in Supabase
+async function storePushSubscription(userId: string, subscription: PushSubscription) {
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://azyycklgfzmyxpztqugw.supabase.co';
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+    const subAny = subscription as any;
+    await fetch(`${supabaseUrl}/rest/v1/push_subscriptions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': anonKey,
+        'Authorization': `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        user_id: userId,
+        endpoint: subscription.endpoint,
+        keys: {
+          auth: subAny.keys?.auth,
+          p256dh: subAny.keys?.p256dh,
+        },
+      }),
+    });
+    console.log('[GlobalCallAndPushListener] Push subscription stored for user:', userId);
+  } catch (err) {
+    console.warn('[GlobalCallAndPushListener] Failed to store push subscription:', err);
+  }
+}
+
 export function GlobalCallAndPushListener() {
   const [incomingCall, setIncomingCall] = useState<CallSessionRecord | null>(null);
   const [answeredCall, setAnsweredCall] = useState<CallSessionRecord | null>(null);
   const [notifPerm, setNotifPerm] = useState<string>('default');
   const [bgPolling, setBgPolling] = useState(false);
-  // Only track OS notification alerts — NOT in-app UI alerts.
-  // The in-app call UI must ALWAYS show for ringing calls.
   const osAlertedCallIdsRef = useRef<Set<string>>(new Set());
   const alertedNotifIdsRef = useRef<Set<string>>(new Set());
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Refs to avoid recreating the realtime channel on every state change
+  const incomingCallRef = useRef(incomingCall);
+  const answeredCallRef = useRef(answeredCall);
+
+  useEffect(() => {
+    incomingCallRef.current = incomingCall;
+  }, [incomingCall]);
+
+  useEffect(() => {
+    answeredCallRef.current = answeredCall;
+  }, [answeredCall]);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -140,7 +175,7 @@ export function GlobalCallAndPushListener() {
     }
   }, []);
 
-  const requestPushPermission = async () => {
+  const requestPushPermission = useCallback(async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
     try {
       const perm = await Notification.requestPermission();
@@ -152,12 +187,44 @@ export function GlobalCallAndPushListener() {
           'kwx-push-ready',
           '/care/technician/dashboard'
         );
+        // Register Web Push subscription now that permission is granted
+        await registerPushSubscription();
         startBackgroundPolling();
       }
     } catch {
       // ignore
     }
-  };
+  }, []);
+
+  // Register a Web Push subscription with the browser and store it in Supabase
+  const registerPushSubscription = useCallback(async () => {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const { userId } = await getCurrentUserIdentifiers();
+      if (!userId) {
+        console.warn('[GlobalCallAndPushListener] No user ID found for push subscription');
+        return;
+      }
+
+      // Check if we already have a subscription
+      const existingSub = await reg.pushManager.getSubscription();
+      if (existingSub) {
+        await storePushSubscription(userId, existingSub);
+        return;
+      }
+
+      const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || 'BCgUE_M0i9QvWfklxllKcOMYoZ9Dis-8cXUQtIQyFxSPoQF9ti3c_ty2Uex_ouJl6pLTUXfE7dwqaMb65fbTqyg';
+      const subscription = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey) as BufferSource,
+      });
+      await storePushSubscription(userId, subscription);
+      console.log('[GlobalCallAndPushListener] Push subscription registered');
+    } catch (err) {
+      console.warn('[GlobalCallAndPushListener] Push subscription failed:', err);
+    }
+  }, []);
 
   // Show the in-app call UI — ALWAYS, regardless of OS notification state
   const showIncomingCall = useCallback((call: CallSessionRecord) => {
@@ -181,7 +248,6 @@ export function GlobalCallAndPushListener() {
   // Start background polling — re-reads user identifiers on every cycle
   const startBackgroundPolling = useCallback(async () => {
     if (pollRef.current) return;
-
     setBgPolling(true);
 
     const doPoll = async () => {
@@ -189,8 +255,11 @@ export function GlobalCallAndPushListener() {
       if (!userId && !techId && !userName) return;
       const call = await pollRingingCalls(userId, techId, userName);
       if (call) {
-        showIncomingCall(call);
-        notifyOSCall(call);
+        // Don't override an already-answered call
+        if (answeredCallRef.current?.id !== call.id) {
+          showIncomingCall(call);
+          notifyOSCall(call);
+        }
       }
     };
 
@@ -198,86 +267,86 @@ export function GlobalCallAndPushListener() {
     pollRef.current = setInterval(doPoll, 3000);
   }, [showIncomingCall, notifyOSCall]);
 
+  // Set up realtime subscription — runs once on mount, uses refs for state
   useEffect(() => {
     let active = true;
 
-    const init = async () => {
-      // If notifications are already granted, start background polling immediately
-      if (Notification.permission === 'granted') {
-        startBackgroundPolling();
-      }
+    const channel = supabase
+      .channel('global-call-and-push')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'call_sessions' },
+        async (payload) => {
+          const call = payload.new as CallSessionRecord;
+          if (!call) return;
 
-      // Initial check for any ringing calls — re-reads identifiers
-      const initialCheck = async () => {
-        if (!active) return;
-        const { userId, userName, techId } = await getCurrentUserIdentifiers();
-        const call = await pollRingingCalls(userId, techId, userName);
-        if (call) {
-          showIncomingCall(call);
-          notifyOSCall(call);
-        }
-      };
-      initialCheck();
-
-      const channel = supabase
-        .channel('global-call-and-push')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'call_sessions' },
-          async (payload) => {
-            const call = payload.new as CallSessionRecord;
-            if (!call) return;
-            // Re-read identifiers on every realtime event — don't use stale captures
-            if (await matchesCurrentUser(call) && call.status === 'ringing') {
+          // For ringing calls matching this user — show incoming call UI
+          if (await matchesCurrentUser(call) && call.status === 'ringing') {
+            // Don't show if already answered
+            if (answeredCallRef.current?.id !== call.id && incomingCallRef.current?.id !== call.id) {
               showIncomingCall(call);
               notifyOSCall(call);
-            } else if (call.status === 'active') {
-              if (incomingCall?.id === call.id) {
-                setIncomingCall(null);
-                setAnsweredCall(call);
-              }
-            } else if (call.status === 'ended' || call.status === 'declined' || call.status === 'missed') {
-              setIncomingCall((prev) => (prev?.id === call.id ? null : prev));
-              setAnsweredCall((prev) => (prev?.id === call.id ? null : prev));
             }
           }
-        )
-        .on(
-          'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'notifications' },
-          async (payload) => {
-            const n = payload.new as any;
-            if (!n || alertedNotifIdsRef.current.has(n.id)) return;
-            const { userId, techId } = await getCurrentUserIdentifiers();
-            const isMine = (userId && n.user_id === userId) || (techId && n.user_id === techId);
-            if (isMine) {
-              alertedNotifIdsRef.current.add(n.id);
-              showOSNotification(
-                n.title || 'KilowattX Update',
-                n.message || 'You have a new real-time notification.',
-                `kwx-notif-${n.id}`,
-                techId && n.user_id === techId ? '/care/technician/dashboard' : '/care'
-              );
+          // For ended/declined/missed — clear UI states
+          if (call.status === 'ended' || call.status === 'declined' || call.status === 'missed') {
+            if (incomingCallRef.current?.id === call.id) {
+              setIncomingCall(null);
+            }
+            if (answeredCallRef.current?.id === call.id) {
+              setAnsweredCall(null);
             }
           }
-        )
-        .subscribe();
+          // NOTE: We do NOT set answeredCall from realtime 'active' status.
+          // The answeredCall is set ONLY when the user clicks "Answer".
+          // This prevents the session object from being replaced mid-call,
+          // which would cause the WebRTC effect to re-run and end the call.
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifications' },
+        async (payload) => {
+          const n = payload.new as any;
+          if (!n || alertedNotifIdsRef.current.has(n.id)) return;
+          const { userId, techId } = await getCurrentUserIdentifiers();
+          const isMine = (userId && n.user_id === userId) || (techId && n.user_id === techId);
+          if (isMine) {
+            alertedNotifIdsRef.current.add(n.id);
+            showOSNotification(
+              n.title || 'KilowattX Update',
+              n.message || 'You have a new real-time notification.',
+              `kwx-notif-${n.id}`,
+              techId && n.user_id === techId ? '/care/technician/dashboard' : '/care'
+            );
+          }
+        }
+      )
+      .subscribe();
 
-      return () => {
-        supabase.removeChannel(channel);
-      };
+    // Initial check for any ringing calls
+    const initialCheck = async () => {
+      if (!active) return;
+      const { userId, userName, techId } = await getCurrentUserIdentifiers();
+      const call = await pollRingingCalls(userId, techId, userName);
+      if (call) {
+        showIncomingCall(call);
+        notifyOSCall(call);
+      }
     };
+    initialCheck();
 
-    let cleanup: (() => void) | undefined;
-    init().then((fn) => {
-      cleanup = fn;
-    });
+    // If notifications are already granted, start polling and register push
+    if (Notification.permission === 'granted') {
+      registerPushSubscription();
+      startBackgroundPolling();
+    }
 
     return () => {
       active = false;
-      cleanup?.();
+      supabase.removeChannel(channel);
     };
-  }, [showIncomingCall, notifyOSCall, startBackgroundPolling, incomingCall]);
+  }, [showIncomingCall, notifyOSCall, registerPushSubscription, startBackgroundPolling]);
 
   // Clean up background polling on unmount
   useEffect(() => {
@@ -332,20 +401,10 @@ export function GlobalCallAndPushListener() {
       if (data.type === 'KWX_INCOMING_CALL') {
         const call = data.data?.call as CallSessionRecord | undefined;
         if (call) {
-          showIncomingCall(call);
-          notifyOSCall(call);
-        }
-      }
-
-      if (data.type === 'KWX_CALL_UPDATE' && data.data) {
-        const call = data.data as CallSessionRecord;
-        if (call.status === 'ended' || call.status === 'declined' || call.status === 'missed') {
-          setIncomingCall((prev) => (prev?.id === call.id ? null : prev));
-          setAnsweredCall((prev) => (prev?.id === call.id ? null : prev));
-        } else if (call.status === 'active') {
-          if (incomingCall?.id === call.id) {
-            setIncomingCall(null);
-            setAnsweredCall(call);
+          // Don't override an already-answered call
+          if (answeredCallRef.current?.id !== call.id) {
+            showIncomingCall(call);
+            notifyOSCall(call);
           }
         }
       }
@@ -361,7 +420,7 @@ export function GlobalCallAndPushListener() {
     return () => {
       navigator.serviceWorker.removeEventListener('message', handleSWMessage);
     };
-  }, [incomingCall, showIncomingCall, notifyOSCall]);
+  }, [showIncomingCall, notifyOSCall]);
 
   // Also send identifiers to SW on mount and periodically
   useEffect(() => {
@@ -490,6 +549,15 @@ export function GlobalCallAndPushListener() {
       )}
     </>
   );
+}
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const arr = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; ++i) arr[i] = raw.charCodeAt(i);
+  return arr;
 }
 
 export default GlobalCallAndPushListener;
