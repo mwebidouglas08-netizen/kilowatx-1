@@ -69,6 +69,15 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
 
   const peerName = mode === 'caller' ? session.callee_name : session.caller_name;
 
+  // Stabilize onClose so the WebRTC effect doesn't re-run on every parent render.
+  // Without this, the inline arrow function creates a new reference each render,
+  // which tears down and recreates the RTCPeerConnection — causing calls to end
+  // immediately as soon as any parent state changes.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   const cleanupMedia = useCallback(() => {
     try {
       localStreamRef.current?.getTracks().forEach((t) => t.stop());
@@ -82,7 +91,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
 
   const endCall = useCallback(async () => {
     if (endedRef.current) {
-      onClose();
+      onCloseRef.current();
       return;
     }
     endedRef.current = true;
@@ -98,8 +107,8 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
       .eq('id', session.id);
     // Also delete the call session to clean up for future calls
     await supabase.from('call_sessions').delete().eq('id', session.id);
-    setTimeout(() => onClose(), 500);
-  }, [cleanupMedia, onClose, session.id]);
+    setTimeout(() => onCloseRef.current(), 500);
+  }, [cleanupMedia, session.id]);
 
   // Call duration timer when active
   useEffect(() => {
@@ -311,6 +320,21 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
             read: false,
             created_at: new Date().toISOString(),
           } as any);
+
+          // Send Web Push notification to wake the callee's device in the background
+          // This is the only reliable way to trigger an incoming call when the app is closed.
+          const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://azyycklgfzmyxpztqugw.supabase.co');
+          await fetch(`${supabaseUrl}/functions/send-call-push-notification`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              callId: session.id,
+              callerName: session.caller_name,
+              calleeId: session.callee_id,
+              calleeName: session.callee_name,
+              serviceRequestId: session.service_request_id,
+            }),
+          }).catch((err) => console.warn('Call push notification failed:', err));
         } else {
           // Callee (Technician answering)
           setCallState('connecting');
@@ -369,7 +393,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
         endedRef.current = true;
         setCallState('ended');
         cleanupMedia();
-        setTimeout(() => onClose(), 800);
+        setTimeout(() => onCloseRef.current(), 800);
         return;
       }
 
@@ -405,7 +429,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
           endedRef.current = true;
           setCallState('ended');
           cleanupMedia();
-          setTimeout(() => onClose(), 500);
+          setTimeout(() => onCloseRef.current(), 500);
         }
       )
       .subscribe();
@@ -421,7 +445,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
         endedRef.current = true;
         setCallState('ended');
         cleanupMedia();
-        setTimeout(() => onClose(), 500);
+        setTimeout(() => onCloseRef.current(), 500);
       }
     }, 1500);
 
@@ -433,7 +457,7 @@ export function LiveVoiceCallModal({ mode, session, calleePhone, onClose }: Live
       supabase.removeChannel(channel);
       cleanupMedia();
     };
-  }, [applyRemoteCandidates, cleanupMedia, flushPendingCandidates, flushLocalCandidates, mode, onClose, session]);
+  }, [applyRemoteCandidates, cleanupMedia, flushPendingCandidates, flushLocalCandidates, mode, session]);
 
   const toggleMute = () => {
     const next = !muted;
