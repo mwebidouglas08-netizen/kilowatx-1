@@ -36,11 +36,38 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { title: event.data ? event.data.text() : 'KilowattX' }; }
   const title = data.title || 'KilowattX';
+  const url = data.url || '/';
+
+  // If this is a call push notification, show a persistent call notification
+  // and broadcast to any open pages so the in-app call UI shows immediately.
+  if (data.callId) {
+    const options = {
+      body: data.body || 'Tap to open KilowattX and answer the live online voice call now.',
+      icon: '/icons/icon-192x192.svg',
+      badge: '/icons/icon-192x192.svg',
+      tag: `kwx-call-${data.callId}`,
+      data: { url: url },
+      vibrate: [200, 100, 200, 100, 200, 100, 200],
+      requireInteraction: true,
+    };
+    event.waitUntil(
+      self.registration.showNotification(title, options).then(() => {
+        // Broadcast to all open clients so the in-app call UI shows
+        return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+          for (const client of clients) {
+            client.postMessage({ type: 'KWX_INCOMING_CALL', data: { call: { id: data.callId, caller_name: data.callerName, status: 'ringing' } } });
+          }
+        });
+      })
+    );
+    return;
+  }
+
   const options = {
     body: data.body || data.message || 'You have a new update from KilowattX.',
     icon: data.icon || '/icons/icon-192x192.svg',
     badge: '/icons/icon-72x72.svg',
-    data: { url: data.url || '/' },
+    data: { url: url },
     vibrate: [200, 100, 200, 100, 200, 100, 200],
     requireInteraction: true,
   };
@@ -99,6 +126,13 @@ self.addEventListener('message', (event) => {
   // Request identifiers from the page
   if (event.data.type === 'KWX_GET_IDENTIFIERS') {
     requestIdentifiersFromClients();
+  }
+
+  // Confirm push registration
+  if (event.data.type === 'KWX_REGISTER_PUSH') {
+    if (event.source) {
+      event.source.postMessage({ type: 'KWX_PUSH_REGISTERED' });
+    }
   }
 });
 
