@@ -167,6 +167,33 @@ export const careStore = {
     }
   },
 
+  // Resolve the technician application ID from the logged-in user's email.
+  // This is critical: call_sessions.callee_id stores the technician application
+  // ID (e.g. "app_1796456530695"), NOT the Supabase auth user ID. Without this,
+  // the GlobalCallAndPushListener cannot match incoming calls to the technician.
+  async resolveTechnicianIdByEmail(email: string): Promise<string | null> {
+    if (!email || typeof window === 'undefined') return null;
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      const { data, error } = await supabase
+        .from('technician_applications')
+        .select('id, status')
+        .eq('email', cleanEmail)
+        .order('submitted_at', { ascending: false })
+        .limit(1);
+      if (error || !data || data.length === 0) return null;
+      const app = data[0];
+      // Prefer the approved application, but fall back to any application
+      if (app.status === 'approved' || app.status === 'pending') {
+        this.setCurrentTechnicianId(app.id);
+        return app.id;
+      }
+      return app.id;
+    } catch {
+      return null;
+    }
+  },
+
   async submitApplication(app: Omit<TechnicianApplication, 'id' | 'status' | 'submitted_at'>): Promise<string> {
     const id = `app_${Date.now()}`;
     const insertData = {
