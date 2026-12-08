@@ -211,19 +211,22 @@ export function ClientMessagesInbox() {
 
     const { data: existing } = await supabase
       .from('call_sessions')
-      .select('id, status')
+      .select('*')
       .eq('id', callId)
       .single();
 
+    // A call is already in progress — open it instead of starting a new one.
+    // The modal's startWebRTC rejoins the existing session (creating the peer
+    // connection and completing the handshake from the stored SDPs).
     if (existing && (existing.status === 'ringing' || existing.status === 'active')) {
+      setActiveCall(existing as CallSessionRecord);
       return;
     }
 
-    await supabase
-      .from('call_sessions')
-      .delete()
-      .eq('id', callId);
-
+    // No live call exists for this booking. The modal's startWebRTC upserts the
+    // row with a full reset (status ringing, SDPs cleared), so we no longer
+    // DELETE the row first — deleting it fires the other participant's DELETE
+    // realtime listener, which tears down a live call on re-initiation.
     setActiveCall({
       id: callId,
       service_request_id: selectedBooking.id,

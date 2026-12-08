@@ -67,6 +67,7 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
   const sessionStatusRef = useRef<string>(session.status);
   const sessionIdRef = useRef<string>(session.id);
   const keepaliveIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const iceFailedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Stabilize onClose — inline arrow functions create new references each render
   // which would tear down the WebRTC connection.
@@ -206,101 +207,197 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
 
         const s = sessionRef.current;
 
-        // For the caller, check if the call is already active before creating a new offer.
-        if (mode === 'caller') {
+        const acquireStream = async () => {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+            video: false,
+          });
+          if (!active) {
+            stream.getTracks().forEach((t) => t.stop());
+            return null;
+          }
+          localStreamRef.current = stream;
+          return stream;
+        };
+
+        // Wire every peer-connection handler + start the candidate flush timer.
+        const wirePc = (pc: RTCPeerConnection) => {
+          pcRef.current = pc;
+
+          pc.ontrack = (event) => {
+            const [remoteStream] = event.streams;
+            if (remoteAudioRef.current && remoteStream) {
+              remoteAudioRef.current.srcObject = remoteStream;
+              remoteAudioRef.current.muted = false;
+              remoteAudioRef.current.volume = 1.0;
+              remoteAudioRef.current.play().then(() => {
+                setAudioBlocked(false);
+              }).catch(() => {
+                setAudioBlocked(true);
+                setTimeout(() => {
+                  if (remoteAudioRef.current) {
+                    remoteAudioRef.current.play().then(() => setAudioBlocked(false)).catch(() => {});
+                  }
+                }, 1500);
+              });
+            }
+            setCallState('active');
+            startKeepalive();
+          };
+
+          pc.oniceconnectionstatechange = () => {
+            if (!active) return;
+            const st = pc.iceConnectionState;
+            if (st === 'connected' || st === 'completed') {
+              setCallState('active');
+              reconnectAttemptsRef.current = 0;
+              startKeepalive();
+              if (iceFailedTimerRef.current) {
+                clearTimeout(iceFailedTimerRef.current);
+                iceFailedTimerRef.current = null;
+              }
+            } else if (st === 'failed') {
+              if (reconnectAttemptsRef.current < 3) {
+                reconnectAttemptsRef.current++;
+              }
+              // ICE 'failed' is terminal — the peer is unreachable. End the call
+              // after a short grace period instead of leaving it hanging forever.
+              if (!iceFailedTimerRef.current) {
+                iceFailedTimerRef.current = setTimeout(() => {
+                  if (!endedRef.current && pcRef.current && pcRef.current.iceConnectionState === 'failed') {
+                    endCall();
+                  }
+                }, 10000);
+              }
+            } else if (st === 'disconnected') {
+              if (reconnectAttemptsRef.current < 3) {
+                reconnectAttemptsRef.current++;
+              } else {
+                setErrorMsg('Connection interrupted. Check your internet connection.');
+              }
+            }
+          };
+
+          pc.onicecandidate = async (event) => {
+            if (!event.candidate) return;
+            localCandidatesRef.current.push(event.candidate.toJSON());
+            if (candidateFlushTimerRef.current) {
+              clearTimeout(candidateFlushTimerRef.current);
+            }
+            candidateFlushTimerRef.current = setTimeout(async () => {
+              await flushLocalCandidates();
+            }, 500);
+          };
+        };
+
+        // ---- REJOIN: attach to an existing in-progress call ----
+        // The modal can mount while the call row is already ringing/active —
+        // e.g. the user re-opened the call, switched devices, or the page
+        // remounted. The previous code returned early WITHOUT creating a peer
+        // connection, so the caller could never complete the WebRTC handshake
+        // and the call was effectively broken. We now always create the peer
+        // connection and complete the handshake from the stored SDPs so both
+        // sides stay on the same offer/answer.
+        if (mode === 'caller' || mode === 'callee') {
           const { data: existingCall } = await supabase
             .from('call_sessions')
-            .select('status, answer_sdp, callee_candidates')
+            .select('status, offer_sdp, answer_sdp, caller_candidates, callee_candidates')
             .eq('id', s.id)
             .single();
 
-          if (existingCall && (existingCall.status === 'active' || existingCall.status === 'ringing')) {
-            if (existingCall.answer_sdp && pcRef.current && !remoteDescSetRef.current) {
+          const canRejoin =
+            existingCall &&
+            (existingCall.status === 'active' || existingCall.status === 'ringing') &&
+            // The callee only rejoins calls that were already answered; a ringing
+            // call is answered through the normal flow below.
+            (mode === 'caller' || existingCall.status === 'active');
+
+          if (canRejoin) {
+            const stream = await acquireStream();
+            if (!stream) return;
+            const pc = new RTCPeerConnection(RTC_CONFIG);
+            wirePc(pc);
+            candidateFlushIntervalRef.current = setInterval(async () => {
+              await flushLocalCandidates();
+            }, 1000);
+
+            const offerSdp = existingCall.offer_sdp as RTCSessionDescriptionInit | null;
+            const answerSdp = existingCall.answer_sdp as RTCSessionDescriptionInit | null;
+
+            if (answerSdp) {
+              // Call already answered — complete the handshake against the stored
+              // offer/answer. Role matters: the caller's local description is the
+              // offer, the callee's local description is the answer.
+              if (!offerSdp) {
+                throw new Error('Call offer is no longer available.');
+              }
               setCallState('connecting');
-              await pcRef.current.setRemoteDescription(new RTCSessionDescription(existingCall.answer_sdp));
+              sessionStatusRef.current = 'active';
+              if (mode === 'caller') {
+                await pc.setLocalDescription(new RTCSessionDescription(offerSdp));
+                await pc.setRemoteDescription(new RTCSessionDescription(answerSdp));
+              } else {
+                await pc.setRemoteDescription(new RTCSessionDescription(offerSdp));
+                await pc.setLocalDescription(new RTCSessionDescription(answerSdp));
+              }
               remoteDescSetRef.current = true;
               await flushPendingCandidates();
-            }
-            if (existingCall.callee_candidates) {
-              await applyRemoteCandidates(existingCall.callee_candidates);
+              const peerCandidates =
+                mode === 'caller' ? existingCall.callee_candidates : existingCall.caller_candidates;
+              if (peerCandidates) {
+                await applyRemoteCandidates(peerCandidates);
+              }
+              startKeepalive();
+            } else if (offerSdp) {
+              // Still ringing — reuse the stored offer as our local description so
+              // the answer (when it arrives) can be applied by syncFromSessionRow.
+              setCallState('ringing');
+              try {
+                await pc.setLocalDescription(new RTCSessionDescription(offerSdp));
+              } catch {
+                // If the stored offer cannot be reused, create a fresh one and
+                // reset the row (status ringing, SDPs cleared).
+                const freshOffer = await pc.createOffer({ offerToReceiveAudio: true });
+                await pc.setLocalDescription(freshOffer);
+                await supabase
+                  .from('call_sessions')
+                  .update({
+                    offer_sdp: freshOffer,
+                    status: 'ringing',
+                    answer_sdp: null,
+                    started_at: null,
+                    ended_at: null,
+                    updated_at: new Date().toISOString(),
+                  } as any)
+                  .eq('id', s.id);
+              }
             }
             return;
           }
         }
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
-          video: false,
-        });
-        if (!active) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        localStreamRef.current = stream;
+        // ---- FRESH CALL: create a new peer connection and SDP exchange ----
+        const stream = await acquireStream();
+        if (!stream) return;
 
         const pc = new RTCPeerConnection(RTC_CONFIG);
-        pcRef.current = pc;
-
-        stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-
-        pc.ontrack = (event) => {
-          const [remoteStream] = event.streams;
-          if (remoteAudioRef.current && remoteStream) {
-            remoteAudioRef.current.srcObject = remoteStream;
-            remoteAudioRef.current.muted = false;
-            remoteAudioRef.current.volume = 1.0;
-            remoteAudioRef.current.play().then(() => {
-              setAudioBlocked(false);
-            }).catch(() => {
-              setAudioBlocked(true);
-              setTimeout(() => {
-                if (remoteAudioRef.current) {
-                  remoteAudioRef.current.play().then(() => setAudioBlocked(false)).catch(() => {});
-                }
-              }, 1500);
-            });
-          }
-          setCallState('active');
-          startKeepalive();
-        };
-
-        pc.oniceconnectionstatechange = () => {
-          if (!active) return;
-          const st = pc.iceConnectionState;
-          if (st === 'connected' || st === 'completed') {
-            setCallState('active');
-            reconnectAttemptsRef.current = 0;
-            startKeepalive();
-          } else if (st === 'failed' || st === 'disconnected') {
-            if (reconnectAttemptsRef.current < 3) {
-              reconnectAttemptsRef.current++;
-            } else {
-              setErrorMsg('Connection interrupted. Check your internet connection.');
-            }
-          }
-        };
-
-        pc.onicecandidate = async (event) => {
-          if (!event.candidate) return;
-          localCandidatesRef.current.push(event.candidate.toJSON());
-          if (candidateFlushTimerRef.current) {
-            clearTimeout(candidateFlushTimerRef.current);
-          }
-          candidateFlushTimerRef.current = setTimeout(async () => {
-            await flushLocalCandidates();
-          }, 500);
-        };
+        wirePc(pc);
 
         if (mode === 'caller') {
           setCallState('ringing');
           const offer = await pc.createOffer({ offerToReceiveAudio: true });
           await pc.setLocalDescription(offer);
 
-          // INSERT only if the call doesn't exist yet — do NOT upsert with status: 'ringing'
+          // INSERT only if the call doesn't exist yet — otherwise UPDATE with a
+          // FULL RESET. Resetting status to 'ringing' and clearing the previous
+          // answer/started/ended values is critical: without it, a new call for a
+          // booking with a previous (ended/active) row would inherit the old
+          // status, and the caller's own polling would immediately tear the new
+          // call down.
           const { data: existingRow } = await supabase
             .from('call_sessions')
             .select('id')
@@ -313,6 +410,10 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
               .update({
                 offer_sdp: offer,
                 caller_candidates: localCandidatesRef.current,
+                status: 'ringing',
+                answer_sdp: null,
+                started_at: null,
+                ended_at: null,
                 updated_at: new Date().toISOString(),
               } as any)
               .eq('id', s.id);
@@ -427,15 +528,25 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
 
       if (mode === 'caller' && updated.answer_sdp && pcRef.current && !remoteDescSetRef.current) {
         setCallState('connecting');
-        await pcRef.current.setRemoteDescription(new RTCSessionDescription(updated.answer_sdp));
-        remoteDescSetRef.current = true;
-        await flushPendingCandidates();
+        try {
+          await pcRef.current.setRemoteDescription(new RTCSessionDescription(updated.answer_sdp));
+          remoteDescSetRef.current = true;
+          await flushPendingCandidates();
+        } catch {
+          // Stale or mismatched answer (e.g. the callee re-answered with a new
+          // SDP). Ignore it — the 1.5s poll will pick up fresh state and the
+          // call continues with the answer we already have.
+        }
       }
 
-      if (mode === 'caller' && updated.callee_candidates) {
-        await applyRemoteCandidates(updated.callee_candidates);
-      } else if (mode === 'callee' && updated.caller_candidates) {
-        await applyRemoteCandidates(updated.caller_candidates);
+      try {
+        if (mode === 'caller' && updated.callee_candidates) {
+          await applyRemoteCandidates(updated.callee_candidates);
+        } else if (mode === 'callee' && updated.caller_candidates) {
+          await applyRemoteCandidates(updated.caller_candidates);
+        }
+      } catch {
+        // ignore candidate apply errors
       }
     };
 
@@ -490,6 +601,7 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
       if (candidateFlushIntervalRef.current) clearInterval(candidateFlushIntervalRef.current);
       clearInterval(pollSignaling);
       if (keepaliveIntervalRef.current) clearInterval(keepaliveIntervalRef.current);
+      if (iceFailedTimerRef.current) clearTimeout(iceFailedTimerRef.current);
       supabase.removeChannel(channel);
       // Do NOT tear down media on cleanup if the call is still active.
       // The cleanup runs on every effect re-run and unmount. If the call is
