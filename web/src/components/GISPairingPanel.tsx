@@ -324,22 +324,23 @@ export function GISPairingPanel() {
     // Check if a call session already exists and is active/ringing
     const { data: existing } = await supabase
       .from('call_sessions')
-      .select('id, status')
+      .select('*')
       .eq('id', callId)
       .single();
 
     if (existing && (existing.status === 'ringing' || existing.status === 'active')) {
-      setStatusMessage('A call is already in progress with this technician. Opening the existing call...');
-      // The GlobalCallAndPushListener will pick up the existing ringing call
+      // A call is already in progress — actually open it. The modal's
+      // startWebRTC rejoins the existing session (creating the peer connection
+      // and completing the handshake from the stored SDPs).
+      setStatusMessage('Opening the existing call...');
+      setActiveCall(existing as CallSessionRecord);
       return;
     }
 
-    // Clean up any previous ended call sessions for this booking
-    await supabase
-      .from('call_sessions')
-      .delete()
-      .eq('id', callId);
-
+    // No live call exists for this booking. The modal's startWebRTC upserts the
+    // row with a full reset (status ringing, SDPs cleared), so we no longer
+    // DELETE the row first — deleting it fires the other participant's DELETE
+    // realtime listener, which tears down a live call on re-initiation.
     setActiveCall({
       id: callId,
       service_request_id: activeBooking.id,

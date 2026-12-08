@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Phone, PhoneOff, BellRing, PhoneCall, Loader2, X } from 'lucide-react';
+import { Phone, PhoneOff, BellRing, PhoneCall, Loader2, X, Wifi } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { careStore } from '@/lib/careStore';
 import { LiveVoiceCallModal, type CallSessionRecord } from '@/components/LiveVoiceCallModal';
@@ -110,6 +110,40 @@ async function pollRingingCalls(userId: string, techId: string, userName: string
   }
 }
 
+// Poll Supabase REST API for active calls — used to let a technician rejoin a
+// call that is already live (e.g. after the dashboard page was reloaded).
+async function pollActiveCalls(userId: string, techId: string, userName: string): Promise<CallSessionRecord | null> {
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://azyycklgfzmyxpztqugw.supabase.co';
+    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+    const url = `${supabaseUrl}/rest/v1/call_sessions?select=*&status=eq.active&order=created_at,desc&limit=10`;
+    const res = await fetch(url, {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'representation',
+      },
+    });
+    if (!res.ok) return null;
+    const calls = (await res.json()) as CallSessionRecord[];
+    if (!calls || calls.length === 0) return null;
+
+    for (const call of calls) {
+      if (
+        (techId && call.callee_id === techId) ||
+        (userId && call.callee_id === userId) ||
+        (userName && call.callee_name && call.callee_name.trim().toLowerCase() === userName.trim().toLowerCase())
+      ) {
+        return call;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 // Match a call to the current user — re-reads identifiers each time
 async function matchesCurrentUser(call: CallSessionRecord): Promise<boolean> {
   const { userId, userName, techId } = await getCurrentUserIdentifiers();
@@ -152,6 +186,7 @@ async function storePushSubscription(userId: string, subscription: PushSubscript
 export function GlobalCallAndPushListener() {
   const [incomingCall, setIncomingCall] = useState<CallSessionRecord | null>(null);
   const [answeredCall, setAnsweredCall] = useState<CallSessionRecord | null>(null);
+  const [rejoinCall, setRejoinCall] = useState<CallSessionRecord | null>(null);
   const [notifPerm, setNotifPerm] = useState<string>('default');
   const [bgPolling, setBgPolling] = useState(false);
   const osAlertedCallIdsRef = useRef<Set<string>>(new Set());
@@ -160,6 +195,7 @@ export function GlobalCallAndPushListener() {
   // Refs to avoid recreating the realtime channel on every state change
   const incomingCallRef = useRef(incomingCall);
   const answeredCallRef = useRef(answeredCall);
+  const rejoinCallRef = useRef(rejoinCall);
 
   useEffect(() => {
     incomingCallRef.current = incomingCall;
@@ -168,6 +204,10 @@ export function GlobalCallAndPushListener() {
   useEffect(() => {
     answeredCallRef.current = answeredCall;
   }, [answeredCall]);
+
+  useEffect(() => {
+    rejoinCallRef.current = rejoinCall;
+  }, [rejoinCall]);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -265,6 +305,13 @@ export function GlobalCallAndPushListener() {
           showIncomingCall(call);
           notifyOSCall(call);
         }
+        return;
+      }
+      // No ringing call — check for a live call we can rejoin (e.g. after a
+      // page reload the technician's answeredCall state was lost).
+      const activeCall = await pollActiveCalls(userId, techId, userName);
+      if (activeCall && answeredCallRef.current?.id !== activeCall.id && incomingCallRef.current?.id !== activeCall.id) {
+        setRejoinCall(activeCall);
       }
     };
 
@@ -293,6 +340,14 @@ export function GlobalCallAndPushListener() {
               notifyOSCall(call);
             }
           }
+          // For active calls matching this user — offer to rejoin. The call is
+          // already live; the technician may have reloaded the page and lost
+          // their answeredCall state.
+          if (await matchesCurrentUser(call) && call.status === 'active') {
+            if (!answeredCallRef.current && !incomingCallRef.current) {
+              setRejoinCall(call);
+            }
+          }
           // For ended/declined/missed — clear UI states
           if (call.status === 'ended' || call.status === 'declined' || call.status === 'missed') {
             if (incomingCallRef.current?.id === call.id) {
@@ -300,6 +355,9 @@ export function GlobalCallAndPushListener() {
             }
             if (answeredCallRef.current?.id === call.id) {
               setAnsweredCall(null);
+            }
+            if (rejoinCallRef.current?.id === call.id) {
+              setRejoinCall(null);
             }
           }
           // NOTE: We do NOT set answeredCall from realtime 'active' status.
@@ -465,6 +523,64 @@ export function GlobalCallAndPushListener() {
               Enable Background Calls
             </button>
           )}
+        </div>
+      )}
+
+      {/* Rejoin a call that is already live (e.g. after a page reload) */}
+      {rejoinCall && !answeredCall && (
+        <div
+          role="alert"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
+        >
+          <div className="relative w-full max-w-md rounded-3xl overflow-hidden bg-gradient-to-b from-[#1a2a15] to-[#0d160b] shadow-2xl border border-emerald-500/20 animate-fade-in">
+            <div className="h-1.5 bg-gradient-to-r from-emerald-400 via-emerald-500 to-emerald-400" />
+
+            <div className="p-8 flex flex-col items-center">
+              <div className="relative mb-6">
+                <div className="relative w-28 h-28 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center shadow-lg">
+                  <Wifi className="w-10 h-10 text-white" />
+                </div>
+              </div>
+
+              <div className="text-center mb-8">
+                <p className="text-white/60 text-xs font-semibold uppercase tracking-widest mb-1">
+                  Call In Progress
+                </p>
+                <h3 className="text-white text-2xl font-bold mb-1">{rejoinCall.caller_name}</h3>
+                <p className="text-emerald-300/80 text-sm">
+                  This online voice call is already live. Rejoin to continue.
+                </p>
+              </div>
+
+              <div className="flex flex-col items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAnsweredCall(rejoinCall);
+                    setRejoinCall(null);
+                  }}
+                  className="group flex flex-col items-center gap-2"
+                  aria-label="Rejoin call"
+                >
+                  <div className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg transition-all group-hover:scale-105">
+                    <Phone className="w-8 h-8 text-white" />
+                  </div>
+                  <span className="text-emerald-300 text-xs font-bold">Rejoin Call</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRejoinCall(null);
+                  }}
+                  className="text-white/40 text-xs font-medium hover:text-white/70 transition-colors flex items-center gap-1.5"
+                >
+                  <PhoneCall className="w-3.5 h-3.5" />
+                  Voice call via browser (WebRTC)
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
