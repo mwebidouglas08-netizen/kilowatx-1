@@ -65,20 +65,56 @@ async function broadcastToClients(type: string, data: Record<string, unknown>) {
 }
 
 // Read current user identifiers — re-read on every call to avoid stale captures
-async function getCurrentUserIdentifiers(): Promise<{ userId: string; userName: string; techId: string }> {
+async function getCurrentUserIdentifiers(): Promise<{
+  userId: string;
+  userName: string;
+  techId: string;
+  techIds: string[];
+  techName: string;
+}> {
   const techId = careStore.getCurrentTechnicianId() || '';
+  const techIds = careStore.getTechnicianIds();
+  const techName = careStore.getTechnicianName() || '';
   try {
     const { data } = await supabase.auth.getUser();
     const authUserId = data?.user?.id || '';
     const authUserName = (data?.user?.user_metadata?.name as string) || '';
-    return { userId: authUserId, userName: authUserName, techId };
+    return { userId: authUserId, userName: authUserName, techId, techIds, techName };
   } catch {
-    return { userId: '', userName: '', techId };
+    return { userId: '', userName: '', techId, techIds, techName };
   }
 }
 
+// Shared matching used by realtime, REST polling and the service worker:
+// a call belongs to this user if callee_id matches ANY of the technician's
+// known ids, or the callee name matches the technician/auth name.
+function callMatchesUser(
+  call: CallSessionRecord,
+  userId: string,
+  userName: string,
+  techId: string,
+  techIds: string[],
+  techName: string
+): boolean {
+  if (techIds.length > 0 && techIds.includes(call.callee_id)) return true;
+  if (techId && call.callee_id === techId) return true;
+  if (userId && call.callee_id === userId) return true;
+  const calleeName = (call.callee_name || '').trim().toLowerCase();
+  if (calleeName) {
+    const names = [userName, techName].filter(Boolean);
+    if (names.some((n) => n.trim().toLowerCase() === calleeName)) return true;
+  }
+  return false;
+}
+
 // Poll Supabase REST API for ringing calls
-async function pollRingingCalls(userId: string, techId: string, userName: string): Promise<CallSessionRecord | null> {
+async function pollRingingCalls(
+  userId: string,
+  techId: string,
+  userName: string,
+  techIds: string[] = [],
+  techName: string = ''
+): Promise<CallSessionRecord | null> {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://azyycklgfzmyxpztqugw.supabase.co';
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -96,11 +132,7 @@ async function pollRingingCalls(userId: string, techId: string, userName: string
     if (!calls || calls.length === 0) return null;
 
     for (const call of calls) {
-      if (
-        (techId && call.callee_id === techId) ||
-        (userId && call.callee_id === userId) ||
-        (userName && call.callee_name && call.callee_name.trim().toLowerCase() === userName.trim().toLowerCase())
-      ) {
+      if (callMatchesUser(call, userId, userName, techId, techIds, techName)) {
         return call;
       }
     }
@@ -112,7 +144,13 @@ async function pollRingingCalls(userId: string, techId: string, userName: string
 
 // Poll Supabase REST API for active calls — used to let a technician rejoin a
 // call that is already live (e.g. after the dashboard page was reloaded).
-async function pollActiveCalls(userId: string, techId: string, userName: string): Promise<CallSessionRecord | null> {
+async function pollActiveCalls(
+  userId: string,
+  techId: string,
+  userName: string,
+  techIds: string[] = [],
+  techName: string = ''
+): Promise<CallSessionRecord | null> {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://azyycklgfzmyxpztqugw.supabase.co';
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -130,11 +168,7 @@ async function pollActiveCalls(userId: string, techId: string, userName: string)
     if (!calls || calls.length === 0) return null;
 
     for (const call of calls) {
-      if (
-        (techId && call.callee_id === techId) ||
-        (userId && call.callee_id === userId) ||
-        (userName && call.callee_name && call.callee_name.trim().toLowerCase() === userName.trim().toLowerCase())
-      ) {
+      if (callMatchesUser(call, userId, userName, techId, techIds, techName)) {
         return call;
       }
     }
@@ -146,13 +180,8 @@ async function pollActiveCalls(userId: string, techId: string, userName: string)
 
 // Match a call to the current user — re-reads identifiers each time
 async function matchesCurrentUser(call: CallSessionRecord): Promise<boolean> {
-  const { userId, userName, techId } = await getCurrentUserIdentifiers();
-  if (techId && call.callee_id === techId) return true;
-  if (userId && call.callee_id === userId) return true;
-  if (userName && call.callee_name && call.callee_name.trim().toLowerCase() === userName.trim().toLowerCase()) {
-    return true;
-  }
-  return false;
+  const { userId, userName, techId, techIds, techName } = await getCurrentUserIdentifiers();
+  return callMatchesUser(call, userId, userName, techId, techIds, techName);
 }
 
 // Store a Web Push subscription in Supabase
@@ -160,23 +189,30 @@ async function storePushSubscription(userId: string, subscription: PushSubscript
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://azyycklgfzmyxpztqugw.supabase.co';
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-    const subAny = subscription as any;
-    await fetch(`${supabaseUrl}/rest/v1/push_subscriptions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': anonKey,
-        'Authorization': `Bearer ${anonKey}`,
-      },
-      body: JSON.stringify({
-        user_id: userId,
-        endpoint: subscription.endpoint,
-        keys: {
-          auth: subAny.keys?.auth,
-          p256dh: subAny.keys?.p256dh,
+      const subAny = subscription as any;
+      // IMPORTANT: push_subscriptions.id is NOT NULL with no default — the id
+      // MUST be supplied or every insert fails (this silently broke push
+      // delivery: the table stayed empty and the call push never fired).
+      const subId = `sub_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      await fetch(`${supabaseUrl}/rest/v1/push_subscriptions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': anonKey,
+          'Authorization': `Bearer ${anonKey}`,
         },
-      }),
-    });
+        body: JSON.stringify({
+          id: subId,
+          user_id: userId,
+          endpoint: subscription.endpoint,
+          keys: {
+            auth: subAny.keys?.auth,
+            p256dh: subAny.keys?.p256dh,
+          },
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }),
+      });
     console.log('[GlobalCallAndPushListener] Push subscription stored for user:', userId);
   } catch (err) {
     console.warn('[GlobalCallAndPushListener] Failed to store push subscription:', err);
@@ -241,13 +277,15 @@ export function GlobalCallAndPushListener() {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
     try {
       const reg = await navigator.serviceWorker.ready;
-      const { userId, techId } = await getCurrentUserIdentifiers();
-      // IMPORTANT: Use techId (technician application ID) as the push subscription
-      // user_id. The send-call-push-notification edge function queries by
-      // user_id = calleeId, and callee_id in call_sessions is the technician
-      // application ID (e.g. "app_1796456530695"), NOT the auth user ID.
-      const subscriptionUserId = techId || userId;
-      if (!subscriptionUserId) {
+      const { userId, techId, techIds } = await getCurrentUserIdentifiers();
+      // IMPORTANT: store the subscription under EVERY technician id this browser
+      // is associated with. The send-call-push-notification edge function looks
+      // up push_subscriptions by user_id = calleeId, and callee_id is the
+      // technician id assigned on the booking — which may be any of the
+      // technician's application/tech ids, not just the primary one.
+      const subscriptionUserIds =
+        techIds.length > 0 ? techIds : techId ? [techId] : userId ? [userId] : [];
+      if (subscriptionUserIds.length === 0) {
         console.warn('[GlobalCallAndPushListener] No user ID or tech ID found for push subscription');
         return;
       }
@@ -255,7 +293,9 @@ export function GlobalCallAndPushListener() {
       // Check if we already have a subscription
       const existingSub = await reg.pushManager.getSubscription();
       if (existingSub) {
-        await storePushSubscription(subscriptionUserId, existingSub);
+        for (const uid of subscriptionUserIds) {
+          await storePushSubscription(uid, existingSub);
+        }
         return;
       }
 
@@ -264,8 +304,10 @@ export function GlobalCallAndPushListener() {
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(vapidPublicKey) as BufferSource,
       });
-      await storePushSubscription(subscriptionUserId, subscription);
-      console.log('[GlobalCallAndPushListener] Push subscription registered for:', subscriptionUserId);
+      for (const uid of subscriptionUserIds) {
+        await storePushSubscription(uid, subscription);
+      }
+      console.log('[GlobalCallAndPushListener] Push subscription registered for:', subscriptionUserIds.join(', '));
     } catch (err) {
       console.warn('[GlobalCallAndPushListener] Push subscription failed:', err);
     }
@@ -296,9 +338,9 @@ export function GlobalCallAndPushListener() {
     setBgPolling(true);
 
     const doPoll = async () => {
-      const { userId, userName, techId } = await getCurrentUserIdentifiers();
-      if (!userId && !techId && !userName) return;
-      const call = await pollRingingCalls(userId, techId, userName);
+      const { userId, userName, techId, techIds, techName } = await getCurrentUserIdentifiers();
+      if (!userId && !techId && !userName && techIds.length === 0) return;
+      const call = await pollRingingCalls(userId, techId, userName, techIds, techName);
       if (call) {
         // Don't override an already-answered call
         if (answeredCallRef.current?.id !== call.id) {
@@ -309,7 +351,7 @@ export function GlobalCallAndPushListener() {
       }
       // No ringing call — check for a live call we can rejoin (e.g. after a
       // page reload the technician's answeredCall state was lost).
-      const activeCall = await pollActiveCalls(userId, techId, userName);
+      const activeCall = await pollActiveCalls(userId, techId, userName, techIds, techName);
       if (activeCall && answeredCallRef.current?.id !== activeCall.id && incomingCallRef.current?.id !== activeCall.id) {
         setRejoinCall(activeCall);
       }
@@ -318,6 +360,23 @@ export function GlobalCallAndPushListener() {
     doPoll();
     pollRef.current = setInterval(doPoll, 3000);
   }, [showIncomingCall, notifyOSCall]);
+
+  // Register push + start background polling whenever notification permission
+  // becomes granted — covers both the in-app "Enable Background Calls" button
+  // and the PushNotifications banner (which only grants permission). Browsers
+  // do not fire a permission-change event, so poll for the transition.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    const checkPermission = () => {
+      if (Notification.permission === 'granted') {
+        registerPushSubscription();
+        startBackgroundPolling();
+      }
+    };
+    checkPermission();
+    const interval = setInterval(checkPermission, 2000);
+    return () => clearInterval(interval);
+  }, [registerPushSubscription, startBackgroundPolling]);
 
   // Set up realtime subscription — runs once on mount, uses refs for state
   useEffect(() => {
@@ -372,8 +431,9 @@ export function GlobalCallAndPushListener() {
         async (payload) => {
           const n = payload.new as any;
           if (!n || alertedNotifIdsRef.current.has(n.id)) return;
-          const { userId, techId } = await getCurrentUserIdentifiers();
-          const isMine = (userId && n.user_id === userId) || (techId && n.user_id === techId);
+          const { userId, techId, techIds } = await getCurrentUserIdentifiers();
+          const knownIds = [userId, techId, ...techIds].filter(Boolean);
+          const isMine = knownIds.some((id) => id && n.user_id === id);
           if (isMine) {
             alertedNotifIdsRef.current.add(n.id);
             showOSNotification(
@@ -472,10 +532,12 @@ export function GlobalCallAndPushListener() {
         }
       }
 
-      // SW requests user identifiers — send current tech ID from localStorage
+      // SW requests user identifiers — send current tech ids from localStorage
       if (data.type === 'KWX_GET_IDENTIFIERS') {
+        const techIds = careStore.getTechnicianIds();
         const techId = careStore.getCurrentTechnicianId() || '';
-        event.source?.postMessage({ type: 'KWX_IDENTIFIERS', techId });
+        const techName = careStore.getTechnicianName() || '';
+        event.source?.postMessage({ type: 'KWX_IDENTIFIERS', techId, techIds, techName });
       }
     };
 
@@ -493,8 +555,10 @@ export function GlobalCallAndPushListener() {
       try {
         const reg = await navigator.serviceWorker.ready;
         if (reg?.active) {
+          const techIds = careStore.getTechnicianIds();
           const techId = careStore.getCurrentTechnicianId() || '';
-          reg.active.postMessage({ type: 'KWX_IDENTIFIERS', techId });
+          const techName = careStore.getTechnicianName() || '';
+          reg.active.postMessage({ type: 'KWX_IDENTIFIERS', techId, techIds, techName });
         }
       } catch {
         // ignore
