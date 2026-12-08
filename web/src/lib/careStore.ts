@@ -69,6 +69,8 @@ export interface Notification {
 }
 
 const CURRENT_TECH_KEY = 'kilowattx_current_tech_id';
+const TECH_IDS_KEY = 'kilowattx_tech_ids';
+const TECH_NAME_KEY = 'kilowattx_tech_name';
 const CURRENT_USER_KEY = 'kilowattx_current_user_id';
 const _rawBase = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim().replace(/\/$/, '');
 const API_BASE = !_rawBase || _rawBase.includes('kilowattx-backend') ? 'https://kilowatx-1.onrender.com' : _rawBase;
@@ -167,31 +169,83 @@ export const careStore = {
     }
   },
 
-  // Resolve the technician application ID from the logged-in user's email.
+  // Resolve the technician identity from the logged-in user's email.
   // This is critical: call_sessions.callee_id stores the technician application
   // ID (e.g. "app_1796456530695"), NOT the Supabase auth user ID. Without this,
   // the GlobalCallAndPushListener cannot match incoming calls to the technician.
+  //
+  // A technician may have MULTIPLE ids: several technician_applications rows
+  // (re-applications) and/or a technicians-table row (admin-created "tech_*"
+  // ids). Bookings can be assigned to ANY of these ids, so we resolve and store
+  // the FULL SET and match incoming calls against any of them.
   async resolveTechnicianIdByEmail(email: string): Promise<string | null> {
     if (!email || typeof window === 'undefined') return null;
     try {
       const cleanEmail = email.trim().toLowerCase();
-      const { data, error } = await supabase
+      const ids: string[] = [];
+      let techName = '';
+
+      // 1. All technician applications for this email (newest first)
+      const { data: apps, error: appErr } = await supabase
         .from('technician_applications')
-        .select('id, status')
+        .select('id, name, status')
         .eq('email', cleanEmail)
-        .order('submitted_at', { ascending: false })
-        .limit(1);
-      if (error || !data || data.length === 0) return null;
-      const app = data[0];
-      // Prefer the approved application, but fall back to any application
-      if (app.status === 'approved' || app.status === 'pending') {
-        this.setCurrentTechnicianId(app.id);
-        return app.id;
+        .order('submitted_at', { ascending: false });
+      if (!appErr && apps) {
+        for (const app of apps) {
+          if (app?.id && !ids.includes(app.id)) ids.push(app.id);
+          if (app?.name && !techName) techName = app.name;
+        }
       }
-      return app.id;
+
+      // 2. Technicians table (admin-created "tech_*" ids)
+      const { data: techs, error: techErr } = await supabase
+        .from('technicians')
+        .select('id, name')
+        .eq('email', cleanEmail);
+      if (!techErr && techs) {
+        for (const tech of techs) {
+          if (tech?.id && !ids.includes(tech.id)) ids.push(tech.id);
+          if (tech?.name && !techName) techName = tech.name;
+        }
+      }
+
+      if (ids.length === 0) return null;
+
+      // Primary id = newest application (first in the ordered list), else first
+      this.setTechnicianIds(ids, techName);
+      return ids[0];
     } catch {
       return null;
     }
+  },
+
+  // All technician ids this browser is associated with (applications + techs).
+  getTechnicianIds(): string[] {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem(TECH_IDS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed as string[];
+    } catch {}
+    const primary = localStorage.getItem(CURRENT_TECH_KEY);
+    return primary ? [primary] : [];
+  },
+
+  getTechnicianName(): string {
+    if (typeof window === 'undefined') return '';
+    return localStorage.getItem(TECH_NAME_KEY) || '';
+  },
+
+  setTechnicianIds(ids: string[], name?: string): void {
+    if (typeof window === 'undefined') return;
+    try {
+      if (ids && ids.length > 0) {
+        localStorage.setItem(TECH_IDS_KEY, JSON.stringify(ids));
+        localStorage.setItem(CURRENT_TECH_KEY, ids[0]);
+      }
+      if (name) localStorage.setItem(TECH_NAME_KEY, name);
+    } catch {}
   },
 
   async submitApplication(app: Omit<TechnicianApplication, 'id' | 'status' | 'submitted_at'>): Promise<string> {
@@ -538,6 +592,20 @@ export const careStore = {
     }
   },
 
+  // Notifications for ANY of the technician's known ids (a technician may have
+  // several application/tech ids; call notifications target the id assigned on
+  // the booking, which may differ from the primary id).
+  async getNotificationsForIds(ids: string[]): Promise<Notification[]> {
+    if (!ids || ids.length === 0) return [];
+    try {
+      const { data, error } = await supabase.from('notifications').select('*').in('user_id', ids).order('created_at', { ascending: false });
+      if (error) return [];
+      return data || [];
+    } catch {
+      return [];
+    }
+  },
+
   async getAllNotifications(): Promise<Notification[]> {
     try {
       const { data, error } = await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(200);
@@ -565,6 +633,10 @@ export const careStore = {
 
   logout(): void {
     this.setCurrentTechnicianId(null);
+    try {
+      localStorage.removeItem(TECH_IDS_KEY);
+      localStorage.removeItem(TECH_NAME_KEY);
+    } catch {}
   },
 };
 
@@ -720,11 +792,16 @@ export function useTechnicianNotifications(userId: string | null) {
       return;
     }
 
-    careStore.getNotifications(userId).then(setNotifications).finally(() => setLoading(false));
+    // A technician may have multiple ids (applications + techs); call
+    // notifications target the id assigned on the booking, so read across all.
+    const ids = Array.from(new Set([userId, ...careStore.getTechnicianIds()]));
+    const filter = `user_id=in.(${ids.join(',')})`;
 
-    const channel: RealtimeChannel = supabase.channel(`tech-notifications-${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, async () => {
-        const updated = await careStore.getNotifications(userId);
+    careStore.getNotificationsForIds(ids).then(setNotifications).finally(() => setLoading(false));
+
+    const channel: RealtimeChannel = supabase.channel(`tech-notifications-${ids.join('-')}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter }, async () => {
+        const updated = await careStore.getNotificationsForIds(ids);
         setNotifications(updated);
       })
       .subscribe();

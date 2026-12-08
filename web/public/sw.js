@@ -12,6 +12,8 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 let authToken = null;
 let techId = null;
+let techIds = [];
+let techName = '';
 let alertedCallIds = new Set();
 let pollingActive = false;
 
@@ -116,10 +118,16 @@ self.addEventListener('message', (event) => {
     authToken = event.data.token;
   }
 
-  // Receive technician ID from the page
+  // Receive technician identifiers from the page
   if (event.data.type === 'KWX_IDENTIFIERS') {
     if (event.data.techId) {
       techId = event.data.techId;
+    }
+    if (Array.isArray(event.data.techIds) && event.data.techIds.length > 0) {
+      techIds = event.data.techIds;
+    }
+    if (event.data.techName) {
+      techName = event.data.techName;
     }
   }
 
@@ -197,8 +205,13 @@ async function startCallPolling() {
     }
 
     for (const call of calls) {
-      // Match by techId (from localStorage) — this is the technician application ID
-      if (techId && call.callee_id === techId) {
+      // Match by ANY of the technician's known ids (primary + full set from
+      // localStorage) — a booking can be assigned to any of the technician's
+      // application/tech ids. Fall back to a name match.
+      const knownIds = Array.from(new Set([techId, ...techIds].filter(Boolean)));
+      const calleeName = (call.callee_name || '').trim().toLowerCase();
+      const nameMatch = techName && calleeName && techName.trim().toLowerCase() === calleeName;
+      if ((knownIds.length > 0 && knownIds.includes(call.callee_id)) || nameMatch) {
         if (alertedCallIds.has(call.id)) continue;
         alertedCallIds.add(call.id);
 

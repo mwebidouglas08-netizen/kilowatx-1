@@ -603,12 +603,24 @@ export function LiveVoiceCallModal({ mode, session, onClose }: LiveVoiceCallModa
       if (keepaliveIntervalRef.current) clearInterval(keepaliveIntervalRef.current);
       if (iceFailedTimerRef.current) clearTimeout(iceFailedTimerRef.current);
       supabase.removeChannel(channel);
-      // Do NOT tear down media on cleanup if the call is still active.
-      // The cleanup runs on every effect re-run and unmount. If the call is
-      // active and the user didn't end it, we should keep the connection alive.
-      // Only clean up media if the call was ended or errored.
-      if (endedRef.current || callState === 'error') {
-        cleanupMedia();
+      // Always release the microphone + peer connection on cleanup — the page
+      // is going away and audio tracks must stop. (The effect deps are stable,
+      // so this cleanup runs on unmount, not on re-renders.)
+      cleanupMedia();
+      // If the call was still ringing (never answered) and the user didn't
+      // explicitly end it, mark the row ended — otherwise the technician keeps
+      // seeing a stale incoming call forever.
+      if (!endedRef.current && sessionStatusRef.current === 'ringing') {
+        endedRef.current = true;
+        supabase
+          .from('call_sessions')
+          .update({
+            status: 'ended',
+            ended_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          } as any)
+          .eq('id', sessionIdRef.current)
+          .then(() => {}, () => {});
       }
     };
     // Dependencies: only stable values. session is accessed via sessionRef.
