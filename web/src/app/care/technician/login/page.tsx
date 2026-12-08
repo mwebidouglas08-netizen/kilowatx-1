@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Mail, Lock, Eye, EyeOff, Loader2, LogIn, Home, UserPlus } from 'lucide-react';
 import { useAuthStore } from '@/lib/authStore';
+import { careStore } from '@/lib/careStore';
 
 export default function TechnicianLoginPage() {
   const router = useRouter();
@@ -32,6 +33,10 @@ export default function TechnicianLoginPage() {
         setError('This account is not registered as a technician. Please use the household login.');
         return;
       }
+      // CRITICAL: Resolve the technician application ID from the email and
+      // store it in localStorage so GlobalCallAndPushListener can match
+      // incoming calls (call_sessions.callee_id is the application ID).
+      await careStore.resolveTechnicianIdByEmail(email.trim());
       router.push('/care/technician');
     } catch (err: any) {
       setError(err?.message || 'Invalid email or password. Please try again.');

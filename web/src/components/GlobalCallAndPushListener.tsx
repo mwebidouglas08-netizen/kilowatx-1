@@ -201,16 +201,21 @@ export function GlobalCallAndPushListener() {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
     try {
       const reg = await navigator.serviceWorker.ready;
-      const { userId } = await getCurrentUserIdentifiers();
-      if (!userId) {
-        console.warn('[GlobalCallAndPushListener] No user ID found for push subscription');
+      const { userId, techId } = await getCurrentUserIdentifiers();
+      // IMPORTANT: Use techId (technician application ID) as the push subscription
+      // user_id. The send-call-push-notification edge function queries by
+      // user_id = calleeId, and callee_id in call_sessions is the technician
+      // application ID (e.g. "app_1796456530695"), NOT the auth user ID.
+      const subscriptionUserId = techId || userId;
+      if (!subscriptionUserId) {
+        console.warn('[GlobalCallAndPushListener] No user ID or tech ID found for push subscription');
         return;
       }
 
       // Check if we already have a subscription
       const existingSub = await reg.pushManager.getSubscription();
       if (existingSub) {
-        await storePushSubscription(userId, existingSub);
+        await storePushSubscription(subscriptionUserId, existingSub);
         return;
       }
 
@@ -219,8 +224,8 @@ export function GlobalCallAndPushListener() {
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(vapidPublicKey) as BufferSource,
       });
-      await storePushSubscription(userId, subscription);
-      console.log('[GlobalCallAndPushListener] Push subscription registered');
+      await storePushSubscription(subscriptionUserId, subscription);
+      console.log('[GlobalCallAndPushListener] Push subscription registered for:', subscriptionUserId);
     } catch (err) {
       console.warn('[GlobalCallAndPushListener] Push subscription failed:', err);
     }

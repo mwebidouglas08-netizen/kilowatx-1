@@ -7,6 +7,7 @@ import { Wrench, DollarSign, Star, Briefcase, CheckCircle, Upload, Camera, Arrow
 import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import { careStore, useCareStore, useTechnicianStatus, useTechnicianNotifications, ServiceRequest, Technician, Notification } from '@/lib/careStore';
+import { supabase } from '@/lib/supabase';
 
 function NotificationBell({ notifications, onMarkRead }: { notifications: Notification[]; onMarkRead: (id: string) => void }) {
   const [showPanel, setShowPanel] = useState(false);
@@ -53,7 +54,7 @@ function NotificationBell({ notifications, onMarkRead }: { notifications: Notifi
 export default function TechnicianPortal() {
   const router = useRouter();
   const store = useCareStore();
-  const technicianId = careStore.getCurrentTechnicianId();
+  const [technicianId, setTechnicianId] = useState<string | null>(careStore.getCurrentTechnicianId());
   const { technician: currentTech, loading: techLoading } = useTechnicianStatus(technicianId);
   const { notifications, loading: notifsLoading } = useTechnicianNotifications(technicianId);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
@@ -69,6 +70,25 @@ export default function TechnicianPortal() {
     careStore.logout();
     router.push('/care/technician/signup');
   };
+
+  // Fallback: If technicianId is not set (e.g. user logged in via auth without
+  // submitting a new application), resolve it from the auth user's email.
+  useEffect(() => {
+    if (technicianId) return;
+    const resolve = async () => {
+      try {
+        const { data } = await supabase.auth.getUser();
+        const userEmail = data?.user?.email || '';
+        if (userEmail) {
+          const resolved = await careStore.resolveTechnicianIdByEmail(userEmail);
+          if (resolved) setTechnicianId(resolved);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    resolve();
+  }, [technicianId]);
 
   if (techLoading) {
     return (

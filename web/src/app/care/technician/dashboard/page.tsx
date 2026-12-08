@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Wrench, DollarSign, Star, Briefcase, CheckCircle, AlertTriangle, Clock, Bell, X, LogOut, Shield, FileText, Lock } from 'lucide-react';
 import { careStore, useTechnicianStatus, useTechnicianNotifications, Notification } from '@/lib/careStore';
+import { supabase } from '@/lib/supabase';
 import TechnicianDispatchCenter from '@/components/TechnicianDispatchCenter';
 
 function NotificationBell({ notifications, onMarkRead }: { notifications: Notification[]; onMarkRead: (id: string) => void }) {
@@ -65,7 +66,7 @@ function NotificationBell({ notifications, onMarkRead }: { notifications: Notifi
 
 export default function TechnicianDashboard() {
   const router = useRouter();
-  const technicianId = careStore.getCurrentTechnicianId();
+  const [technicianId, setTechnicianId] = useState<string | null>(careStore.getCurrentTechnicianId());
   const { technician: currentTech, loading: techLoading } = useTechnicianStatus(technicianId);
   const { notifications, loading: notifsLoading } = useTechnicianNotifications(technicianId);
   const [toast, setToast] = useState({ isVisible: false, message: '', type: 'success' as 'success' | 'error' | 'info' });
@@ -78,6 +79,24 @@ export default function TechnicianDashboard() {
     careStore.logout();
     router.push('/care/technician/signup');
   };
+
+  // Fallback: resolve technician application ID from auth user email if not set
+  useEffect(() => {
+    if (technicianId) return;
+    const resolve = async () => {
+      try {
+        const { data } = await supabase.auth.getUser();
+        const userEmail = data?.user?.email || '';
+        if (userEmail) {
+          const resolved = await careStore.resolveTechnicianIdByEmail(userEmail);
+          if (resolved) setTechnicianId(resolved);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    resolve();
+  }, [technicianId]);
 
   if (techLoading) {
     return (
